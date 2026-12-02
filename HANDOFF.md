@@ -6,6 +6,34 @@ Ubuntu 24.04.5 LTS 已由官方 SHA-256 驗證的本機映像離線安裝，發�
 
 Claude 接續時可直接依 [WSL2 交接與實測紀錄](reports/wsl-20261203-handoff.md) 完成一般使用者確認、建立隔離環境並執行 CUDA 張量測試。該報告包含原始紀錄位置、套件指令與目前驗收範圍。
 
+## 2026-12-03 — cross-agent continuity: BLOCKED
+
+Full payload and resume instructions:
+[reports/20261203-cross-agent-handoff.md](reports/20261203-cross-agent-handoff.md).
+
+Agent Bridge capability discovery ran. `health` **PASS** (broker 0.33.1, no
+recent errors) and `usage_limits` **PASS** — claude **59 %** used, codex **31 %**
+used, so quota is reliably measurable and neither the 80 % nor the 90 % threshold
+is reached.
+
+`bridge peers` is **BLOCKED**:
+`BLOCKED: mcp__plugin_agent-bridge_bridge__peers - Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unsanctioned Communication].`
+The same hook-rewrite step preceded `health` and `usage_limits` and both
+succeeded on the permitted re-issue, so this is a genuine decision about peer
+enumeration, not the hook. Permissions were not broadened, the classifier was
+not bypassed, no alternative tool was used to obtain peer data, and the request
+was not retried again.
+
+Nothing was delegated, for three reasons that each stand alone: no destination
+can be **verified** while `peers` is blocked, and the acceptance criteria require
+verification; **no remaining task is both unblocked and delegable** — everything
+left is a human approval or depends on one; and spawning would add a second
+writer to a worktree already harmed by exactly that today.
+
+Write ownership is **`PREPARED`, not released** — there is no verified
+destination to acknowledge it. To unblock, add a permission rule for
+`mcp__plugin_agent-bridge_bridge__peers` or approve it outside auto mode.
+
 ## 2026-12-03 — path repair, observability decision, training feasibility
 
 A second session ran concurrently with the WSL work above and reached the same

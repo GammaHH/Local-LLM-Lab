@@ -17,6 +17,7 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 | `TRAINING.md` | **QLoRA feasibility, pipeline requirements and the pilot plan.** Trainable checkpoints, licences, VRAM/disk/RAM estimates, export route, and the approval gates. Nothing in it has been executed |
 | `agent-env/delegation/README.md` | The migrated delegation broker: why it moved, exactly what changed, and the full list of security controls that must stay |
 | `reports/wsl-20261203-handoff.md` | The concurrent session's WSL2 install record: image SHA-256 against Canonical, offline install, GPU passthrough, and the BLOCKED default-user item |
+| `reports/20261203-cross-agent-handoff.md` | **The standalone cross-agent handoff payload.** Agent Bridge capability discovery, the exact `peers` denial, measured quota, full task/evidence/ownership payload, security restrictions, approved and unapproved operations, and resume instructions. Start here when resuming in any session |
 
 ## Code
 

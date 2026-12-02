@@ -9,6 +9,16 @@
 - 已盤點：Python 3.12.3、glibc 2.39，缺 `ensurepip`、`pip`、`torch` 與 `nvcc`。PyTorch CUDA 張量測試待環境安裝。
 - BLOCKED：無人值守沙箱拒絕 WSL 存取，預設 Linux 使用者仍待確認。原始日誌、精確雜湊與接續指令見 [WSL2 交接與實測紀錄](reports/wsl-20261203-handoff.md)。
 
+## 2026-12-03 跨代理延續（Agent Bridge）
+
+完整交接內容見 [跨代理交接](reports/20261203-cross-agent-handoff.md)。
+
+- PASS：`bridge health`（broker 0.33.1，`recentErrors` 為空）與 `bridge usage_limits`。claude 用量 **59 %**、codex **31 %**，額度可可靠量測，尚未達 80 %／90 % 門檻。
+- BLOCKED：`mcp__plugin_agent-bridge_bridge__peers - Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unsanctioned Communication].` `health` 與 `usage_limits` 經同樣的 hook 重寫後重送即成功，所以這是針對 peer 列舉的實際判定，不是 hook 問題。未擴權、未繞過分類器、未改用其他工具取得 peer 資料、未再次重試。
+- **未委派任何任務**，三個各自成立的理由：`peers` 被阻擋就無法「驗證」目的端，而驗收條件要求驗證；剩餘工作沒有一項同時「未被阻擋且可委派」（全部是人工核准或依賴核准）；再 spawn 會在今天已被並行寫入破壞過的 worktree 上再加一個寫入者。
+- 寫入權狀態為 **`PREPARED`，未釋放**：沒有可確認接手的目的端。
+- 解除方式：為 `mcp__plugin_agent-bridge_bridge__peers` 新增權限規則，或離開 auto mode 由使用者核准。
+
 ## 2026-12-03 訓練可行性與 Docker（另一並行工作階段）
 
 完整證據見 [TRAINING.md](TRAINING.md) 與 [agent-env/FINDINGS.md](agent-env/FINDINGS.md) §2026-12-03。
