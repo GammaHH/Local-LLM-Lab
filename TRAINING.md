@@ -4,8 +4,13 @@ Written 2026-12-03. Covers phases 4–6 of the current cycle: whether weight-lev
 training is possible on this machine, what the pipeline must look like, and the
 smallest pilot worth running.
 
-**Nothing in this document has been executed.** No checkpoint was downloaded, no
-framework installed, no training started. Everything below is a verified finding
+> **Updated 2026-12-03.** Pilot **stages 0 and 1 have now been executed and
+> both PASS**, on the user's explicit instruction. See "Executed" at the end.
+> No checkpoint has been downloaded and no training has been started: stage 2
+> onwards still awaits approval, and optimizer-driven training remains
+> unauthorized.
+
+Everything below other than the "Executed" section is a verified finding
 or a costed proposal awaiting approval. Status vocabulary is in
 [CLAUDE.md](CLAUDE.md); machine state is in
 [agent-env/manifests/latest-env-manifest.json](agent-env/manifests/latest-env-manifest.json).
@@ -112,8 +117,13 @@ lives in a sparse virtual disk at
 `C:\Users\Owner\AppData\Local\wsl\{541a65c1-…}\ext4.vhdx`, currently 1.54 GB,
 and **C: has only 134.7 GB free.** That is the real ceiling. D: has 437.1 GB.
 
-So the Hugging Face cache must live on D: via `HF_HOME=/mnt/d/Local-LLM-Lab/models/hf`
-rather than filling C:. Budget for the pilot: ~19 GB for the BF16 9 B
+So the **large, write-once** artifacts must live on D: via
+`HF_HOME=/mnt/d/Local-LLM-Lab/models/hf` rather than filling C:. The **venv**
+is the exception and belongs on the distro's own ext4 disk: `/mnt/d` is DrvFs,
+which does not carry Unix exec bits or symlinks faithfully and adds latency to
+the thousands of small reads an `import torch` performs. An earlier draft of
+this document said to put the venv on D:; that was wrong, and the pilot put it
+at `~/.venvs/local-llm-lab` instead. Budget for the pilot: ~19 GB for the BF16 9 B
 checkpoint, ~6 GB if a pre-quantised 4-bit repo is used instead, a few hundred
 MB per adapter, ~19 GB for a merged BF16 export and ~6 GB for its GGUF
 quantisation. Call it **55 GB on D:** to do the pilot end to end.
@@ -214,7 +224,7 @@ affecting the next.
 
 | Stage | What it proves | Cost |
 | --- | --- | --- |
-| 0 | `python3-pip`, `python3-venv` in WSL; a venv on D: | minutes, ~100 MB |
+| 0 | `python3-pip`, `python3-venv` in WSL; a venv on the distro's ext4 disk | minutes, ~100 MB |
 | 1 | PyTorch on CUDA 12.8+ runs a matmul on `sm_120` | ~3 GB download |
 | 2 | The unmodified 4-bit checkpoint loads and generates in WSL | ~6 GB download |
 | 3 | GGUF round-trip of the **untrained** checkpoint and re-import to a new Ollama tag — the conversion control | ~25 GB disk |
@@ -246,3 +256,145 @@ Existing inference models are never overwritten. Training and benchmarking never
 share the GPU with another workload. Failed and contaminated runs are preserved
 and marked invalid, never deleted. Benchmark ground truth stays outside any
 agent's working root. A benchmark score is not an improvement claim.
+
+---
+
+# Executed — 2026-12-03, pilot stages 0 and 1
+
+Carried out on the user's explicit instruction, after Codex reported its WSL2
+installation task complete and stopped. This session held sole write ownership
+throughout; the worktree was clean at `037fdbd` before starting and both OB-SF
+worktrees were untouched and unchanged.
+
+Evidence, all timestamped, no fixed filenames:
+
+| Artifact | Contents |
+| --- | --- |
+| `reports/20261203-005359778-wsl-torch-install.log` | venv creation and the full pip resolution |
+| `reports/20261203-010411158-wsl-cuda-verify.log` | first verification, with the NumPy warning |
+| `reports/20261203-010449904-wsl-cuda-verify-final.log` | verification after NumPy, clean |
+| `agent-env/manifests/latest-env-manifest.json` | SHA-256 `0266A642…69B3`, 51 probes, 1 failed, with the venv recorded in `wsl.trainingPrereqs` |
+| `scripts/wsl-default-user.sh`, `scripts/wsl_cuda_verify.py` | the two checks, re-runnable |
+
+## Default Linux user — the BLOCKED item is now resolved
+
+**Verdict: resolved as a finding. The default user is `root`, and no normal
+user exists.**
+
+| Probe | Value |
+| --- | --- |
+| `id -un` / `id -u` | `root` / `0` |
+| Accounts with uid 1000–65533 | **none** |
+| `default=` in `/etc/wsl.conf` | unset (the file exists) |
+| Members of group `sudo` | none |
+| `/etc/passwd` entries | 27, all system accounts |
+
+The cause is benign: the distro was registered with `--no-launch`, so Ubuntu's
+first-run account setup never ran. The earlier session's `BLOCKED` was therefore
+a true reading of a real state, not a probe failure — there was nothing to find.
+
+No account was created. That is an interactive change to the distro and was not
+asked for; the earlier handoff already places it in a normal foreground session.
+To create one later:
+
+```powershell
+wsl.exe -d Ubuntu-24.04            # completes first-run setup interactively
+```
+
+**Consequence to keep in mind:** everything below ran as root, so the venv sits
+at `/root/.venvs/local-llm-lab` and pip installed as root. That is tolerable in
+a disposable WSL distro and it is what the current state allows, but a normal
+user is the better footing before any long training run.
+
+## Stage 0 — venv prerequisites: PASS
+
+`apt-get install python3-venv python3-pip` succeeded. Outbound connectivity was
+confirmed first (`pypi.org` HTTP 200) — note that WSL has working outbound
+internet even though it cannot reach the Windows loopback where Ollama listens;
+those are separate facts and only the second is a blocker.
+
+Before: `ensurepip` absent, `pip3` absent. After: `ensurepip True`, `venv True`,
+`pip3` at `/usr/bin/pip3`.
+
+venv created at `~/.venvs/local-llm-lab` — Python 3.12.3, pip 26.3.
+
+**On the venv's location:** it is on the distro's ext4 disk, *not* on `/mnt/d`.
+An earlier draft of this document said D:, which was wrong: `/mnt/d` is DrvFs
+and does not carry Unix exec bits or symlinks faithfully, and `import torch`
+performs thousands of small reads that are much slower across it. Large
+write-once artifacts — checkpoints, the Hugging Face cache — still belong on D:.
+
+## Stage 1 — PyTorch and CUDA tensor execution: PASS
+
+The handoff baseline pinned `torch==2.7.0`, while leaving the actual version to
+the project. The cu128 index was queried rather than assumed and offers up to
+**2.11.0+cu128**, which is what was installed — pinning a much older wheel buys
+nothing here, since 2.7.0 was merely the first release with Blackwell support.
+
+Installed: `torch 2.11.0+cu128`, `triton 3.6.0`, `numpy 2.5.5`, and the CUDA 12.8
+runtime wheels (`cublas 12.8.4.1`, `cudnn 9.19.0.56`, `nccl 2.28.9`, and the
+rest). No system CUDA toolkit was installed and `nvcc` is still absent, which is
+correct: the wheels carry their own runtime, and a toolkit is only needed to
+compile CUDA extensions.
+
+### Verification — and why `is_available()` was not accepted as evidence
+
+A wheel without `sm_120` kernels still reports the device available and then
+fails at the first launch with "no kernel image is available". So
+`scripts/wsl_cuda_verify.py` checks the compiled architecture list *and* runs
+arithmetic verified against a CPU reference.
+
+| Check | Result |
+| --- | --- |
+| `torch` / CUDA build / cuDNN | `2.11.0+cu128` / `12.8` / `91900` |
+| `torch.cuda.is_available()` | `True`, 1 device |
+| Device, compute capability | NVIDIA GeForce RTX 5060 Ti, **12.0** |
+| Compiled arch list | `sm_75,sm_80,sm_86,sm_90,sm_100,sm_120` |
+| **`sm_120` present** | **yes** — the decisive check |
+| fp32 512×512 matmul vs CPU | max abs error **4.768e-05**, within fp32 tolerance |
+| Integer kernel `(x*x).sum()` for `[1,2]` | **5**, matching the handoff's one-liner |
+| bf16 matmul | ran, no NaN; `is_bf16_supported()` `True` |
+| VRAM visible to torch | 16,284 MiB, 36 SMs |
+| Peak allocation during the test | 11.1 MiB |
+| **Verdict** | **PASS**, exit code 0 |
+
+bf16 matters specifically because QLoRA trains the adapter in bf16, so that was
+checked rather than assumed.
+
+The GPU returned to 1,701 MiB used and 0 % utilisation after the test, so nothing
+was left resident.
+
+### Cost actually incurred
+
+| Resource | Before | After |
+| --- | --- | --- |
+| C: free | 134.7 GB | **123.6 GB** |
+| WSL `ext4.vhdx` | 1.54 GB | **12.44 GB** |
+| venv size | — | 6,800 MB |
+| D: free | 437.1 GB | unchanged — nothing was written to D: |
+
+The 11 GB taken from C: is the point made earlier in this document: the WSL disk
+grows on C:, which has the least room. At 123.6 GB free there is space for the
+pilot, but not for careless repetition — this is why the checkpoints must go to
+D: via `HF_HOME`.
+
+## What stage 1 does and does not establish
+
+It establishes that this machine can execute CUDA kernels built for Blackwell,
+in bf16, from inside WSL, with verified numerics. That was the main technical
+risk in the whole feasibility question and it is now retired.
+
+It establishes nothing about whether `MiMo-V2.6-Distill-Qwen-9B` will load, quantise,
+train or convert back to GGUF. The VRAM figures in this document remain
+first-principles estimates: peak allocation measured so far is 11.1 MiB, which
+says nothing about a 9 B model.
+
+## Next, in order
+
+- **Stage 2 — needs approval.** Download the 4-bit 9 B (~6 GB to D:) and confirm
+  it loads and generates. Also requires `transformers`, `accelerate`,
+  `bitsandbytes`, `peft` in the venv.
+- **Stage 3 — needs approval, and should precede stage 4.** GGUF round-trip of
+  the *untrained* checkpoint, re-imported under a new Ollama tag. Cheaper to
+  learn here that this architecture will not convert than after training.
+- Stage 4 onwards is weight-level training and **remains unauthorized.**

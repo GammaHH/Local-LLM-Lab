@@ -1,6 +1,6 @@
 {
   "schema": "obsf-local-agent-env/v2",
-  "generatedAt": "2026-12-02T16:22:45.1234725Z",
+  "generatedAt": "2026-12-02T17:05:24.4241941Z",
   "generatedBy": "scripts/New-EnvManifest.ps1",
   "hostName": "DESKTOP-36VJKJJ",
   "osVersion": "Microsoft Windows NT 10.0.26200.0",
@@ -310,7 +310,7 @@
       "ok": true,
       "value": {
         "totalGB": 31.7,
-        "freeGB": 14.1
+        "freeGB": 13.0
       },
       "error": null
     },
@@ -329,8 +329,8 @@
         "name": "NVIDIA GeForce RTX 5060 Ti",
         "driver": "621.24",
         "totalMiB": "16311 MiB",
-        "usedMiB": "1714 MiB",
-        "freeMiB": "14337 MiB"
+        "usedMiB": "1696 MiB",
+        "freeMiB": "14355 MiB"
       },
       "error": null
     },
@@ -363,7 +363,7 @@
       "ok": true,
       "value": {
         "python3": "/usr/bin/python3",
-        "pip3": "ABSENT",
+        "pip3": "/usr/bin/pip3",
         "docker": "ABSENT",
         "nvcc": "ABSENT",
         "git": "/usr/bin/git",
@@ -372,12 +372,21 @@
         "kernel": "6.18.58.1-microsoft-standard-WSL2",
         "nproc": "28",
         "memTotalMB": "15838",
-        "rootAvailGB": "955",
+        "rootAvailGB": "946",
         "dxg": "yes",
         "libcuda": "yes",
-        "ensurepip": "False",
+        "ensurepip": "True",
         "venv": "True",
-        "torch": "False"
+        "torch": "False",
+        "venvPath": "/root/.venvs/local-llm-lab",
+        "venvPresent": "yes",
+        "venvPython": "3.12.3",
+        "venvTorch": "2.11.0+cu128",
+        "venvTorchCuda": "12.8",
+        "venvCudaAvailable": "True",
+        "venvArchList": "sm_75,sm_80,sm_86,sm_90,sm_100,sm_120",
+        "venvNumpy": "2.5.5",
+        "venvSizeMB": "6800"
       },
       "error": null
     },

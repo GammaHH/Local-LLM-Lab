@@ -17,6 +17,7 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 | `TRAINING.md` | **QLoRA feasibility, pipeline requirements and the pilot plan.** Trainable checkpoints, licences, VRAM/disk/RAM estimates, export route, and the approval gates. Nothing in it has been executed |
 | `agent-env/delegation/README.md` | The migrated delegation broker: why it moved, exactly what changed, and the full list of security controls that must stay |
 | `reports/wsl-20261203-handoff.md` | The concurrent session's WSL2 install record: image SHA-256 against Canonical, offline install, GPU passthrough, and the BLOCKED default-user item |
+| `reports/20261203-0053*-wsl-torch-install.log`, `reports/20261203-0104*-wsl-cuda-verify*.log` | Stage 0/1 execution evidence: the full pip resolution, and the CUDA verification before and after NumPy |
 | `reports/20261203-cross-agent-handoff.md` | **The standalone cross-agent handoff payload.** Agent Bridge capability discovery, the exact `peers` denial, measured quota, full task/evidence/ownership payload, security restrictions, approved and unapproved operations, and resume instructions. Start here when resuming in any session |
 
 ## Code
@@ -29,6 +30,10 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 | `agent-env/delegation/delegation.mjs` | The `obsf-local` task broker, migrated here from the OB-SF worktree 2026-12-03. **Inactive**: nothing starts it and nothing registers it |
 | `agent-env/scripts/wsl-prereqs.sh` | Read-only probe of the WSL distro's training prerequisites, called by `New-EnvManifest.ps1`. Lives in a file because inline quoting through `wsl.exe` corrupts it |
 | `scripts/gguf_meta.py` | Reads a GGUF metadata header only — provenance, licence and architecture without loading tensors. Standard library |
+| `scripts/wsl_cuda_verify.py` | **The CUDA acceptance test.** Checks the wheel's compiled arch list for `sm_120` *and* verifies fp32, integer and bf16 arithmetic against a CPU reference. `is_available()` alone is not evidence. Exit 0 only on `VERDICT=PASS` |
+| `scripts/wsl-default-user.sh` | Read-only check of the distro's user configuration; resolves the earlier BLOCKED default-user item |
+| `scripts/wsl-venv-prereqs.sh`, `scripts/wsl-torch-install.sh`, `scripts/wsl-numpy-install.sh`, `scripts/wsl-cuda-verify.sh` | The exact stage 0/1 steps as executed, re-runnable |
+| `scripts/check-wsl-gpu.py` | The concurrent session's driver diagnostic: `/dev/dxg`, `libcuda.so.1`, `cuInit`, device count |
 | `agent-env/lib/Preamble.ps1` | Process-only UTF-8, `Invoke-ObsfNativeProcess` (`cmd.exe` wrapper), `Get-ObsfPreambleState` |
 | `agent-env/scripts/Test-V2Syntax.ps1` | **Run first.** Parses every script and catches the `(if …)`-as-operand runtime trap |
 | `agent-env/scripts/New-EnvManifest.ps1` | Writes a machine-verified manifest; credential paths by existence only |

@@ -25,3 +25,19 @@ printf 'libcuda=%s\n' "$([ -e /usr/lib/wsl/lib/libcuda.so.1 ] && echo yes || ech
 printf 'ensurepip=%s\n' "$(python3 -c 'import importlib.util as u; print(u.find_spec("ensurepip") is not None)' 2>/dev/null || echo unknown)"
 printf 'venv=%s\n' "$(python3 -c 'import importlib.util as u; print(u.find_spec("venv") is not None)' 2>/dev/null || echo unknown)"
 printf 'torch=%s\n' "$(python3 -c 'import importlib.util as u; print(u.find_spec("torch") is not None)' 2>/dev/null || echo unknown)"
+
+# The training stack lives in a venv on the distro's ext4 disk, not in the
+# system interpreter, so it is reported separately. /mnt/d is deliberately not
+# used for the venv: DrvFs does not carry exec bits or symlinks faithfully.
+VENV="${LLMLAB_VENV:-$HOME/.venvs/local-llm-lab}"
+printf 'venvPath=%s\n' "$VENV"
+printf 'venvPresent=%s\n' "$([ -x "$VENV/bin/python" ] && echo yes || echo no)"
+if [ -x "$VENV/bin/python" ]; then
+  printf 'venvPython=%s\n' "$("$VENV/bin/python" --version 2>&1 | cut -d' ' -f2)"
+  printf 'venvTorch=%s\n' "$("$VENV/bin/python" -c 'import torch; print(torch.__version__)' 2>/dev/null || echo ABSENT)"
+  printf 'venvTorchCuda=%s\n' "$("$VENV/bin/python" -c 'import torch; print(torch.version.cuda)' 2>/dev/null || echo ABSENT)"
+  printf 'venvCudaAvailable=%s\n' "$("$VENV/bin/python" -c 'import torch; print(torch.cuda.is_available())' 2>/dev/null || echo unknown)"
+  printf 'venvArchList=%s\n' "$("$VENV/bin/python" -c 'import torch; print(",".join(torch.cuda.get_arch_list()))' 2>/dev/null || echo unknown)"
+  printf 'venvNumpy=%s\n' "$("$VENV/bin/python" -c 'import numpy; print(numpy.__version__)' 2>/dev/null || echo ABSENT)"
+  printf 'venvSizeMB=%s\n' "$(du -sm "$VENV" 2>/dev/null | cut -f1)"
+fi

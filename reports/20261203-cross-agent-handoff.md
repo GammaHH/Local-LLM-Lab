@@ -230,7 +230,19 @@ These bind any agent that resumes, and delegation may not relax them.
 
 Protocol: `PREPARED → RELEASED → ACKNOWLEDGED → ACTIVE → COMPLETED`.
 
-**Current state: `PREPARED`. Ownership was not released.**
+**Current state: `ACTIVE`, held by this session, sole owner.**
+
+Updated after this file was first written. Codex reported its WSL2 installation
+task complete and stopped active development, which **clears the contested-
+ownership condition described below.** Verified at the time: worktree clean at
+`037fdbd`, both OB-SF worktrees clean and on their own branches, two residual
+`codex.exe` processes consistent with the app's own servers rather than a
+writer. Ownership was never released, so there was no transfer to reclaim.
+
+The paragraphs that follow record why `RELEASED` was not entered at the time.
+They remain the standing rule for any future transfer.
+
+**State when first written: `PREPARED`. Ownership was not released.**
 
 Releasing was deliberately not done. There is no verified destination to
 acknowledge it, and releasing into a vacuum would be worse than holding it,

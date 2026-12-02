@@ -6,6 +6,35 @@ Ubuntu 24.04.5 LTS 已由官方 SHA-256 驗證的本機映像離線安裝，發�
 
 Claude 接續時可直接依 [WSL2 交接與實測紀錄](reports/wsl-20261203-handoff.md) 完成一般使用者確認、建立隔離環境並執行 CUDA 張量測試。該報告包含原始紀錄位置、套件指令與目前驗收範圍。
 
+## 2026-12-03 — pilot stages 0 and 1 executed: PASS
+
+Codex reported its WSL2 installation task complete and stopped. **The concurrent
+writer blocker is therefore cleared** and this session holds sole write
+ownership: state `ACTIVE`. Verified before starting — worktree clean at
+`037fdbd`, `D:\OB-SF` and `D:\OB-SF-Codex` both clean and on their own branches.
+
+Detail and evidence: [TRAINING.md](TRAINING.md) §Executed.
+
+| Item | Verdict |
+| --- | --- |
+| Default Linux user | **RESOLVED** — the earlier `BLOCKED` was a true reading. The default user is `root` and **no normal user exists**: no uid 1000–65533 account, no `default=` in `/etc/wsl.conf`, group `sudo` empty. The distro was registered `--no-launch`, so first-run setup never ran. No account was created; that is an interactive change nobody asked for |
+| Stage 0 — venv prerequisites | **PASS** — `python3-venv` and `python3-pip` installed; `ensurepip` and `pip3` now present; venv at `~/.venvs/local-llm-lab`, Python 3.12.3, pip 26.3 |
+| Stage 1 — PyTorch | **PASS** — `torch 2.11.0+cu128` (the cu128 index was queried, not assumed; it offers up to 2.11.0), `triton 3.6.0`, `numpy 2.5.5`, CUDA 12.8 runtime wheels. No system CUDA toolkit; `nvcc` still absent, correctly |
+| Stage 1 — CUDA tensor execution | **PASS** — capability **12.0**, arch list carries **`sm_120`**, fp32 512×512 matmul within **4.768e-05** of the CPU reference, integer kernel returns **5**, bf16 matmul clean and `is_bf16_supported()` true. `is_available()` alone was not accepted as evidence |
+
+**Cost:** C: free fell 134.7 → **123.6 GB**; the WSL disk grew 1.54 → **12.44 GB**
+(venv 6.8 GB). Nothing was written to D:; it still has 437.1 GB. The GPU returned
+to idle, nothing resident.
+
+**Still not done, and still gated:** no checkpoint downloaded, no
+`transformers`/`peft`/`bitsandbytes` installed, no GGUF conversion, **no
+training**. Stage 2 (~6 GB to D:) and stage 3 (the GGUF round-trip of the
+*untrained* checkpoint) need approval; stage 4 onwards remains unauthorized.
+
+The main technical risk in the feasibility question — whether this machine can
+run Blackwell CUDA kernels at all — is now retired. Nothing yet says the 9 B
+model will load, quantise, train or convert back.
+
 ## 2026-12-03 — cross-agent continuity: BLOCKED
 
 Full payload and resume instructions:

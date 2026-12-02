@@ -9,6 +9,19 @@
 - 已盤點：Python 3.12.3、glibc 2.39，缺 `ensurepip`、`pip`、`torch` 與 `nvcc`。PyTorch CUDA 張量測試待環境安裝。
 - BLOCKED：無人值守沙箱拒絕 WSL 存取，預設 Linux 使用者仍待確認。原始日誌、精確雜湊與接續指令見 [WSL2 交接與實測紀錄](reports/wsl-20261203-handoff.md)。
 
+## 2026-12-03 Pilot 階段 0／1 已執行
+
+Codex 已完成 WSL2 安裝任務並停止開發，**並行寫入者的阻塞解除**，本工作階段取得唯一寫入權（`ACTIVE`）。開始前已確認：worktree 乾淨於 `037fdbd`，`D:\OB-SF` 與 `D:\OB-SF-Codex` 皆乾淨且各在自己的分支。
+
+完整證據見 [TRAINING.md](TRAINING.md) §Executed。
+
+- **已解除 BLOCKED：預設 Linux 使用者 = `root`，且不存在一般使用者。** 無 uid 1000–65533 帳號、`/etc/wsl.conf` 無 `default=`、`sudo` 群組為空、`/etc/passwd` 27 筆全為系統帳號。原因是以 `--no-launch` 註冊，首次設定從未執行。先前的 BLOCKED 是真實狀態，不是探測失敗。**未建立帳號**（屬互動式變更，未經要求）。
+- PASS 階段 0：`python3-venv`、`python3-pip` 安裝完成，`ensurepip` 與 `pip3` 已具備。venv 位於 `~/.venvs/local-llm-lab`（Python 3.12.3、pip 26.3），**放在發行版 ext4 而非 `/mnt/d`**：DrvFs 無法正確保留 exec bit 與 symlink，且 `import torch` 的大量小檔讀取會明顯變慢。
+- PASS 階段 1：實際查詢 cu128 索引（最高 2.11.0），安裝 `torch 2.11.0+cu128`、`triton 3.6.0`、`numpy 2.5.5` 與 CUDA 12.8 runtime wheels。未安裝系統 CUDA toolkit，`nvcc` 仍缺，這是正確的。
+- PASS 階段 1 CUDA 張量實測：compute capability **12.0**，arch list 含 **`sm_120`**，fp32 512×512 matmul 與 CPU 參考值最大誤差 **4.768e-05**，整數核心回傳 **5**，bf16 matmul 正常且 `is_bf16_supported()` 為真。**沒有把 `is_available()` 當成證據**——缺 `sm_120` 核心的 wheel 也會回報 available，然後在第一次 kernel launch 失敗。
+- 成本：C: 可用空間 134.7 → **123.6 GB**，WSL 虛擬磁碟 1.54 → **12.44 GB**（venv 6.8 GB）。D: 未寫入，仍餘 437.1 GB。測試後 GPU 回到閒置，無模型駐留。
+- **仍未執行且仍需核准**：未下載任何 checkpoint、未安裝 `transformers`／`peft`／`bitsandbytes`、未做 GGUF 轉換、**未訓練**。階段 2（約 6 GB 至 D:）與階段 3（未訓練 checkpoint 的 GGUF 往返測試）需核准；階段 4 起仍未授權。
+
 ## 2026-12-03 跨代理延續（Agent Bridge）
 
 完整交接內容見 [跨代理交接](reports/20261203-cross-agent-handoff.md)。
