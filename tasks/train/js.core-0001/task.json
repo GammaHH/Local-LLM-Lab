@@ -1,0 +1,24 @@
+{
+  "task_id": "js.core-0001",
+  "skill_id": "js.core",
+  "difficulty": 1,
+  "split": "train",
+  "roles": ["developer", "qc"],
+  "instruction": "Implement `secondLargestDistinct(nums)` in JavaScript (CommonJS).\n\nContract:\n- `nums` is an array of integers (it may be empty, may contain duplicates and negative numbers).\n- Return the second largest DISTINCT value in `nums`.\n- Return `null` when `nums` has fewer than 2 distinct values (including the empty array).\n- Do not mutate `nums`.\n- Must handle arrays of 200,000 elements quickly.\n\nExamples: [3,1,3,2] -> 2; [5,5,5] -> null; [-1,-2] -> -2; [] -> null.",
+  "contract": {
+    "language": "javascript",
+    "filename": "solution.js",
+    "exports": ["secondLargestDistinct"]
+  },
+  "test_file": "test.cjs",
+  "reference": "reference.js",
+  "mutants": [
+    {"file": "mutants/no_dedupe.js", "description": "sorts but does not remove duplicates"},
+    {"file": "mutants/returns_max.js", "description": "returns the maximum instead of the second largest"},
+    {"file": "mutants/mutates_input.js", "description": "correct value but sorts the input array in place"},
+    {"file": "mutants/empty_throws.js", "description": "throws on empty input"},
+    {"file": "mutants/lexicographic_sort.js", "description": "uses default (string) sort"}
+  ],
+  "limits": {"timeout_s": 60, "memory": "256m"},
+  "provenance": {"author": "human", "license": "project-own", "note": "M1 smoke task from the V1 draft"}
+}

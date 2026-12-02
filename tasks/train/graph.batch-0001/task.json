@@ -1,0 +1,24 @@
+{
+  "task_id": "graph.batch-0001",
+  "skill_id": "graph.batch",
+  "difficulty": 2,
+  "split": "train",
+  "roles": ["developer", "qc"],
+  "instruction": "Implement `expandMaterials(recipes, item, amount)` in JavaScript (CommonJS). It computes the raw materials needed to obtain `amount` units of `item`, like the OB-SF V4 recipe calculator.\n\nContract:\n- `recipes` is an object: `{ [itemId]: { output: <positive integer>, inputs: { [itemId]: <positive integer> } } }`.\n- Any item id that is NOT a key of `recipes` is a raw material.\n- One craft (batch) of an item produces `output` units and consumes its `inputs` once.\n- For every craftable item, first SUM its total demand across the whole dependency graph, then compute `batches = Math.ceil(totalDemand / output)`. Leftover output from one batch is shared by all consumers of that item.\n- Return a plain object mapping each raw item id to the total quantity required. Omit raw items with quantity 0.\n- If `item` itself is raw, return `{ [item]: amount }`. If `amount` is 0, return `{}`.\n- If a dependency cycle is reachable from `item`, throw an `Error` whose message contains the word \"cycle\". Cycles not reachable from `item` must be ignored.\n- Do not mutate `recipes`.\n\nExample: recipes = { gear: { output: 4, inputs: { plate: 1 } } }; expandMaterials(recipes, 'gear', 10) -> { plate: 3 } (10 needed, 4 per batch -> 3 batches).",
+  "contract": {
+    "language": "javascript",
+    "filename": "solution.js",
+    "exports": ["expandMaterials"]
+  },
+  "test_file": "test.cjs",
+  "reference": "reference.js",
+  "mutants": [
+    {"file": "mutants/no_aggregation.js", "description": "batches each path separately instead of summing demand first"},
+    {"file": "mutants/no_ceiling.js", "description": "uses fractional batches"},
+    {"file": "mutants/ignores_output.js", "description": "multiplies demand by input quantity, ignoring output per batch"},
+    {"file": "mutants/no_cycle_detection.js", "description": "recurses without cycle detection"},
+    {"file": "mutants/mutates_recipes.js", "description": "correct result but writes markers into recipes"}
+  ],
+  "limits": {"timeout_s": 60, "memory": "256m"},
+  "provenance": {"author": "human", "license": "project-own", "note": "modeled on OB-SF V4 batch rounding semantics; synthetic item ids"}
+}
