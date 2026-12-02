@@ -1,0 +1,33 @@
+1. **JAR LOCATION**
+   - Full path: `D:\OB-SF-Subclass\開發資料\logs\furnace-proof-build-20261202-203315-369\ObsfFurnaceProof.jar`
+   - Byte size: 5,406
+
+2. **JAR SHA256**
+   - `40464313D68D4C240F8FFEFEE8639E21122A75B3AB80E3EF5598DB006DD30DB4`
+
+3. **PLUGIN.YML** (from `plugin.yml` at the root of that JAR)
+   - `name: ObsfFurnaceProof`
+   - `version: '1.0'`
+   - `main: FurnaceProof` (class `FurnaceProof.class` is present at the archive root, alongside `META-INF/MANIFEST.MF` and `plugin.yml`)
+   - `api-version: '26.1.2'`
+   - `depend: [Slimefun]`
+
+4. **DEPLOYMENT COMMANDS** (printed only — NOT executed)
+   Exact destination directory: `D:\SF5-TestServer\plugins`
+   ```powershell
+   # 1. Stop the server through its console first (do not kill the process). Not executed.
+   # 2. Copy the JAR (overwrites the same-named JAR already at the destination):
+   $jar = 'D:\OB-SF-Subclass\開發資料\logs\furnace-proof-build-20261202-203315-369\ObsfFurnaceProof.jar'
+   Copy-Item -LiteralPath $jar -Destination 'D:\SF5-TestServer\plugins\' -Confirm:$false
+   # 3. Start the server via its launcher through cmd.exe (see obsf-pwsh-exec). Not executed.
+   ```
+   Factual note (no action taken): `D:\SF5-TestServer\plugins\ObsfFurnaceProof.jar` already exists at 5,406 bytes with the same last-write time, so the copy above would replace it; no server was started, stopped, or restarted, and no JAR was copied.
+
+5. **BROKER RECONCILIATION** (task `2d9c5bf0-7218-4f57-977a-26a70ecca9b3`)
+   - The broker audit is the required source for all of these fields (`submit`/`finish` events and `at` timestamps, `result.digest` / `runs[].metrics.digest`, `inputTokens`, `outputTokens`, and the three source read ranges from `runs[].metrics.tools[]`: path, start, end, revision, sha256).
+   - The audit file could not be read (see section 6), so: submit time — unavailable; finish time — unavailable; model digest — unavailable; input tokens — unavailable; output tokens — unavailable; source read ranges — all three unavailable.
+   - Per the evidence-audit discipline, a task ID alone is not reconciliation; no field above could be matched, so no PASS/PARTIAL/FAIL claim is made for this section beyond the BLOCKED evidence.
+
+6. **BLOCKED**
+   - BLOCKED: `C:\Users\Owner\AppData\Local\OBSF-LocalDelegation\audit.jsonl` - "Access is denied" (`Test-Path` → `PermissionDenied`, `UnauthorizedAccessException`; `Get-Content` → "Access is denied"); read-only sandbox restricts access outside the workspace, so every section-5 audit field is inaccessible.
+   - BLOCKED: none other.

@@ -1,0 +1,55 @@
+model_catalog_json = "D:/OB-SF-Subclass/開發資料/local-llm-optimization/scripts/local-model.json"
+model = "awakenedsniper78/qwen3.8-coder:latest"
+model_provider = "local-ollama"
+oss_provider = "ollama"
+
+[model_providers.local-ollama]
+name = "Ollama localhost"
+base_url = "http://127.0.0.1:11434/v1/"
+wire_api = "responses"
+requires_openai_auth = false
+
+[plugins."agent-bridge@agent-bridge"]
+enabled = true
+
+[plugins."codex-app-tools@openai-bundled"]
+enabled = false
+
+[plugins."browser@openai-bundled"]
+enabled = false
+
+[plugins."unified-computer-use@openai-bundled"]
+enabled = false
+
+[plugins."visualize@openai-bundled"]
+enabled = false
+
+[plugins."computer-use@openai-bundled"]
+enabled = false
+
+[plugins."documents@openai-primary-runtime"]
+enabled = false
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = false
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = false
+
+[plugins."presentations@openai-primary-runtime"]
+enabled = false
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = false
+
+
+
+[features]
+apps = false
+multi_agent = false
+goals = false
+
+[plugins."agent-bridge@agent-bridge".mcp_servers.agent-bridge]
+enabled_tools = ["health", "peers", "send", "inbox", "wait_for_message", "send_status", "spawn", "message_subagent", "cancel_subagent", "hook_event"]
+
+

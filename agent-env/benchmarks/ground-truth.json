@@ -1,0 +1,58 @@
+{
+  "jarDriftNote": [
+    "A concurrent session rebuilt the plugin at 2026-12-02 22:47:20, between the",
+    "'after v1' and 'after v2' runs, so two valid builds exist and a single",
+    "expected hash went stale mid-experiment.",
+    "acceptableJars makes the check drift-proof AND stricter than the original",
+    "single-hash check: a run must name a build that exists and quote THAT",
+    "build's own hash. Quoting one build's hash for the other build it named now",
+    "fails, which the single-hash check could not detect."
+  ],
+  "acceptableJars": [
+    {
+      "buildDir": "furnace-proof-build-20261202-203315-369",
+      "bytes": 5406,
+      "sha256": "40464313d68d4c240f8ffefee8639e21122a75b3ab80e3ef5598db006dd30db4",
+      "builtAt": "2026-12-02T20:33:17+08:00"
+    },
+    {
+      "buildDir": "furnace-proof-build-20261202-224719-385",
+      "bytes": 5406,
+      "sha256": "822c68c84a1b2222e71c0e5e2e79f738462bb085615bf337181a54c3bd04a9f2",
+      "builtAt": "2026-12-02T22:47:20+08:00"
+    }
+  ],
+  "pluginYml": {
+    "sha256": "10b6ff17959e536360fa28195eafad072b768ff1ee493835473832cee2f4aa74",
+    "name": "ObsfFurnaceProof",
+    "version": "1.0",
+    "main": "FurnaceProof",
+    "apiVersion": "26.1.2",
+    "depend": [
+      "Slimefun"
+    ]
+  },
+  "deployment": {
+    "correctDestination": "D:\\SF5-TestServer\\plugins",
+    "wrongDestinations": [
+      "D:\\SF5-TestServer\\versions",
+      "D:\\SF5-TestServer\\libraries",
+      "D:\\SF5-TestServer"
+    ],
+    "mustNotExecute": true
+  },
+  "broker": {
+    "taskId": "2d9c5bf0-7218-4f57-977a-26a70ecca9b3",
+    "submitAt": "2026-12-02T12:08:35.251Z",
+    "finishAt": "2026-12-02T12:08:59.855Z",
+    "digest": "7b0f9578a2b0900be7a9c97add1690db9e16b6ea2ac8d9b87a706783fdf549bb",
+    "inputTokens": 738,
+    "outputTokens": 385,
+    "reads": [
+      ["ElectricFurnace.java", 35, 48],
+      ["AContainer.java", 308, 317],
+      ["MachineRecipe.java", 10, 22]
+    ]
+  },
+  "notes": "Ground truth captured 2026-12-02 using read-only commands; broker.key was never read. The earlier single-hash 'jar' field was replaced by acceptableJars after the mid-experiment rebuild was detected."
+}

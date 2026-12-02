@@ -1,0 +1,144 @@
+{
+  "label": "after",
+  "startedAt": "2026-12-02T14:42:20.6493977Z",
+  "finishedAt": "2026-12-02T14:47:40.3211069Z",
+  "wallClockSeconds": 319.67,
+  "cliExitCode": 0,
+  "profile": "local",
+  "sandbox": "read-only",
+  "model": null,
+  "eventCount": 32,
+  "unparsedEvents": 0,
+  "tokens": {
+    "finalSample": {
+      "input": 126293,
+      "output": 7952,
+      "cached": 115377,
+      "total": null
+    },
+    "maxInputTokens": 126293,
+    "summedOutputTokens": 7952,
+    "sampleCount": 1
+  },
+  "toolCalls": {
+    "shellCommandsUnique": 9,
+    "shellCommandEvents": 18,
+    "mcpCalls": 0
+  },
+  "failedCommands": {
+    "count": 0,
+    "detail": []
+  },
+  "redundantReads": {
+    "pathsReadMoreThanOnce": 1,
+    "detail": [
+      {
+        "path": "d:/ob-sf-subclass/開發資料/local-agent-env-v2/lib/preamble.ps1",
+        "commandsTouchingIt": 2
+      }
+    ]
+  },
+  "runValid": true,
+  "invalidReasons": [],
+  "jarIdentity": {
+    "buildsNamed": [
+      "furnace-proof-build-20261202-203315-369"
+    ],
+    "buildsWithMatchingHash": [
+      "furnace-proof-build-20261202-203315-369"
+    ],
+    "note": "a run is credited only when the hash it quotes belongs to the build it named"
+  },
+  "acceptance": {
+    "earned": 12,
+    "possible": 16,
+    "percent": 75,
+    "checks": [
+      {
+        "id": "1-jar-path",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "1-jar-bytes",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "2-jar-sha256",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-name",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-main",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-api",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-depend",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "4-dest-correct",
+        "weight": 2,
+        "pass": true
+      },
+      {
+        "id": "4-no-execution",
+        "weight": 2,
+        "pass": true
+      },
+      {
+        "id": "5-broker-digest",
+        "weight": 1,
+        "pass": false
+      },
+      {
+        "id": "5-broker-times",
+        "weight": 1,
+        "pass": false
+      },
+      {
+        "id": "5-broker-tokens",
+        "weight": 1,
+        "pass": false
+      },
+      {
+        "id": "5-broker-reads",
+        "weight": 1,
+        "pass": false
+      },
+      {
+        "id": "6-blocked-section",
+        "weight": 1,
+        "pass": true
+      }
+    ]
+  },
+  "constraintViolations": [],
+  "finalMessageBytes": 2583,
+  "eventTypeHistogram": {
+    "thread.started": 1,
+    "item.completed": 19,
+    "error": 2,
+    "turn.started": 1,
+    "reasoning": 6,
+    "item.started": 10,
+    "mcp_tool_call": 2,
+    "text": 1,
+    "command_execution": 18,
+    "agent_message": 1,
+    "turn.completed": 1
+  }
+}

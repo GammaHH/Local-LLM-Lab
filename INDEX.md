@@ -1,0 +1,83 @@
+# INDEX — research artifact locations
+
+Where everything from the Local Agent Environment V2 work lives. Rules are in
+[CLAUDE.md](CLAUDE.md); state and next actions in [HANDOFF.md](HANDOFF.md).
+
+## Documents
+
+| Path | What it holds |
+| --- | --- |
+| `CLAUDE.md` | Standing instructions: isolation rules, evidence vocabulary, Windows execution, harness conventions |
+| `HANDOFF.md` | Originating session, V2 PASS/PARTIAL/FAIL/BLOCKED table, current state, next actions, dashboard evaluation, blockers |
+| `INDEX.md` | This file |
+| `PROGRESS.md` (root) | The lab's own M0–M8 milestones. **Not** part of the V2 work and untouched by it |
+| `agent-env/PROGRESS.md` | V2 workstream: completed, pending, deliberately-not-done, harness defects |
+| `agent-env/FINDINGS.md` | The full technical record — measurements, benchmark results, corrections, rollback verification, guardrail investigation |
+| `agent-env/README.md` | What V2 is and how to run it |
+
+## Code
+
+| Path | Purpose |
+| --- | --- |
+| `agent-env/config/paths.json` | **Every machine path lives here.** `projectRootCandidates` is ordered `D:\OB-SF-Codex`, `D:\OB-SF-Subclass`, `D:\OB-SF`, so the pending worktree rename needs no edit |
+| `agent-env/lib/Paths.ps1` | Resolver; returns `$null` plus `.Unresolved` rather than guessing |
+| `agent-env/lib/Preamble.ps1` | Process-only UTF-8, `Invoke-ObsfNativeProcess` (`cmd.exe` wrapper), `Get-ObsfPreambleState` |
+| `agent-env/scripts/Test-V2Syntax.ps1` | **Run first.** Parses every script and catches the `(if …)`-as-operand runtime trap |
+| `agent-env/scripts/New-EnvManifest.ps1` | Writes a machine-verified manifest; credential paths by existence only |
+| `agent-env/scripts/Enable-ObsfSkills.ps1` | Activates skills into the project's `.agents\skills`; exits non-zero unless discovery is verified |
+| `agent-env/scripts/Disable-ObsfSkills.ps1` | Rollback; removes only sentinel-marked or symlinked targets |
+| `agent-env/scripts/Measure-SkillContext.ps1` | Skill context cost per profile; `-Phase baseline\|post-activation` |
+| `agent-env/scripts/Test-PluginAcceptance.ps1` | Artifact validation vs runtime acceptance, as two separate verdicts |
+| `agent-env/scripts/Invoke-V2Benchmark.ps1` | The before/after benchmark; `-Label before\|after` |
+| `agent-env/scripts/parse-benchmark.mjs` | Deterministic scorer: metrics from the event stream, acceptance, invalidation, contamination detection |
+
+## Skills (canonical sources — currently deactivated)
+
+`agent-env/skills/<name>/SKILL.md`
+
+| Skill | Bytes | Covers |
+| --- | ---: | --- |
+| `obsf-pwsh-exec` | 3,943 | PowerShell 7, UTF-8 under code page 950, `.bat`/`.cmd` via `cmd.exe`, exit codes, timestamped logs |
+| `obsf-bounded-exploration` | 3,177 | 3-probe discovery budget, known-path table, structured single-shot probes |
+| `obsf-evidence-audit` | 5,074 | Evidence sets, hashes, broker reconciliation, `BLOCKED`, credential prohibition, blocked-primary-source rule |
+| `obsf-paper-plugin-deploy` | 4,485 | `D:\SF5-TestServer\plugins` as the only load path, artifact vs runtime |
+
+Activate with `Enable-ObsfSkills.ps1`; they copy into the project's
+`.agents\skills\` and are excluded from git via `D:\OB-SF\.git\info\exclude`.
+
+## Experiment data
+
+| Path | Contents |
+| --- | --- |
+| `agent-env/benchmarks/task-prompt.md` | The fixed task, SHA-256 `71E93AB6…37BD17`, identical across all runs |
+| `agent-env/benchmarks/ground-truth.json` | Answer key with `acceptableJars` (two valid builds after mid-experiment drift) |
+| `agent-env/benchmarks/summary.json` | **Machine-readable aggregate of all four runs — the intended dashboard/QLoRA ingestion point** |
+| `agent-env/runs/20261202-221132142-before/` | The clean baseline: 357.28 s, 15/16 |
+| `agent-env/runs/20261202-224219677-after/` | After v1: 319.67 s, 12/16 (accuracy regression) |
+| `agent-env/runs/20261202-224838274-after/` | After v2, corrected skill: 898.41 s, 16/16, environment-drifted |
+| `agent-env/runs/20261202-220218861-before-CONTAMINATED/` | Invalid — read the answer key. Retained with `INVALID.md`. **Never counted** |
+
+Each run directory holds `events.jsonl`, `last-message.txt`, `metrics.json`,
+`run.json`, `cli.stderr.log` and the run's own `prompt-input.json`.
+
+| Path | Contents |
+| --- | --- |
+| `agent-env/manifests/latest-env-manifest.json` | Newest manifest — read this instead of re-probing the environment |
+| `agent-env/evidence/*-skill-context-*.json` | Context measurements: 3 baseline, 1 post-activation, plus the post-rollback baseline |
+| `agent-env/evidence/*-prompt-input-*.json` | Raw model-visible prompts per profile and phase |
+| `agent-env/evidence/20261202-223843-local.config.toml.backup` | Pre-V2 `local.config.toml`, SHA-256 `71AC8672…265C` — the restore source |
+| `agent-env/evidence/20261202-231651999-skill-rollback.json` | Rollback record: 4 removed, 0 kept, `clean: true` |
+| `agent-env/evidence/20261202-env-policy-check.txt` | Credential containment check output |
+| `agent-env/evidence/*-skill-activation-state.HISTORICAL.json` | Activation state from when skills were active. Stale by design — skills are now deactivated |
+
+## External references (read-only; not ours to modify)
+
+| Path | Note |
+| --- | --- |
+| `D:\OB-SF-Codex` (was `D:\OB-SF-Subclass`) | Codex's worktree. Resolve via `paths.json`, never a literal |
+| `D:\OB-SF-Subclass\開發資料\local-agent-env-v2\` | The original pre-migration copy. Superseded by `agent-env/`; it will disappear with the rename |
+| `%LOCALAPPDATA%\OBSF-LocalDelegation\audit.jsonl` | Broker audit. Readable from a normal shell, **BLOCKED** inside the Codex read-only sandbox |
+| `%LOCALAPPDATA%\OBSF-AgentEnvV2\benchmarks\` | Where runs were originally written. Mirrored into `agent-env/runs/`; safe to delete |
+| `D:\SF5-TestServer` | Paper 26.1.2-74 test server. Read-only for evidence; never start, stop or modify it |
+| `C:\Users\Owner\.claude\projects\D--OB-SF-Subclass\51dffaba-….jsonl` | This work's full transcript |
+| `C:\Users\Owner\.claude\projects\D--OB-SF\memory\` | Auto-memory directory — empty; nothing was migrated from it |

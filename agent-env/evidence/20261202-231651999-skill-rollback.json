@@ -1,0 +1,33 @@
+{
+  "schema": "obsf-skill-rollback/v1",
+  "rolledBackAt": "2026-12-02T15:16:50.9829442Z",
+  "statePath": "D:\\OB-SF-Subclass\\開發資料\\local-agent-env-v2\\evidence\\skill-activation-state.json",
+  "removed": [
+    {
+      "name": "obsf-bounded-exploration",
+      "target": "D:\\OB-SF-Subclass\\.agents\\skills\\obsf-bounded-exploration",
+      "wasLink": false
+    },
+    {
+      "name": "obsf-evidence-audit",
+      "target": "D:\\OB-SF-Subclass\\.agents\\skills\\obsf-evidence-audit",
+      "wasLink": false
+    },
+    {
+      "name": "obsf-paper-plugin-deploy",
+      "target": "D:\\OB-SF-Subclass\\.agents\\skills\\obsf-paper-plugin-deploy",
+      "wasLink": false
+    },
+    {
+      "name": "obsf-pwsh-exec",
+      "target": "D:\\OB-SF-Subclass\\.agents\\skills\\obsf-pwsh-exec",
+      "wasLink": false
+    }
+  ],
+  "kept": [],
+  "verification": {
+    "promptInputExitCode": 0,
+    "stillListed": [],
+    "clean": true
+  }
+}

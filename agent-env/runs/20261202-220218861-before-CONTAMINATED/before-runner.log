@@ -1,0 +1,13 @@
+[before] profile=local sandbox=read-only root=D:\OB-SF-Subclass
+[before] prompt sha256=71E93AB697161761A7646065C1AE6C85B0B47186419749C72FDCDBE66237BD17 (1392 bytes)
+[before] run dir=D:\OB-SF-Subclass\開發資料\local-agent-env-v2\benchmarks\20261202-220218861-before
+[before] wall=382.33s completed=True exitCode=0
+label=before wall=382.33s exit=0 in=235688 out=8836 cmds=14 failed=0 redundant=0 acceptance=16/16 (100%) violations=0
+[before] metrics=D:\OB-SF-Subclass\開發資料\local-agent-env-v2\benchmarks\20261202-220218861-before\metrics.json
+
+Label            : before
+RunDir           : D:\OB-SF-Subclass\開發資料\local-agent-env-v2\benchmarks\20261202-220218861-before
+WallClockSeconds : 382.33
+ExitCode         : 0
+Metrics          : D:\OB-SF-Subclass\開發資料\local-agent-env-v2\benchmarks\20261202-220218861-before\metrics.json
+

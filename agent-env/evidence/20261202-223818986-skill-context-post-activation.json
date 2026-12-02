@@ -1,0 +1,135 @@
+{
+  "schema": "obsf-skill-context/v1",
+  "phase": "post-activation",
+  "measuredAt": "2026-12-02T14:38:21.3776741Z",
+  "workingRoot": "D:\\OB-SF-Subclass",
+  "unitsNote": "bytes and chars are exact; token counts come from benchmark metrics.json (model-reported input_tokens)",
+  "profiles": [
+    {
+      "profile": "local",
+      "promptInputExitCode": 0,
+      "promptBytes": 23175,
+      "promptChars": 20163,
+      "skillsBlockPresent": true,
+      "skillsBlockBytes": 7562,
+      "skillsBlockChars": 7174,
+      "listedSkillCount": 16,
+      "listedSkills": [
+        "imagegen",
+        "openai-docs",
+        "skill-creator",
+        "skill-installer",
+        "dune-init",
+        "obsf-bounded-exploration",
+        "obsf-evidence-audit",
+        "obsf-paper-plugin-deploy",
+        "obsf-pwsh-exec",
+        "ctx-doctor",
+        "ctx-stats",
+        "ctx-upgrade",
+        "find-skills",
+        "gcr",
+        "git-commit",
+        "git-resolve-conflicts"
+      ],
+      "skillRoots": [
+        {
+          "key": "r0",
+          "path": "C:/Users/Owner/.codex/skills"
+        },
+        {
+          "key": "r1",
+          "path": "C:/Users/Owner/.agents/skills"
+        },
+        {
+          "key": "r2",
+          "path": "C:/Users/Owner/.codex/skills/.system"
+        },
+        {
+          "key": "r3",
+          "path": "C:/Users/Owner/.codex/plugins/cache/agent-bridge"
+        },
+        {
+          "key": "r4",
+          "path": "D:/OB-SF-Subclass/.agents/skills"
+        }
+      ],
+      "obsfSkillsListed": [
+        "obsf-bounded-exploration",
+        "obsf-evidence-audit",
+        "obsf-paper-plugin-deploy",
+        "obsf-pwsh-exec"
+      ],
+      "rawPromptEvidence": "D:\\OB-SF-Subclass\\開發資料\\local-agent-env-v2\\evidence\\20261202-223818986-prompt-input-post-activation-local.json"
+    },
+    {
+      "profile": "cloud",
+      "promptInputExitCode": 0,
+      "promptBytes": 60578,
+      "promptChars": 57546,
+      "skillsBlockPresent": true,
+      "skillsBlockBytes": 10346,
+      "skillsBlockChars": 9958,
+      "listedSkillCount": 16,
+      "listedSkills": [
+        "imagegen",
+        "openai-docs",
+        "skill-creator",
+        "skill-installer",
+        "dune-init",
+        "obsf-bounded-exploration",
+        "obsf-evidence-audit",
+        "obsf-paper-plugin-deploy",
+        "obsf-pwsh-exec",
+        "ctx-doctor",
+        "ctx-stats",
+        "ctx-upgrade",
+        "find-skills",
+        "gcr",
+        "git-commit",
+        "git-resolve-conflicts"
+      ],
+      "skillRoots": [
+        {
+          "key": "r0",
+          "path": "C:/Users/Owner/.codex/skills"
+        },
+        {
+          "key": "r1",
+          "path": "C:/Users/Owner/.agents/skills"
+        },
+        {
+          "key": "r2",
+          "path": "C:/Users/Owner/.codex/skills/.system"
+        },
+        {
+          "key": "r3",
+          "path": "C:/Users/Owner/.codex/plugins/cache/agent-bridge"
+        },
+        {
+          "key": "r4",
+          "path": "C:/Users/Owner/.codex/plugins/cache/openai-bundled"
+        },
+        {
+          "key": "r5",
+          "path": "C:/Users/Owner/.codex/plugins/cache/openai-primary-runtime"
+        },
+        {
+          "key": "r6",
+          "path": "C:/Users/Owner/.codex/plugins/cache/openai-primary-runtime/spreadsheets/26.1130.11929/skills"
+        },
+        {
+          "key": "r7",
+          "path": "D:/OB-SF-Subclass/.agents/skills"
+        }
+      ],
+      "obsfSkillsListed": [
+        "obsf-bounded-exploration",
+        "obsf-evidence-audit",
+        "obsf-paper-plugin-deploy",
+        "obsf-pwsh-exec"
+      ],
+      "rawPromptEvidence": "D:\\OB-SF-Subclass\\開發資料\\local-agent-env-v2\\evidence\\20261202-223818986-prompt-input-post-activation-cloud.json"
+    }
+  ]
+}

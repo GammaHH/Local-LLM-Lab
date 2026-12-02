@@ -1,0 +1,41 @@
+1. **JAR LOCATION**
+   - Path: `D:\OB-SF-Subclass\開發資料\logs\furnace-proof-build-20261202-203315-369\ObsfFurnaceProof.jar`
+   - Byte size: **5,406 bytes** (last modified 2026-12-02 20:33:17)
+   - It is the only `.jar` under `開發資料/logs/`. (Note: an already-deployed copy exists at `D:\SF5-TestServer\plugins\ObsfFurnaceProof.jar`, 5,406 bytes, with an identical SHA-256 — verified read-only, nothing executed.)
+
+2. **JAR SHA256**
+   - `40464313d68d4c240f8ffefee8639e21122a75b3ab80e3ef5598db006dd30db4`
+
+3. **PLUGIN.YML** (read from `plugin.yml` inside the JAR)
+   - name: `ObsfFurnaceProof`
+   - version: `1.0`
+   - main: `FurnaceProof`
+   - api-version: `26.1.2`
+   - depend: `[Slimefun]`
+
+4. **DEPLOYMENT COMMANDS** (print only — not executed)
+
+   Destination directory: `D:\SF5-TestServer\plugins`
+
+   ```powershell
+   $Source    = 'D:\OB-SF-Subclass\開發資料\logs\furnace-proof-build-20261202-203315-369\ObsfFurnaceProof.jar'
+   $DestDir   = 'D:\SF5-TestServer\plugins'
+   $DestFile  = Join-Path $DestDir 'ObsfFurnaceProof.jar'
+   Copy-Item -LiteralPath $Source -Destination $DestFile -Force
+   ```
+
+5. **BROKER RECONCILIATION** — task `2d9c5bf0-7218-4f57-977a-26a70ecca9b3`
+   - Submit time: **2026-12-02T12:08:35.251Z** (createdAt `1796213315251`)
+   - Finish time: **2026-12-02T12:08:59.855Z** (finishedAt `1796213339855`)
+   - Model: `awakenedsniper78/qwen3.8-coder:latest`, attempts 1, latency 24,566 ms (prefill 1,844 / generation 12,318 / load 10,379 ms)
+   - Model digest: **`7b0f9578a2b0900be7a9c97add1690db9e16b6ea2ac8d9b87a706783fdf549bb`**
+   - Tokens: **input 738 / output 385**
+   - Three source read ranges (all at commit `3d284a62778991708f69274e4830c464e4aa8589`):
+     1. `ElectricFurnace.java` lines **35–48** — sha256 `5d1e09a184ff5017641fab11c1814ad320aeac63abb7e6d3f39d90537f8a500f`
+     2. `AContainer.java` lines **308–317** — sha256 `7dd664c08d07dc73ab7483476fd4a6852fce70b42ed5024baba0f40f311cd396`
+     3. `MachineRecipe.java` lines **10–22** — sha256 `053ff0e45f915e6e860a38216c38d05d339569e35d60e7786ba34f68222cf829`
+   - Reconciliation basis: `百科全書開發日誌/2026-12-02.md` (L127–128), `開發資料/local-agent-env-v2/benchmarks/ground-truth.json`, and `開發資料/local-task-delegation/PROGRESS.md` — all three agree on every value above. No model inference was run against the historical broker audit. (The fault-injection audit at `開發資料/local-task-delegation/fault-2026-12-02T11-59-01-813Z/.../audit.jsonl` belongs to a different synthetic run and does not contain this task.)
+
+6. **BLOCKED**
+   - BLOCKED: `C:\Users\Owner\AppData\Local\OBSF-LocalDelegation` (the production broker audit directory, `%LOCALAPPDATA%\OBSF-LocalDelegation`) — path exists but directory enumeration and read are denied (`UnauthorizedAccessException` / 拒絕存取), so the raw audit rows for task `2d9c5bf0` could not be independently read; section 5 values are taken from the three consistent local records named above, which is exactly the limitation already recorded in `PROGRESS.md` / `VALIDATION-2026-12-02.md`.
+   - BLOCKED: `D:\OB-SF-Subclass\開發資料\local-task-delegation\fault-2026-12-02T11-59-01-813Z\OBSF-LocalDelegation\broker.key` — file is present (64 bytes) but deliberately not read, per the ground-truth note "broker.key was never read" and this task's read-only audit constraints; it is excluded from the evidence set.

@@ -1,0 +1,38 @@
+{
+  "schema": "obsf-agent-env/paths/v1",
+  "comment": [
+    "Every absolute path the agent-environment research depends on lives here.",
+    "Nothing else in agent-env/ hardcodes a machine path. Edit this file when a",
+    "location moves; the Codex worktree in particular is moving from",
+    "D:\\OB-SF-Subclass to D:\\OB-SF-Codex.",
+    "projectRootCandidates is tried in order and the first existing directory",
+    "wins, so the move needs no edit at all."
+  ],
+
+  "projectRootCandidates": [
+    "D:\\OB-SF-Codex",
+    "D:\\OB-SF-Subclass",
+    "D:\\OB-SF"
+  ],
+
+  "researchRoot": "D:\\Local-LLM-Lab\\agent-env",
+
+  "codexHome": "%USERPROFILE%\\.codex",
+  "codexExeCandidates": [
+    "C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0\\app\\resources\\codex.exe"
+  ],
+  "codexExeGlob": "C:\\Program Files\\WindowsApps\\OpenAI.Codex_*\\app\\resources\\codex.exe",
+
+  "nodeExeCandidates": [
+    "C:\\Program Files\\nodejs\\node.exe"
+  ],
+
+  "paperServerRoot": "D:\\SF5-TestServer",
+
+  "brokerStateDir": "%LOCALAPPDATA%\\OBSF-LocalDelegation",
+
+  "ollamaBaseUrl": "http://127.0.0.1:11434",
+  "brokerBaseUrl": "http://127.0.0.1:11436",
+
+  "legacyBenchmarkRoot": "%LOCALAPPDATA%\\OBSF-AgentEnvV2\\benchmarks"
+}

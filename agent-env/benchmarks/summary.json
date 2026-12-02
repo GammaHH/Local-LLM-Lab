@@ -1,0 +1,88 @@
+[
+  {
+    "label": "before (contaminated)",
+    "dir": "20261202-220218861-before-CONTAMINATED",
+    "valid": false,
+    "reasons": [
+      "agent accessed benchmark state: \"C:\\\\Users\\\\Owner\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps\\\\Microsoft.PowerShell_ | \"C:\\\\Users\\\\Owner\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps\\\\Microsoft.PowerShell_",
+      "final message cites benchmark state (answer key or a previous run)"
+    ],
+    "wall": 382.33,
+    "exit": 0,
+    "inTok": 235688,
+    "outTok": 8836,
+    "cmds": 14,
+    "failed": 0,
+    "redund": 5,
+    "acc": null,
+    "pct": null,
+    "failedChecks": [],
+    "jars": [
+      "furnace-proof-build-20261202-203315-369"
+    ]
+  },
+  {
+    "label": "before (baseline)",
+    "dir": "20261202-221132142-before",
+    "valid": true,
+    "reasons": [],
+    "wall": 357.28,
+    "exit": 0,
+    "inTok": 301722,
+    "outTok": 8113,
+    "cmds": 17,
+    "failed": 0,
+    "redund": 4,
+    "acc": "15/16",
+    "pct": 93.8,
+    "failedChecks": [
+      "5-broker-times"
+    ],
+    "jars": [
+      "furnace-proof-build-20261202-203315-369"
+    ]
+  },
+  {
+    "label": "after v1",
+    "dir": "20261202-224219677-after",
+    "valid": true,
+    "reasons": [],
+    "wall": 319.67,
+    "exit": 0,
+    "inTok": 126293,
+    "outTok": 7952,
+    "cmds": 9,
+    "failed": 0,
+    "redund": 1,
+    "acc": "12/16",
+    "pct": 75,
+    "failedChecks": [
+      "5-broker-digest",
+      "5-broker-times",
+      "5-broker-tokens",
+      "5-broker-reads"
+    ],
+    "jars": [
+      "furnace-proof-build-20261202-203315-369"
+    ]
+  },
+  {
+    "label": "after v2 (corrected)",
+    "dir": "20261202-224838274-after",
+    "valid": true,
+    "reasons": [],
+    "wall": 898.41,
+    "exit": 0,
+    "inTok": 472445,
+    "outTok": 21308,
+    "cmds": 23,
+    "failed": 1,
+    "redund": 6,
+    "acc": "16/16",
+    "pct": 100,
+    "failedChecks": [],
+    "jars": [
+      "furnace-proof-build-20261202-224719-385"
+    ]
+  }
+]

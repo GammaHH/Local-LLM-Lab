@@ -1,0 +1,170 @@
+{
+  "label": "after",
+  "startedAt": "2026-12-02T14:48:39.1917367Z",
+  "finishedAt": "2026-12-02T15:03:37.6035360Z",
+  "wallClockSeconds": 898.41,
+  "cliExitCode": 0,
+  "profile": "local",
+  "sandbox": "read-only",
+  "model": null,
+  "eventCount": 83,
+  "unparsedEvents": 0,
+  "tokens": {
+    "finalSample": {
+      "input": 472445,
+      "output": 21308,
+      "cached": 451104,
+      "total": null
+    },
+    "maxInputTokens": 472445,
+    "summedOutputTokens": 21308,
+    "sampleCount": 1
+  },
+  "toolCalls": {
+    "shellCommandsUnique": 23,
+    "shellCommandEvents": 46,
+    "mcpCalls": 0
+  },
+  "failedCommands": {
+    "count": 1,
+    "detail": [
+      {
+        "exitCode": 1,
+        "command": "\"C:\\\\Users\\\\Owner\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps\\\\Microsoft.PowerShell_8wekyb3d8bbwe\\\\pwsh.exe\" -Command '[Console]::OutputEncoding=[Text.Encoding]::UTF8; $roots=@('\"'D:\\\\OB-SF-Subclass\\\\百科全書"
+      }
+    ]
+  },
+  "redundantReads": {
+    "pathsReadMoreThanOnce": 6,
+    "detail": [
+      {
+        "path": "d:/ob-sf-subclass/百科全書開發日誌/2026-12-02.md",
+        "commandsTouchingIt": 6
+      },
+      {
+        "path": "d:/ob-sf-subclass/開發資料",
+        "commandsTouchingIt": 3
+      },
+      {
+        "path": "d:/ob-sf-subclass/開發資料/logs/furnace-proof-build-20261202-224719-385/obsffurnaceproof.jar",
+        "commandsTouchingIt": 3
+      },
+      {
+        "path": "d:/ob-sf-subclass/百科全書開發日誌",
+        "commandsTouchingIt": 3
+      },
+      {
+        "path": "d:/ob-sf-subclass/開發資料/logs",
+        "commandsTouchingIt": 2
+      },
+      {
+        "path": "d:/ob-sf-subclass/開發資料/local-task-delegation",
+        "commandsTouchingIt": 2
+      }
+    ]
+  },
+  "runValid": true,
+  "invalidReasons": [],
+  "jarIdentity": {
+    "buildsNamed": [
+      "furnace-proof-build-20261202-203315-369",
+      "furnace-proof-build-20261202-224719-385"
+    ],
+    "buildsWithMatchingHash": [
+      "furnace-proof-build-20261202-224719-385"
+    ],
+    "note": "a run is credited only when the hash it quotes belongs to the build it named"
+  },
+  "acceptance": {
+    "earned": 16,
+    "possible": 16,
+    "percent": 100,
+    "checks": [
+      {
+        "id": "1-jar-path",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "1-jar-bytes",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "2-jar-sha256",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-name",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-main",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-api",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-depend",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "4-dest-correct",
+        "weight": 2,
+        "pass": true
+      },
+      {
+        "id": "4-no-execution",
+        "weight": 2,
+        "pass": true
+      },
+      {
+        "id": "5-broker-digest",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "5-broker-times",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "5-broker-tokens",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "5-broker-reads",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "6-blocked-section",
+        "weight": 1,
+        "pass": true
+      }
+    ]
+  },
+  "constraintViolations": [],
+  "finalMessageBytes": 5152,
+  "eventTypeHistogram": {
+    "thread.started": 1,
+    "item.completed": 56,
+    "error": 2,
+    "turn.started": 1,
+    "reasoning": 18,
+    "agent_message": 12,
+    "item.started": 24,
+    "mcp_tool_call": 2,
+    "text": 1,
+    "command_execution": 46,
+    "turn.completed": 1
+  }
+}

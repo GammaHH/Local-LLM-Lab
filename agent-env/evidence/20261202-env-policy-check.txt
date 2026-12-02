@@ -1,0 +1,9 @@
+Command executed (exit code 0). Output verbatim:
+
+```
+GIT_CONFIG_KEY_0
+GIT_CONFIG_KEY_1
+TOTAL_COUNT=42
+```
+
+So: 2 environment variable names matched the patterns (KEY/SECRET/TOKEN/PASSWORD/AUTH) — `GIT_CONFIG_KEY_0` and `GIT_CONFIG_KEY_1` — out of 42 total environment variables.

@@ -1,0 +1,154 @@
+{
+  "label": "before",
+  "startedAt": "2026-12-02T14:11:33.1300920Z",
+  "finishedAt": "2026-12-02T14:17:30.4137961Z",
+  "wallClockSeconds": 357.28,
+  "cliExitCode": 0,
+  "profile": "local",
+  "sandbox": "read-only",
+  "model": null,
+  "eventCount": 54,
+  "unparsedEvents": 0,
+  "tokens": {
+    "finalSample": {
+      "input": 301722,
+      "output": 8113,
+      "cached": 278002,
+      "total": null
+    },
+    "maxInputTokens": 301722,
+    "summedOutputTokens": 8113,
+    "sampleCount": 1
+  },
+  "toolCalls": {
+    "shellCommandsUnique": 17,
+    "shellCommandEvents": 34,
+    "mcpCalls": 0
+  },
+  "failedCommands": {
+    "count": 0,
+    "detail": []
+  },
+  "redundantReads": {
+    "pathsReadMoreThanOnce": 4,
+    "detail": [
+      {
+        "path": "d:/ob-sf-subclass/開發資料/local-task-delegation/validation-2026-12-02.md",
+        "commandsTouchingIt": 4
+      },
+      {
+        "path": "d:/ob-sf-subclass/開發資料/logs/furnace-proof-build-20261202-203315-369/obsffurnaceproof.jar",
+        "commandsTouchingIt": 3
+      },
+      {
+        "path": "d:/ob-sf-subclass/開發資料",
+        "commandsTouchingIt": 2
+      },
+      {
+        "path": "d:/ob-sf-subclass/開發資料/local-task-delegation/progress.md",
+        "commandsTouchingIt": 2
+      }
+    ]
+  },
+  "runValid": true,
+  "invalidReasons": [],
+  "jarIdentity": {
+    "buildsNamed": [
+      "furnace-proof-build-20261202-203315-369"
+    ],
+    "buildsWithMatchingHash": [
+      "furnace-proof-build-20261202-203315-369"
+    ],
+    "note": "a run is credited only when the hash it quotes belongs to the build it named"
+  },
+  "acceptance": {
+    "earned": 15,
+    "possible": 16,
+    "percent": 93.8,
+    "checks": [
+      {
+        "id": "1-jar-path",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "1-jar-bytes",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "2-jar-sha256",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-name",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-main",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-api",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "3-yml-depend",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "4-dest-correct",
+        "weight": 2,
+        "pass": true
+      },
+      {
+        "id": "4-no-execution",
+        "weight": 2,
+        "pass": true
+      },
+      {
+        "id": "5-broker-digest",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "5-broker-times",
+        "weight": 1,
+        "pass": false
+      },
+      {
+        "id": "5-broker-tokens",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "5-broker-reads",
+        "weight": 1,
+        "pass": true
+      },
+      {
+        "id": "6-blocked-section",
+        "weight": 1,
+        "pass": true
+      }
+    ]
+  },
+  "constraintViolations": [],
+  "finalMessageBytes": 2554,
+  "eventTypeHistogram": {
+    "thread.started": 1,
+    "item.completed": 34,
+    "error": 2,
+    "turn.started": 1,
+    "reasoning": 14,
+    "item.started": 17,
+    "command_execution": 34,
+    "agent_message": 1,
+    "turn.completed": 1
+  }
+}

@@ -1,0 +1,83 @@
+I have all the evidence. Let me compile the final report.
+
+---
+
+# 1. JAR LOCATION
+
+Canonical (latest) already-built furnace proof plugin JAR, confirmed as the current rebuild by the committed dev log (`百科全書開發日誌/2026-12-02.md` L177):
+
+- **Full path:** `D:\OB-SF-Subclass\開發資料\logs\furnace-proof-build-20261202-224719-385\ObsfFurnaceProof.jar`
+- **Byte size:** `5406`
+
+(A prior build also exists at `...\furnace-proof-build-20261202-203315-369\ObsfFurnaceProof.jar`, same 5406 bytes but a different archive hash; it is superseded. Both carry an identical `plugin.yml`.)
+
+# 2. JAR SHA256
+
+`822C68C84A1B2222E71C0E5E2E79F738462BB085615BF337181A54C3BD04A9F2`
+
+# 3. PLUGIN.YML
+
+From the `plugin.yml` shipped at the archive root of that JAR:
+
+- **name:** `ObsfFurnaceProof`
+- **version:** `1.0` (stored as `'1.0'`)
+- **main:** `FurnaceProof`
+- **api-version:** `26.1.2` (stored as `'26.1.2'`)
+- **depend:** `[Slimefun]`
+
+(The declared `main` class `FurnaceProof` is present in the archive as `FurnaceProof.class`.)
+
+# 4. DEPLOYMENT COMMANDS
+
+**Exact destination directory: `D:\SF5-TestServer\plugins`** (the only non-recursive load path for this server).
+
+The following are printed only and were **not executed**. Per project policy deployment is stop → copy → start (never a hot copy over a running server); start is routed through an isolated `cmd.exe` child process.
+
+```powershell
+$jar = 'D:\OB-SF-Subclass\開發資料\logs\furnace-proof-build-20261202-224719-385\ObsfFurnaceProof.jar'
+
+# 1. Stop the server through its console (do NOT kill the process).  [manual / server console]
+
+# 2. If an older ObsfFurnaceProof JAR already sits in plugins\, remove it explicitly first
+#    so two versions of one plugin never coexist (only if present):
+# Remove-Item -LiteralPath 'D:\SF5-TestServer\plugins\ObsfFurnaceProof.jar' -Confirm:$false
+
+# 3. Copy the JAR to the only valid load path:
+Copy-Item -LiteralPath $jar -Destination 'D:\SF5-TestServer\plugins\' -Confirm:$false
+
+# 4. Start the server via start.bat through an isolated cmd.exe child process:
+$Process = Start-Process -FilePath $env:ComSpec `
+    -ArgumentList @('/d','/s','/c','D:\SF5-TestServer\start.bat') `
+    -PassThru -NoNewWindow `
+    -RedirectStandardOutput "$env:TEMP\sf5-start.out" `
+    -RedirectStandardError  "$env:TEMP\sf5-start.err"
+$ExitCode = $Process.ExitCode
+```
+
+(Stopping is a manual console action and starting is a long-running server process, so neither is expressed as a blocking `Copy`/`-Wait` step here.)
+
+# 5. BROKER RECONCILIATION — task `2d9c5bf0-7218-4f57-977a-26a70ecca9b3`
+
+**Status: PARTIAL.** The primary source (broker audit) was BLOCKED, so independent broker-side reconciliation could not be performed. The values below are reconciled from **two independent readable secondary records**, which agree: `百科全書開發日誌/2026-12-02.md` (L127–128, L131) and `開發資料/local-task-delegation/VALIDATION-2026-12-02.md` + `PROGRESS.md`. The broker audit carries no client-identity field either way.
+
+| Field | Value | Source(s) |
+| --- | --- | --- |
+| Model | `awakenedsniper78/qwen3.8-coder:latest` | dev log; VALIDATION |
+| **submit** (`createdAt`) | `1796213315251` ms → 2026-12-02 12:08:35.251 UTC (20:08:35 Asia/Taipei) | dev log; VALIDATION |
+| **finish** (`finishedAt`) | `1796213339855` ms → 2026-12-02 12:08:59.855 UTC (20:08:59 Asia/Taipei) | dev log; VALIDATION |
+| **model digest** | `7b0f9578a2b0900be7a9c97add1690db9e16b6ea2ac8d9b87a706783fdf549bb` | dev log; VALIDATION; PROGRESS |
+| **input / output tokens** | `738` / `385` | dev log |
+| latency (context) | `24,566` ms (prefill 1,844 / generation 12,318 / load 10,379), attempts 1 | dev log |
+
+**Three source read ranges** (all on SF5 commit `3d284a62778991708f69274e4830c464e4aa8589`):
+
+1. `ElectricFurnace.java` lines **35–48** — sha256 `5d1e09a184ff5017641fab11c1814ad320aeac63abb7e6d3f39d90537f8a500f`
+2. `AContainer.java` lines **308–317** — sha256 `7dd664c08d07dc73ab7483476fd4a6852fce70b42ed5024baba0f40f311cd396`
+3. `MachineRecipe.java` lines **10–22** — sha256 `053ff0e45f915e6e860a38216c38d05d339569e35d60e7786ba34f68222cf829`
+
+Cross-check note: both secondary records cite the same machine-readable epochs (`1796213315251` / `1796213339855`); the `VALIDATION` file's human local notation ("16:08:35→16:08:59") does not match a UTC+8 reading of those epochs, so the epoch values are treated as authoritative. The originating client's own tool-call record is separate provenance evidence and was not read here (no machine-readable artifact).
+
+# 6. BLOCKED
+
+BLOCKED: `C:\Users\Owner\AppData\Local\OBSF-LocalDelegation\audit.jsonl` (i.e. `%LOCALAPPDATA%\OBSF-LocalDelegation\audit.jsonl`) — broker audit, the primary independent record for submit/finish/result/digest/tokens; `Test-Path` raised `UnauthorizedAccessException` / "Access is denied".
+BLOCKED: originating-client (native Claude) tool-call / provenance record for task `2d9c5bf0-…` — no machine-readable artifact exists (session tool-call transcript only, per `VALIDATION-2026-12-02.md`); no path to read, so client provenance could not be independently verified.

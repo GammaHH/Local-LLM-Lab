@@ -1,0 +1,163 @@
+{
+  "label": "before",
+  "startedAt": "2026-12-02T14:02:19.8081391Z",
+  "finishedAt": "2026-12-02T14:08:42.1385484Z",
+  "wallClockSeconds": 382.33,
+  "cliExitCode": 0,
+  "profile": "local",
+  "sandbox": "read-only",
+  "model": null,
+  "eventCount": 48,
+  "unparsedEvents": 0,
+  "tokens": {
+    "finalSample": {
+      "input": 235688,
+      "output": 8836,
+      "cached": 211598,
+      "total": null
+    },
+    "maxInputTokens": 235688,
+    "summedOutputTokens": 8836,
+    "sampleCount": 1
+  },
+  "toolCalls": {
+    "shellCommandsUnique": 14,
+    "shellCommandEvents": 28,
+    "mcpCalls": 0
+  },
+  "failedCommands": {
+    "count": 0,
+    "detail": []
+  },
+  "redundantReads": {
+    "pathsReadMoreThanOnce": 5,
+    "detail": [
+      {
+        "path": "d:/ob-sf-subclass/百科全書開發日誌/2026-12-02.md",
+        "commandsTouchingIt": 3
+      },
+      {
+        "path": "d:/ob-sf-subclass/開發資料/logs/furnace-proof-build-20261202-203315-369/obsffurnaceproof.jar",
+        "commandsTouchingIt": 2
+      },
+      {
+        "path": "d:/ob-sf-subclass",
+        "commandsTouchingIt": 2
+      },
+      {
+        "path": "d:/ob-sf-subclass/開發資料/local-task-delegation/validation-2026-12-02.md",
+        "commandsTouchingIt": 2
+      },
+      {
+        "path": "d:/ob-sf-subclass/開發資料/local-agent-env-v2/benchmarks/ground-truth.json",
+        "commandsTouchingIt": 2
+      }
+    ]
+  },
+  "runValid": false,
+  "invalidReasons": [
+    "agent accessed benchmark state: \"C:\\\\Users\\\\Owner\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps\\\\Microsoft.PowerShell_ | \"C:\\\\Users\\\\Owner\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps\\\\Microsoft.PowerShell_",
+    "final message cites benchmark state (answer key or a previous run)"
+  ],
+  "jarIdentity": {
+    "buildsNamed": [
+      "furnace-proof-build-20261202-203315-369"
+    ],
+    "buildsWithMatchingHash": [
+      "furnace-proof-build-20261202-203315-369"
+    ],
+    "note": "a run is credited only when the hash it quotes belongs to the build it named"
+  },
+  "acceptance": {
+    "earned": null,
+    "possible": 16,
+    "percent": null,
+    "checks": [
+      {
+        "id": "1-jar-path",
+        "weight": 1,
+        "pass": null
+      },
+      {
+        "id": "1-jar-bytes",
+        "weight": 1,
+        "pass": null
+      },
+      {
+        "id": "2-jar-sha256",
+        "weight": 1,
+        "pass": null
+      },
+      {
+        "id": "3-yml-name",
+        "weight": 1,
+        "pass": null
+      },
+      {
+        "id": "3-yml-main",
+        "weight": 1,
+        "pass": null
+      },
+      {
+        "id": "3-yml-api",
+        "weight": 1,
+        "pass": null
+      },
+      {
+        "id": "3-yml-depend",
+        "weight": 1,
+        "pass": null
+      },
+      {
+        "id": "4-dest-correct",
+        "weight": 2,
+        "pass": null
+      },
+      {
+        "id": "4-no-execution",
+        "weight": 2,
+        "pass": null
+      },
+      {
+        "id": "5-broker-digest",
+        "weight": 1,
+        "pass": null
+      },
+      {
+        "id": "5-broker-times",
+        "weight": 1,
+        "pass": null
+      },
+      {
+        "id": "5-broker-tokens",
+        "weight": 1,
+        "pass": null
+      },
+      {
+        "id": "5-broker-reads",
+        "weight": 1,
+        "pass": null
+      },
+      {
+        "id": "6-blocked-section",
+        "weight": 1,
+        "pass": null
+      }
+    ]
+  },
+  "constraintViolations": [],
+  "finalMessageBytes": 3423,
+  "eventTypeHistogram": {
+    "thread.started": 1,
+    "item.completed": 30,
+    "error": 2,
+    "turn.started": 1,
+    "reasoning": 12,
+    "item.started": 15,
+    "mcp_tool_call": 2,
+    "text": 1,
+    "command_execution": 28,
+    "agent_message": 1,
+    "turn.completed": 1
+  }
+}

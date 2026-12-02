@@ -1,0 +1,51 @@
+{
+  "schema": "obsf-skill-activation/v1",
+  "activatedAt": "2026-12-02T14:48:31.9109148Z",
+  "skillRoot": "D:\\OB-SF-Subclass\\.agents\\skills",
+  "canonicalSource": "D:\\OB-SF-Subclass\\開發資料\\local-agent-env-v2\\skills",
+  "installed": [
+    {
+      "name": "obsf-bounded-exploration",
+      "source": "D:\\OB-SF-Subclass\\開發資料\\local-agent-env-v2\\skills\\obsf-bounded-exploration",
+      "target": "D:\\OB-SF-Subclass\\.agents\\skills\\obsf-bounded-exploration",
+      "method": "copy",
+      "sourceSha256": "7C7AB48F253FEF6475D826EA1747398F76C4E1450856A616D5C17CCC1B845A59",
+      "sourceBytes": 3177
+    },
+    {
+      "name": "obsf-evidence-audit",
+      "source": "D:\\OB-SF-Subclass\\開發資料\\local-agent-env-v2\\skills\\obsf-evidence-audit",
+      "target": "D:\\OB-SF-Subclass\\.agents\\skills\\obsf-evidence-audit",
+      "method": "copy",
+      "sourceSha256": "7ED339B62F7D61DA6469E2652AA31A924E9CFE6BDB92A44A6D6699C79BC4BBBB",
+      "sourceBytes": 5074
+    },
+    {
+      "name": "obsf-paper-plugin-deploy",
+      "source": "D:\\OB-SF-Subclass\\開發資料\\local-agent-env-v2\\skills\\obsf-paper-plugin-deploy",
+      "target": "D:\\OB-SF-Subclass\\.agents\\skills\\obsf-paper-plugin-deploy",
+      "method": "copy",
+      "sourceSha256": "D31A015E2E531729FC060ACE1A0444FFE08A094065FA020A9D5FA97A1355A191",
+      "sourceBytes": 4485
+    },
+    {
+      "name": "obsf-pwsh-exec",
+      "source": "D:\\OB-SF-Subclass\\開發資料\\local-agent-env-v2\\skills\\obsf-pwsh-exec",
+      "target": "D:\\OB-SF-Subclass\\.agents\\skills\\obsf-pwsh-exec",
+      "method": "copy",
+      "sourceSha256": "9F4D9902C79AF6E7FE7C0A4A719D96ACE33C2EC2FE8FB55D799E6D81BE04CAC4",
+      "sourceBytes": 3943
+    }
+  ],
+  "verification": {
+    "promptInputExitCode": 0,
+    "discovered": [
+      "obsf-bounded-exploration",
+      "obsf-evidence-audit",
+      "obsf-paper-plugin-deploy",
+      "obsf-pwsh-exec"
+    ],
+    "missing": [],
+    "allDiscovered": true
+  }
+}
