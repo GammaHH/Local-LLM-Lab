@@ -111,7 +111,7 @@ foreach ($t in @(
 }
 
 # ------------------------------------------------------------- 4. codex state
-$codexExe = .CodexExe
+$codexExe = $ObsfPaths.CodexExe
 Add-Probe 'codex.exe' 'resolved Codex CLI path' { if (Test-Path -LiteralPath $codexExe) { $codexExe } else { throw 'not found' } }
 Add-Probe 'codex.version' 'codex --version' { ((& $codexExe --version 2>&1) | Select-Object -First 1).Trim() }
 Add-Probe 'codex.home' '$env:CODEX_HOME or default' {
@@ -166,6 +166,80 @@ Add-Probe 'paper.misplacedJarsInServerRoot' 'JARs in the server root are never l
         Select-Object -ExpandProperty Name)
 }
 
+# ------------------------------------------- 6b. WSL2, GPU and training stack
+# Added 2026-12-03 for the QLoRA feasibility work. Linux-only training
+# frameworks (bitsandbytes, Unsloth) need a working WSL2 distro with CUDA
+# passthrough, so these are recorded as first-class probes rather than
+# re-measured by hand each session. Every one of them is read-only.
+Add-Probe 'host.cpu' 'Win32_Processor' {
+    $c = Get-CimInstance Win32_Processor
+    [ordered]@{ name = $c.Name.Trim(); cores = $c.NumberOfCores; logical = $c.NumberOfLogicalProcessors }
+}
+Add-Probe 'host.memory' 'Win32_OperatingSystem' {
+    $o = Get-CimInstance Win32_OperatingSystem
+    [ordered]@{ totalGB = [math]::Round($o.TotalVisibleMemorySize / 1MB, 1)
+                freeGB  = [math]::Round($o.FreePhysicalMemory / 1MB, 1) }
+}
+Add-Probe 'host.hypervisorPresent' '(Get-CimInstance Win32_ComputerSystem).HypervisorPresent' {
+    (Get-CimInstance Win32_ComputerSystem).HypervisorPresent
+}
+Add-Probe 'gpu.nvidiaSmi' 'nvidia-smi --query-gpu' {
+    $raw = & nvidia-smi --query-gpu=name,driver_version,memory.total,memory.used,memory.free --format=csv,noheader 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "nvidia-smi exit $LASTEXITCODE" }
+    $f = ($raw | Select-Object -First 1) -split ',\s*'
+    [ordered]@{ name = $f[0]; driver = $f[1]; totalMiB = $f[2]; usedMiB = $f[3]; freeMiB = $f[4] }
+}
+Add-Probe 'wsl.distros' 'wsl.exe --list --verbose' {
+    # wsl.exe writes UTF-16LE regardless of the console encoding the preamble
+    # sets, so it is decoded explicitly here instead of through the pipeline.
+    $prior = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [System.Text.Encoding]::Unicode
+        $raw = (& wsl.exe --list --verbose 2>&1 | Out-String)
+    } finally { [Console]::OutputEncoding = $prior }
+    $lines = @($raw -split "`r?`n" | Where-Object { $_ -match '\S' } | Select-Object -Skip 1)
+    @($lines | ForEach-Object {
+        $f = @(($_ -replace '^\*', '').Trim() -split '\s{2,}' | Where-Object { $_ })
+        [ordered]@{ name = $f[0]; state = $f[1]; version = $f[2]; default = $_.TrimStart().StartsWith('*') }
+    })
+}
+Add-Probe 'wsl.gpuPassthrough' 'wsl.exe -- cuInit via /usr/lib/wsl/lib/libcuda.so.1' {
+    $script = 'test -e /dev/dxg && echo dxg=yes || echo dxg=no; ' +
+              'test -e /usr/lib/wsl/lib/libcuda.so.1 && echo libcuda=yes || echo libcuda=no; ' +
+              '/usr/lib/wsl/lib/nvidia-smi --query-gpu=name,driver_version --format=csv,noheader 2>/dev/null | head -1'
+    $raw = (& wsl.exe -- sh -c $script 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) { throw "wsl exit $LASTEXITCODE" }
+    $clean = @($raw -split "`r?`n" | Where-Object { $_ -match '\S' } | ForEach-Object { $_.Trim() })
+    [ordered]@{ dxg = ($clean -match '^dxg=')[0]; libcuda = ($clean -match '^libcuda=')[0]
+                nvidiaSmi = @($clean | Where-Object { $_ -notmatch '^(dxg|libcuda)=' })[0] }
+}
+Add-Probe 'wsl.trainingPrereqs' 'wsl.exe -- sh scripts/wsl-prereqs.sh' {
+    $winPath = Join-Path $PSScriptRoot 'wsl-prereqs.sh'
+    if (-not (Test-Path -LiteralPath $winPath)) { throw "probe script missing: $winPath" }
+    # wsl.exe is handed arguments through PowerShell's native-command path,
+    # which eats the backslashes: 'D:\a\b' arrives as 'D:ab', so wslpath cannot
+    # be used to do the translation. It is done here instead.
+    $full = (Resolve-Path -LiteralPath $winPath).ProviderPath
+    if ($full -notmatch '^([A-Za-z]):\\(.*)$') { throw "not a drive-letter path: $full" }
+    $linuxPath = '/mnt/' + $Matches[1].ToLowerInvariant() + '/' + ($Matches[2] -replace '\\', '/')
+    $raw = (& wsl.exe -- sh $linuxPath 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) { throw "wsl exit $LASTEXITCODE" }
+    $map = [ordered]@{}
+    foreach ($line in ($raw -split "`r?`n" | Where-Object { $_ -match '=' })) {
+        $kv = $line.Trim() -split '=', 2
+        $map[$kv[0]] = $kv[1]
+    }
+    $map
+}
+Add-Probe 'docker.windowsCli' 'Get-Command docker' {
+    $c = Get-Command docker -ErrorAction SilentlyContinue
+    [ordered]@{ present = [bool]$c; path = if ($c) { $c.Source } else { $null } }
+}
+Add-Probe 'wslconfig.present' 'Test-Path ~/.wslconfig' {
+    $p = Join-Path $env:USERPROFILE '.wslconfig'
+    [ordered]@{ present = (Test-Path -LiteralPath $p); path = $p }
+}
+
 # --------------------------------------------------- 7. local model services
 Add-Probe 'ollama.endpoint' 'GET http://127.0.0.1:11434/api/tags' {
     $r = Invoke-WebRequest -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 5 -UseBasicParsing
@@ -176,9 +250,18 @@ Add-Probe 'broker.endpoint' 'GET http://127.0.0.1:11436/ (401 expected)' {
         $r = Invoke-WebRequest -Uri 'http://127.0.0.1:11436/' -TimeoutSec 5 -UseBasicParsing
         [ordered]@{ statusCode = $r.StatusCode; note = 'unauthenticated request succeeded; broker should require a key' }
     } catch {
+        # Under Set-StrictMode 3.0 a missing property is a terminating error, so
+        # the Response property must be tested for existence rather than
+        # truth-tested. Connection-refused raises an HttpRequestException, which
+        # carries no Response at all; before 2026-12-03 that turned a correct
+        # "broker not running" reading into a failed probe.
         $code = $null
-        if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
-        [ordered]@{ statusCode = $code; note = if ($code -eq 401) { 'key required, as designed' } else { 'unreachable or unexpected' } }
+        $response = $_.Exception.PSObject.Properties['Response']
+        if ($response -and $response.Value) { $code = [int]$response.Value.StatusCode }
+        $note = if ($code -eq 401) { 'key required, as designed' }
+                elseif ($null -eq $code) { 'not listening; local delegation is inactive' }
+                else { 'unexpected status' }
+        [ordered]@{ statusCode = $code; note = $note }
     }
 }
 

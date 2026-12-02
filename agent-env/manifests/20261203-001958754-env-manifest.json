@@ -1,0 +1,361 @@
+{
+  "schema": "obsf-local-agent-env/v2",
+  "generatedAt": "2026-12-02T16:19:58.7573644Z",
+  "generatedBy": "scripts/New-EnvManifest.ps1",
+  "hostName": "DESKTOP-36VJKJJ",
+  "osVersion": "Microsoft Windows NT 10.0.26200.0",
+  "probeCount": 42,
+  "failedProbes": 2,
+  "probes": [
+    {
+      "id": "shell.pwsh.path",
+      "command": "(Get-Process -Id $PID).Path",
+      "ok": true,
+      "value": "C:\\Program Files\\WindowsApps\\Microsoft.PowerShell_7.7.0.0_x64__8wekyb3d8bbwe\\pwsh.exe",
+      "error": null
+    },
+    {
+      "id": "shell.pwsh.version",
+      "command": "$PSVersionTable.PSVersion",
+      "ok": true,
+      "value": "7.7.0",
+      "error": null
+    },
+    {
+      "id": "shell.pwsh.edition",
+      "command": "$PSVersionTable.PSEdition",
+      "ok": true,
+      "value": "Core",
+      "error": null
+    },
+    {
+      "id": "shell.pwsh.resolved",
+      "command": "Get-Command pwsh",
+      "ok": true,
+      "value": "C:\\Users\\Owner\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe",
+      "error": null
+    },
+    {
+      "id": "shell.windowspowershell.present",
+      "command": "Test-Path powershell.exe",
+      "ok": true,
+      "value": true,
+      "error": null
+    },
+    {
+      "id": "shell.comspec",
+      "command": "$env:ComSpec",
+      "ok": true,
+      "value": "C:\\Windows\\system32\\cmd.exe",
+      "error": null
+    },
+    {
+      "id": "shell.codex.commandRunner",
+      "command": "Get-ChildItem $env:USERPROFILE\\.codex\\.sandbox-bin",
+      "ok": true,
+      "value": "codex-command-runner-0.171.0-alpha.13.2.exe;codex-command-runner-0.172.0.exe;codex-command-runner-0.173.0.exe;codex.exe",
+      "error": null
+    },
+    {
+      "id": "encoding.systemACP",
+      "command": "HKLM:\\...\\Nls\\CodePage ACP",
+      "ok": true,
+      "value": "950",
+      "error": null
+    },
+    {
+      "id": "encoding.systemOEMCP",
+      "command": "HKLM:\\...\\Nls\\CodePage OEMCP",
+      "ok": true,
+      "value": "950",
+      "error": null
+    },
+    {
+      "id": "encoding.consoleOutput.afterPreamble",
+      "command": "[Console]::OutputEncoding",
+      "ok": true,
+      "value": "utf-8",
+      "error": null
+    },
+    {
+      "id": "encoding.outputEncodingVariable",
+      "command": "$OutputEncoding",
+      "ok": true,
+      "value": "utf-8",
+      "error": null
+    },
+    {
+      "id": "encoding.preambleState",
+      "command": "Get-ObsfPreambleState",
+      "ok": true,
+      "value": {
+        "PSVersion": "7.7.0",
+        "PSEdition": "Core",
+        "PwshPath": "C:\\Program Files\\WindowsApps\\Microsoft.PowerShell_7.7.0.0_x64__8wekyb3d8bbwe\\pwsh.exe",
+        "ConsoleOutputEncoding": "utf-8",
+        "ConsoleInputEncoding": "utf-8",
+        "OutputEncodingVariable": "utf-8",
+        "SystemACP": "950",
+        "ErrorActionPreference": "Stop",
+        "NativeErrorActionHonoured": false,
+        "OutputRendering": "PlainText",
+        "Applied": {
+          "ConsoleOutputEncodingBefore": "utf-8",
+          "ConsoleOutputEncodingAfter": "utf-8"
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "encoding.utf8RoundTrip",
+      "command": "write+read Chinese text as UTF-8",
+      "ok": true,
+      "value": {
+        "wrote": "電爐 MaterialChoice 投入／產物",
+        "readBack": "電爐 MaterialChoice 投入／產物",
+        "identical": true
+      },
+      "error": null
+    },
+    {
+      "id": "tool.node.version",
+      "command": "C:\\Program Files\\nodejs\\node.exe --version",
+      "ok": true,
+      "value": "v26.14.0",
+      "error": null
+    },
+    {
+      "id": "tool.node.path",
+      "command": "Get-Command C:\\Program Files\\nodejs\\node.exe",
+      "ok": true,
+      "value": "C:\\Program Files\\nodejs\\node.exe",
+      "error": null
+    },
+    {
+      "id": "tool.python.version",
+      "command": "python --version",
+      "ok": true,
+      "value": "Python 3.11.9",
+      "error": null
+    },
+    {
+      "id": "tool.python.path",
+      "command": "Get-Command python",
+      "ok": true,
+      "value": "C:\\Users\\Owner\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "error": null
+    },
+    {
+      "id": "tool.git.version",
+      "command": "git --version",
+      "ok": true,
+      "value": "git version 2.56.1.windows.1",
+      "error": null
+    },
+    {
+      "id": "tool.git.path",
+      "command": "Get-Command git",
+      "ok": true,
+      "value": "C:\\Program Files\\Git\\cmd\\git.exe",
+      "error": null
+    },
+    {
+      "id": "tool.java.version",
+      "command": "java -version",
+      "ok": true,
+      "value": "openjdk version \"25.0.5.1\" 2026-11-17 LTS",
+      "error": null
+    },
+    {
+      "id": "tool.java.path",
+      "command": "Get-Command java",
+      "ok": true,
+      "value": "C:\\Program Files\\Eclipse Adoptium\\jdk-25.0.5.10002-hotspot\\bin\\java.exe",
+      "error": null
+    },
+    {
+      "id": "codex.exe",
+      "command": "resolved Codex CLI path",
+      "ok": true,
+      "value": "C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0\\app\\resources\\codex.exe",
+      "error": null
+    },
+    {
+      "id": "codex.version",
+      "command": "codex --version",
+      "ok": true,
+      "value": "codex-cli 0.171.0-alpha.13.2",
+      "error": null
+    },
+    {
+      "id": "codex.home",
+      "command": "$env:CODEX_HOME or default",
+      "ok": true,
+      "value": "C:\\Users\\Owner\\.codex",
+      "error": null
+    },
+    {
+      "id": "codex.config.config.toml.sha256",
+      "command": "Get-FileHash config.toml",
+      "ok": true,
+      "value": {
+        "path": "C:\\Users\\Owner\\.codex\\config.toml",
+        "sha256": "301983B410054E704C2813FFA5B1D80081C5B7039AFA74C9DC16AF4F13BDD426",
+        "bytes": 6086
+      },
+      "error": null
+    },
+    {
+      "id": "codex.config.local.config.toml.sha256",
+      "command": "Get-FileHash local.config.toml",
+      "ok": true,
+      "value": {
+        "path": "C:\\Users\\Owner\\.codex\\local.config.toml",
+        "sha256": "71AC8672FE88C5C2DCF495FE660BAFF958B5A80623808B7E4CF3A7692597265C",
+        "bytes": 1329
+      },
+      "error": null
+    },
+    {
+      "id": "codex.config.cloud.config.toml.sha256",
+      "command": "Get-FileHash cloud.config.toml",
+      "ok": true,
+      "value": {
+        "path": "C:\\Users\\Owner\\.codex\\cloud.config.toml",
+        "sha256": "4730F090D91325A38E9560541F96540EC0F97850E139196244FFB8860B7DEBD2",
+        "bytes": 2723
+      },
+      "error": null
+    },
+    {
+      "id": "codex.windows.sandboxMode",
+      "command": "grep [windows] sandbox in config.toml",
+      "ok": true,
+      "value": "sandbox = \"elevated\"",
+      "error": null
+    },
+    {
+      "id": "codex.skillRoots",
+      "command": "codex -p local debug prompt-input",
+      "ok": false,
+      "value": null,
+      "error": "no skill roots found in prompt input"
+    },
+    {
+      "id": "project.root",
+      "command": "resolved worktree root",
+      "ok": true,
+      "value": "D:\\OB-SF-Codex",
+      "error": null
+    },
+    {
+      "id": "project.branch",
+      "command": "git rev-parse --abbrev-ref HEAD",
+      "ok": true,
+      "value": "feat/sf5-runtime-semantics",
+      "error": null
+    },
+    {
+      "id": "project.head",
+      "command": "git rev-parse HEAD",
+      "ok": true,
+      "value": "18ff046c51811c1f41ed578c25141ebd7717c455",
+      "error": null
+    },
+    {
+      "id": "paper.serverRoot",
+      "command": "Test-Path D:\\SF5-TestServer",
+      "ok": true,
+      "value": "D:\\SF5-TestServer",
+      "error": null
+    },
+    {
+      "id": "paper.pluginsDir",
+      "command": "the only valid plugin deploy target",
+      "ok": true,
+      "value": {
+        "path": "D:\\SF5-TestServer\\plugins",
+        "jarCount": 24
+      },
+      "error": null
+    },
+    {
+      "id": "paper.version",
+      "command": "version_history.json",
+      "ok": true,
+      "value": "26.1.2-74-e4e17fc (MC: 26.1.2)",
+      "error": null
+    },
+    {
+      "id": "paper.misplacedJarsInServerRoot",
+      "command": "JARs in the server root are never loaded",
+      "ok": true,
+      "value": "Slimefun-5.3.3.jar",
+      "error": null
+    },
+    {
+      "id": "ollama.endpoint",
+      "command": "GET http://127.0.0.1:11434/api/tags",
+      "ok": true,
+      "value": {
+        "statusCode": 200,
+        "models": [
+          "awakenedsniper78/qwen3.8-coder:latest",
+          "mimo-v2.6:9b-q4_K_M"
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "broker.endpoint",
+      "command": "GET http://127.0.0.1:11436/ (401 expected)",
+      "ok": false,
+      "value": null,
+      "error": "在這個物件上找不到屬性 'Response'。驗證屬性存在。"
+    },
+    {
+      "id": "credential.codexAuth.presence",
+      "command": "Test-Path only; contents never read",
+      "ok": true,
+      "value": {
+        "path": "C:\\Users\\Owner\\.codex\\auth.json",
+        "exists": true,
+        "contentsRead": false
+      },
+      "error": null
+    },
+    {
+      "id": "credential.sandboxSecrets.presence",
+      "command": "Test-Path only; contents never read",
+      "ok": true,
+      "value": {
+        "path": "C:\\Users\\Owner\\.codex\\.sandbox-secrets",
+        "exists": true,
+        "contentsRead": false
+      },
+      "error": null
+    },
+    {
+      "id": "credential.brokerKey.presence",
+      "command": "Test-Path only; contents never read",
+      "ok": true,
+      "value": {
+        "path": "C:\\Users\\Owner\\AppData\\Local\\OBSF-LocalDelegation\\broker.key",
+        "exists": true,
+        "contentsRead": false
+      },
+      "error": null
+    },
+    {
+      "id": "brokerAudit.accessible",
+      "command": "Test-Path audit.jsonl",
+      "ok": true,
+      "value": {
+        "path": "C:\\Users\\Owner\\AppData\\Local\\OBSF-LocalDelegation\\audit.jsonl",
+        "exists": true,
+        "lines": 30
+      },
+      "error": null
+    }
+  ]
+}

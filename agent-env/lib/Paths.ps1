@@ -8,10 +8,12 @@
         $p.ResearchRoot     # this research tree
         $p.CodexExe
 
-    The project root is resolved from an ordered candidate list, so the pending
-    move of the worktree from D:\OB-SF-Subclass to D:\OB-SF-Codex needs no code
-    change. A path that cannot be resolved is returned as $null with its name in
-    .Unresolved, never guessed.
+    The project root is resolved from an ordered candidate list, so the move of
+    the worktree from D:\OB-SF-Subclass to D:\OB-SF-Codex (completed by
+    2026-12-03) needed no code change. A path that cannot be resolved is
+    returned as $null with its name in .Unresolved, never guessed.
+
+    lib\paths.mjs is the Node-side reader of the same config file.
 #>
 
 Set-StrictMode -Version 3.0
@@ -69,6 +71,15 @@ function Get-ObsfPaths {
     $researchRoot = Expand-ObsfEnvPath $cfg.researchRoot
     $paperRoot    = Expand-ObsfEnvPath $cfg.paperServerRoot
 
+    $sf5SourceRoot = $null
+    if ($cfg.PSObject.Properties['sf5SourceRootCandidates']) {
+        foreach ($candidate in $cfg.sf5SourceRootCandidates) {
+            $expanded = Expand-ObsfEnvPath $candidate
+            if (Test-Path -LiteralPath $expanded) { $sf5SourceRoot = $expanded; break }
+        }
+    }
+    if (-not $sf5SourceRoot) { $unresolved.Add('Sf5SourceRoot') }
+
     [pscustomobject]([ordered]@{
         ConfigPath          = $ConfigPath
         ProjectRoot         = $projectRoot
@@ -78,7 +89,11 @@ function Get-ObsfPaths {
         NodeExe             = $nodeExe
         PaperServerRoot     = $paperRoot
         PaperPluginsDir     = if ($paperRoot) { Join-Path $paperRoot 'plugins' } else { $null }
+        Sf5SourceRoot       = $sf5SourceRoot
+        Sf5PinnedRef        = if ($cfg.PSObject.Properties['sf5PinnedRef']) { $cfg.sf5PinnedRef } else { 'HEAD' }
         BrokerStateDir      = Expand-ObsfEnvPath $cfg.brokerStateDir
+        DelegationRoot      = if ($cfg.PSObject.Properties['delegationRoot']) { Expand-ObsfEnvPath $cfg.delegationRoot } else { $null }
+        DelegationLogDir    = if ($cfg.PSObject.Properties['delegationLogDir']) { Expand-ObsfEnvPath $cfg.delegationLogDir } else { $null }
         OllamaBaseUrl       = $cfg.ollamaBaseUrl
         BrokerBaseUrl       = $cfg.brokerBaseUrl
         LegacyBenchmarkRoot = Expand-ObsfEnvPath $cfg.legacyBenchmarkRoot

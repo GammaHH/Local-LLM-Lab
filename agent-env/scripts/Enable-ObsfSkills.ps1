@@ -92,7 +92,7 @@ foreach ($s in $sources) {
 # ------------------------------------------------- verify actual discovery
 # Installation is not success. Codex must list the skills in the model-visible
 # prompt, otherwise the activation did nothing.
-$codex = .CodexExe
+$codex = $ObsfPaths.CodexExe
 $promptRaw = & $codex -p local -C $ObsfPaths.ProjectRoot debug prompt-input 'probe' 2>&1 | Out-String
 $promptInputExit = $LASTEXITCODE
 

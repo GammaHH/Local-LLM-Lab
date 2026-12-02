@@ -37,6 +37,14 @@ $runtimeTraps = @(
     # Written as a non-capturing alternation so this pattern does not match
     # itself when the gate scans its own source.
     @{ Pattern = '\((?:if|try)\s'; Message = 'if/try used as an operand; resolve the branch into a variable first' }
+    # Added 2026-12-03. A de-hardcoding pass left five scripts assigning a bare
+    # `.CodexExe` property access: the variable in front of the dot had been
+    # eaten. A leading-dot token parses cleanly as a dot-sourced command name,
+    # so the AST gate passed all five and every one of them failed at runtime
+    # with "無法將 '.CodexExe' 字詞辨識為 Cmdlet". Assigning a bare property
+    # access is never intended here. This comment deliberately avoids writing
+    # the offending form out, so the gate does not flag its own source.
+    @{ Pattern = '=\s*\.[A-Za-z]'; Message = 'assignment of a bare property access; the variable before the dot is missing' }
 )
 foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File -Include '*.ps1', '*.psm1') {
     $text = Get-Content -LiteralPath $file.FullName -Raw

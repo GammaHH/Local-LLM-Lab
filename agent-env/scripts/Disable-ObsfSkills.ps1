@@ -62,7 +62,7 @@ $result = [ordered]@{
 }
 
 if (-not $SkipVerification) {
-    $codex = .CodexExe
+    $codex = $ObsfPaths.CodexExe
     $promptRaw = & $codex -p local -C $ObsfPaths.ProjectRoot debug prompt-input 'probe' 2>&1 | Out-String
     $stillListed = @()
     foreach ($i in $state.installed) {

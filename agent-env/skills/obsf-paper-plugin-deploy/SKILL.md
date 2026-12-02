@@ -33,7 +33,7 @@ Wrong targets that look plausible and silently do nothing:
 ## Before deploying, check the JAR is loadable
 
 ```powershell
-. 'D:\OB-SF-Subclass\開發資料\local-agent-env-v2\lib\Preamble.ps1'
+. 'D:\Local-LLM-Lab\agent-env\lib\Preamble.ps1'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead($jar)
 try { $zip.Entries.FullName } finally { $zip.Dispose() }

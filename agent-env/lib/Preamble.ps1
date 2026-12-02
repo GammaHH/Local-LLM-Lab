@@ -2,7 +2,7 @@
     OB-SF Local Agent Environment V2 - PowerShell run preamble.
 
     Dot-source this at the start of every automated PowerShell run:
-        . 'D:\OB-SF-Subclass\開發資料\local-agent-env-v2\lib\Preamble.ps1'
+        . 'D:\Local-LLM-Lab\agent-env\lib\Preamble.ps1'
 
     It fixes the measured root cause of this machine's UTF-8 decoding failures:
     the system ANSI/OEM code page is 950 (Big5), so [Console]::OutputEncoding is

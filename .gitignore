@@ -6,3 +6,7 @@ runs/*
 *.lock
 
 /models/
+
+# Local delegation broker logs (local-only runtime output)
+agent-env/delegation/logs/*
+!agent-env/delegation/logs/.gitkeep

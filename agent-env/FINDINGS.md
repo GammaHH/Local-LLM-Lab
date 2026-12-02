@@ -420,3 +420,261 @@ Every machine path now resolves through `config/paths.json` via
 `D:\OB-SF-Codex`, `D:\OB-SF-Subclass`, `D:\OB-SF`, so the pending rename of the
 Codex worktree needs no code edit. Remaining literals in the scripts are inside
 comments and `.EXAMPLE` blocks only.
+
+---
+
+# 2026-12-03 session — environment validation and path repair
+
+A separate record for the session that ran after the machine was rebooted.
+Everything above it is the original V2 work and is unchanged.
+
+## Phase 1 — machine state after reboot
+
+Recorded as first-class probes in the manifest generator rather than measured by
+hand, so a later session reads `manifests/latest-env-manifest.json` instead of
+re-probing. Manifest `20261203-002245119`, SHA-256 `F06CEC62…6D850`:
+**51 probes, 1 failed.** The one failure is `codex.skillRoots`, which is correct
+— the skills are deactivated, so there is nothing to discover.
+
+| Item | Verified value | Verdict |
+| --- | --- | --- |
+| CPU | Intel Core i7-14700, 20 cores / 28 threads | PASS |
+| RAM | 31.7 GB total, 15.7 GB free at probe time | PASS |
+| GPU | RTX 5060 Ti, driver 621.24, 16,311 MiB total, 14,337 MiB free | PASS |
+| Virtualisation | `HypervisorPresent = True` | PASS |
+| WSL | 3.0.5.0, kernel 6.18.58.1, default version 2 | PASS |
+| Linux distribution | Ubuntu 24.04.5 LTS, WSL 2 — **installed mid-session, not by this session** | PASS, with the caveat below |
+| GPU passthrough into WSL | `/dev/dxg` present, `/usr/lib/wsl/lib/libcuda.so.1` present, in-distro `nvidia-smi` sees the card, `cuInit` succeeded and `cuDriverGetVersion` returned **13050** with 1 device | **PASS** |
+| CUDA toolkit on Windows | absent; no `nvcc`. Driver-level CUDA UMD 13.5 only | PASS as a reading |
+| Ollama | 0.40.19, native Windows, listening on **127.0.0.1:11434 only** | PASS |
+| Ollama models | both present, 16.3 GB on disk | PASS |
+| Python (Windows) | 3.11.9; no `torch`, `transformers`, `peft`, `bitsandbytes`, `trl`, `datasets`, `accelerate` or `unsloth` | PASS as a reading |
+| Python (WSL) | 3.12.3; **no `pip3`, no `ensurepip`**, `venv` module present, no `nvcc`, no `torch` | PASS as a reading |
+| Docker | **absent everywhere** — no Windows CLI, no Docker Desktop directory, none in WSL | PASS as a reading |
+| WSL resources | 28 CPUs, 15,838 MB RAM (the 50 % default), 955 GB free on `/` | PASS |
+| `~/.wslconfig` | absent, so WSL runs on NAT networking and half of host RAM | PASS |
+
+### Docker is genuinely required, and absent
+
+Not a redundant dependency. `lab/sandbox.py` offers exactly two modes:
+`docker`, and `local`, which runs `node --test` directly on the host and is
+labelled `local-unsandboxed`. `lab/__main__.py` refuses to run model-generated
+code in anything but `docker` unless `--allow-unsandboxed` is passed. So M1/M2
+cannot proceed under the project's own rules until Docker exists.
+
+`lab/lock.py` already has an `fcntl` branch beside its `msvcrt` branch, so the
+harness is not Windows-bound and could run inside WSL.
+
+### WSL cannot reach the Windows Ollama
+
+Measured, not assumed. From inside the distro, both the loopback address and the
+NAT default gateway `172.26.176.1` returned HTTP `000` on port 11434. The cause
+is on the Windows side: `Get-NetTCPConnection` shows Ollama bound to
+`127.0.0.1:11434` only.
+
+This is the decision that shapes everything downstream. Running the harness
+inside WSL — which QLoRA will require anyway, since bitsandbytes and Unsloth are
+Linux-only — needs one of:
+
+1. `networkingMode=mirrored` in `~/.wslconfig`, which makes WSL share the host's
+   loopback. Smallest change; needs a WSL shutdown, not a reboot.
+2. `OLLAMA_HOST=0.0.0.0`, which exposes the inference server to the local
+   network. Larger blast radius; not recommended.
+3. Keep orchestration on Windows and use WSL only for training.
+
+None was applied. Option 1 is the recommendation.
+
+### A concurrent writer was active in this worktree
+
+`reports/wsl-20261203-001600-*` and `scripts/check-wsl-gpu.py` appeared in
+`D:\Local-LLM-Lab` **after** this session's first probe at 00:11 had already
+recorded that no distribution was installed. `wsl-20261203-001633-8916-install`
+records `Completed=True Exit=0` installing
+`D:\Downloads\ubuntu-24.04.5-wsl-amd64.wsl`.
+
+So the Phase 1 answer changed underneath the measurement: the first probe's "no
+distro" reading was true when taken and false forty minutes later. Both
+readings are kept. Nothing was deleted, and `check-wsl-gpu.py` was read in full
+before being executed — it is a read-only probe. The agent responsible could not
+be identified; the bridge peer listing was denied by the permission classifier.
+
+This breaks the project's "one writing agent per worktree" rule and would
+invalidate any benchmark run started now, exactly as the concurrent Codex
+session did on 2026-12-02.
+
+## Phase 2 — path dependencies repaired
+
+The rename is **done**: `D:\OB-SF-Subclass` no longer exists, `D:\OB-SF-Codex`
+does. `projectRootCandidates` resolved to the new path with no edit, as designed.
+
+### The broker was migrated out of the OB-SF worktree
+
+`delegation.mjs` lived at
+`D:\OB-SF-Codex\開發資料\local-task-delegation\delegation.mjs` and hardcoded
+`D:/OB-SF-Subclass` at line 15 — a path that no longer exists, so the broker
+could not have started. It is now at `agent-env/delegation/delegation.mjs`.
+
+**Copied, not moved.** The OB-SF worktree was not written to. The copy was taken
+byte-identically first (SHA-256
+`b76c9638bad570ccf89afdb444ce4fa188355af1a52009755d5cfa4f3924f876`, confirmed
+equal on both sides) and then edited, so the diff is reviewable. `diff` against
+the original shows five changes, all path resolution: repository roots, the two
+URLs and the state directory now come from `config/paths.json` through the new
+`lib/paths.mjs`; the `sf5` path prefix reads from config at its unchanged value;
+and an unresolvable root is now a startup failure instead of a silent miss.
+`serverInfo` version `1.0.0` to `1.1.0`.
+
+**No security control was touched.** The bearer key, `timingSafeEqual`
+comparison, loopback-only bind, 12,000-byte request cap, tracked-blob-only Git
+reads, pinned `sf5` revision, path allowlist and secret denylist, 8-read /
+80-line / 18,000-byte budgets, queue cap, timeouts, `keep_alive: 0` and the
+line-verified output schema are all unchanged. They are enumerated in
+`agent-env/delegation/README.md` so a future edit cannot quietly drop one.
+
+Delegation remains **inactive**: port 11436 is not listening, nothing was
+registered, and no Codex configuration was read or modified. `~/.codex/config.toml`
+is off limits under CLAUDE.md, so whether a stale `obsf-local` registration still
+points at the old path is `BLOCKED: ~/.codex/config.toml - off limits by CLAUDE.md`.
+It cannot cause a silent wrong-path read, because the migrated broker now fails
+loudly instead.
+
+Broker runtime logs used to be written into the OB-SF worktree. They now go to
+`agent-env/delegation/logs/`, git-ignored.
+
+### Ollama has no OB-SF dependency
+
+Verified rather than assumed: Ollama runs as the native Windows app from
+`%LOCALAPPDATA%\Programs\Ollama`, logs to `%LOCALAPPDATA%\Ollama`, and its
+seven `OLLAMA_*` environment variables name no project path. No startup script
+in this repository invokes `ollama serve`.
+
+### Stale literals in live content
+
+Three skills told the model to dot-source
+`D:\OB-SF-Subclass\開發資料\local-agent-env-v2\lib\Preamble.ps1`, which no
+longer exists; `obsf-bounded-exploration` also published the old project root in
+its known-path table, which is precisely the table meant to stop exploration.
+These were instructions to a model, not comments, so they were rewritten to
+`D:\Local-LLM-Lab\agent-env\lib\Preamble.ps1` and `D:\OB-SF-Codex`. Both
+targets were then confirmed to exist.
+
+References left alone deliberately: `lib/Paths.ps1`, `scripts/Enable-ObsfSkills.ps1`,
+`scripts/Invoke-V2Benchmark.ps1` and `agent-env/README.md` mention the old path
+in prose describing history, which is still accurate.
+
+### The frozen task prompt is now unrunnable — and must stay frozen
+
+`benchmarks/task-prompt.md` line 5 reads `Working root: D:\OB-SF-Subclass`. That
+directory is gone, so the fixed benchmark task cannot be run as written.
+
+It was **not** edited. Its SHA-256 `71E93AB6…37BD17` is what makes the four
+preserved runs comparable; changing it would silently redefine the experiment
+that the baseline `20261202-221132142-before` belongs to.
+
+The consequence is that the "one clean after-run" which was the only gap between
+V2 PARTIAL and PASS **can no longer be performed against the existing baseline**.
+A v2 prompt pointing at `D:\OB-SF-Codex` would need its own new before-run to
+compare against. This is recorded as a blocker, not worked around.
+
+## Harness defects found and fixed — defects 11 to 13
+
+### 11. Five scripts were dead at runtime
+
+Every script that resolves the Codex executable carried an assignment whose
+variable had been eaten by the earlier de-hardcoding pass, leaving a bare
+property access where `$ObsfPaths.CodexExe` belonged:
+`New-EnvManifest.ps1`, `Enable-ObsfSkills.ps1`, `Disable-ObsfSkills.ps1`,
+`Invoke-V2Benchmark.ps1` and `Measure-SkillContext.ps1`.
+
+A leading-dot token parses as a dot-sourced command name, so **the AST gate
+passed all five** and `Test-V2Syntax.ps1` reported `SYNTAX OK: 10 files, 0
+errors` while five of those ten could not execute a single line past that point.
+`New-EnvManifest.ps1` failed with
+`無法將 '.CodexExe' 字詞辨識為 Cmdlet`.
+
+This is the same class as the `(if …)`-as-operand trap the gate was built for, so
+the gate gained a second textual pattern for it. The pattern was then verified
+against a deliberately broken control file, and the comment describing it is
+written so the gate does not flag its own source — which it did on the first
+attempt.
+
+### 12. A correct reading was reported as a failed probe
+
+`broker.endpoint` dereferenced `$_.Exception.Response` without checking it
+exists. Under `Set-StrictMode -Version 3.0` that is terminating, and
+connection-refused raises an `HttpRequestException`, which has no `Response` at
+all. The broker being correctly stopped therefore produced
+`在這個物件上找不到屬性 'Response'` and a failed probe. It now reports
+`not listening; local delegation is inactive`.
+
+### 13. A probe's shell script was mangled by nested quoting
+
+The first `wsl.trainingPrereqs` probe passed an inline script through
+`wsl.exe -- sh -c`, and the inner quotes were destroyed in transit: an `awk`
+program fragment ended up as manifest **keys**. The probe reported `ok` while
+returning garbage, which is worse than failing.
+
+The script now lives in `scripts/wsl-prereqs.sh` and is passed as a single path
+argument. Two related traps were measured on the way:
+
+- `wsl.exe` receives native arguments through PowerShell's native-command path,
+  which **strips backslashes**: `D:\a\b` arrives as `D:ab`. `wslpath` therefore
+  cannot be used to translate the path; the probe does the drive-letter
+  translation itself.
+- `wsl.exe --list` writes UTF-16LE whatever `Preamble.ps1` sets
+  `[Console]::OutputEncoding` to. The `wsl.distros` probe sets and restores the
+  encoding around that one call. The preamble is not at fault and was not changed.
+
+## Phase 3 — observability decision, now made
+
+The six-tool evaluation in HANDOFF.md was reused. The two prioritised
+candidates were then verified against their own repositories for install
+requirements, licence, maintenance and local-only operation.
+
+### `Jamalianpour/ollama-monitor` — adopt for the runtime axis
+
+MIT with a LICENSE file. 9 commits, 4 stars, 3 open issues, last push
+2026-06-15, so treat it as **unmaintained but complete**. Backend is Python
+(the README says 3.10+, the badge says 3.12+ — a contradiction the page does not
+resolve) plus FastAPI and SQLite with 7-day retention. The frontend ships as a
+**prebuilt Flutter web zip** in Releases, so the Flutter SDK is not needed; a
+`git clone` plus `python` is enough and the NSSM Windows service — which needs
+an Administrator PowerShell — is optional.
+
+Reads the Ollama HTTP API and Ollama's own log files. No telemetry, cloud sync
+or account is documented; authentication is a single local password. It is the
+only candidate covering GPU utilisation, VRAM, RAM and temperature.
+
+Confirmed coverage: GPU utilisation **yes**, VRAM **yes**, RAM **yes**,
+per-request tokens and tokens/sec **yes**. Model load time, prefill speed,
+separate input/output token counts, agent execution time and tool calls are
+**not documented**.
+
+### `traceroost/core` — reject
+
+Rejected on three independent grounds, not on fit alone:
+
+1. **No GPU, VRAM or RAM metrics at all** — it is a coding-agent session
+   observer, not an inference monitor. It does not read the Ollama API.
+2. **Mixed licensing in-tree.** MIT except `src/cloud/`, which is Business
+   Source Licence 1.1. Avoidable, but it is a condition the MIT candidates do
+   not carry.
+3. **It ingests only its own JSON export.** Its import path reads back nothing
+   else, so our `metrics.json` would still need a custom adapter.
+
+It also reads `~/.claude/projects/<project>/<session>.jsonl` — this session's own
+transcripts — and makes one outbound npm update check unless
+`TRACEROOST_NO_UPDATE_CHECK=1` is set. Both are manageable, but neither is
+needed, and adopting it alongside ollama-monitor would be the second competing
+stack the brief forbids.
+
+### The remaining gap is an adapter, not a dashboard
+
+Verified a second time and unchanged from the earlier conclusion: **neither tool
+documents any way to ingest a custom `metrics.json`, a user JSON/JSONL schema,
+or a training loss/VRAM series.** What is missing is a deterministic renderer
+over the `benchmarks/summary.json` the harness already emits — a single
+self-contained local HTML file, no server and no OTEL pipeline. That is the
+smallest practical option and it duplicates nothing ollama-monitor provides.
+
+Nothing was installed. Both decisions await approval.

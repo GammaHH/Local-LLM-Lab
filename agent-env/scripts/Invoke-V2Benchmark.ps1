@@ -49,7 +49,7 @@ foreach ($required in @($promptPath, $gtPath)) {
     if (-not (Test-Path -LiteralPath $required)) { throw "Missing benchmark input: $required" }
 }
 
-$codex = .CodexExe
+$codex = $ObsfPaths.CodexExe
 if (-not (Test-Path -LiteralPath $codex)) { throw "Codex CLI not found at $codex" }
 
 # Fresh, timestamped output set. Never reuse a run directory.

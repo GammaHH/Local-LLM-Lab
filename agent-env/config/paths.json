@@ -3,10 +3,12 @@
   "comment": [
     "Every absolute path the agent-environment research depends on lives here.",
     "Nothing else in agent-env/ hardcodes a machine path. Edit this file when a",
-    "location moves; the Codex worktree in particular is moving from",
-    "D:\\OB-SF-Subclass to D:\\OB-SF-Codex.",
+    "location moves; the Codex worktree moved from D:\\OB-SF-Subclass to",
+    "D:\\OB-SF-Codex on or before 2026-12-03 (verified: the old path no longer",
+    "exists).",
     "projectRootCandidates is tried in order and the first existing directory",
-    "wins, so the move needs no edit at all."
+    "wins, so the move needed no edit at all.",
+    "The delegation broker reads this same file from Node via lib/paths.mjs."
   ],
 
   "projectRootCandidates": [
@@ -28,6 +30,15 @@
   ],
 
   "paperServerRoot": "D:\\SF5-TestServer",
+
+  "sf5SourceRootCandidates": [
+    "D:\\OB-SF\\參考資料\\Slimefun5-source"
+  ],
+  "sf5PinnedRef": "3d284a62778991708f69274e4830c464e4aa8589",
+  "sf5PathPrefix": "core/src/main/java/",
+
+  "delegationRoot": "D:\\Local-LLM-Lab\\agent-env\\delegation",
+  "delegationLogDir": "D:\\Local-LLM-Lab\\agent-env\\delegation\\logs",
 
   "brokerStateDir": "%LOCALAPPDATA%\\OBSF-LocalDelegation",
 

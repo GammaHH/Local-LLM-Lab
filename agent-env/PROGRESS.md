@@ -28,12 +28,31 @@ Status vocabulary is defined in [../CLAUDE.md](../CLAUDE.md).
 | Migration to this research tree, paths de-hardcoded | `config/paths.json` + `lib/Paths.ps1`; `Test-V2Syntax.ps1` 10/10 parse |
 | Six observability tools evaluated | ../HANDOFF.md — all six confirmed to exist via GitHub API; conclusions recorded |
 
+### 2026-12-03 session
+
+| Item | Evidence |
+| --- | --- |
+| Machine state re-validated after reboot, as manifest probes | `manifests/20261203-002245119-env-manifest.json`, SHA-256 `F06CEC62…6D850` — 51 probes, 1 failed (`codex.skillRoots`, correct while skills are off) |
+| WSL2 + Ubuntu 24.04.5 + CUDA passthrough confirmed | `wsl.gpuPassthrough` probe: `/dev/dxg`, `libcuda.so.1`, `cuInit` ok, `cuDriverGetVersion` 13050, 1 device |
+| Docker confirmed absent **and** confirmed necessary | `docker.windowsCli` probe `present: false`; `lab/sandbox.py` has only `docker` and `local-unsandboxed` modes |
+| WSL cannot reach the Windows Ollama | Loopback and gateway `172.26.176.1` both HTTP `000`; Ollama bound to `127.0.0.1:11434` only. No change applied |
+| Worktree rename absorbed with no code edit | `D:\OB-SF-Subclass` gone, `D:\OB-SF-Codex` present, `projectRootCandidates` resolved it |
+| Delegation broker migrated out of the OB-SF worktree | `delegation/delegation.mjs`; byte-identical copy first (`b76c9638…24f876`), five path-only edits, `diff` recorded in FINDINGS.md. Security controls unchanged and enumerated in `delegation/README.md`. Still inactive |
+| Node-side path resolver added | `lib/paths.mjs`, same contract as `lib/Paths.ps1`; `sf5SourceRoot`, `delegationRoot`, `delegationLogDir` added to `config/paths.json` |
+| Stale skill instructions repaired | Three SKILL.md files dot-sourced a preamble path that no longer exists; rewritten and both targets confirmed present |
+| Three more harness defects found and fixed | FINDINGS.md defects 11–13. Defect 11 had left **five scripts dead at runtime** while the syntax gate reported 0 errors |
+| Syntax gate hardened against defect 11's class | New textual trap, verified against a deliberately broken control file |
+| Observability decision made | `Jamalianpour/ollama-monitor` recommended, `traceroost/core` rejected on three grounds. Nothing installed |
+| QLoRA feasibility settled | ../TRAINING.md — both deployed models are quantised GGUF and untrainable; trainable checkpoints and licences identified; 9 B fits 16 GB, 27 B does not |
+
 ## Pending
 
 | Item | Why it is still open |
 | --- | --- |
-| **One clean after-run in a frozen environment** | The only gap between V2 PARTIAL and PASS. Needs the concurrent Codex session quiet and ground truth captured immediately beforehand. |
-| Dashboard implementation | Evaluation done, choice not made. See ../HANDOFF.md "Dashboard decision". |
+| **One clean after-run in a frozen environment** | **Now blocked against the existing baseline.** `benchmarks/task-prompt.md` names `D:\OB-SF-Subclass` as the working root and that directory no longer exists. The prompt was deliberately not edited — its hash is what makes the four preserved runs comparable. Settling V2 now needs a v2 prompt *and* its own new before-run. |
+| Dashboard implementation | Decision made 2026-12-03 (ollama-monitor for the runtime axis, a local HTML renderer over `summary.json` for experiments). Both await approval; nothing installed. |
+| Docker install | M1/M2 cannot run without it and it is absent. Needs approval; see ../TRAINING.md. |
+| WSL networking choice | The harness can only run inside WSL once it can reach Ollama. `networkingMode=mirrored` recommended. Not applied. |
 | Hard cloud-profile skill isolation | Needs `[[skills.config]] enabled = false` entries in `cloud.config.toml`, deliberately not touched. |
 | Tool-budget / repeated-failure guardrail | Design recorded; needs global `hooks.json` and its own review. |
 | QLoRA metric plumbing | No training has been run; `summary.json` is the intended ingestion point. |

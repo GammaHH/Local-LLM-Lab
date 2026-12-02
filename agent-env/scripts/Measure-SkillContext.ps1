@@ -34,7 +34,7 @@ $root     = Split-Path -LiteralPath $PSScriptRoot
 $evidence = Join-Path $root 'evidence'
 if (-not (Test-Path -LiteralPath $evidence)) { New-Item -ItemType Directory -Path $evidence -Force | Out-Null }
 
-$codex = .CodexExe
+$codex = $ObsfPaths.CodexExe
 if (-not (Test-Path -LiteralPath $codex)) { throw "Codex CLI not found at $codex" }
 
 $stamp   = (Get-Date).ToString('yyyyMMdd-HHmmssfff')

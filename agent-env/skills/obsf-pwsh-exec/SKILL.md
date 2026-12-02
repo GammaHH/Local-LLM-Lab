@@ -14,7 +14,7 @@ Apply this before the first command, not after output comes back wrong.
 - The system code page is **950 (Big5)**. `[Console]::OutputEncoding` therefore
   defaults to `big5` while `$OutputEncoding` is `utf-8`. A native process that
   writes UTF-8 bytes is decoded as Big5 and Chinese text arrives corrupted.
-- `D:\OB-SF-Subclass` paths and this project's filenames contain Chinese
+- `D:\OB-SF-Codex` paths and this project's filenames contain Chinese
   characters. Every command that names one depends on the fix below.
 
 Current machine state is recorded in
@@ -26,7 +26,7 @@ Current machine state is recorded in
 Dot-source the preamble as the first statement of every run:
 
 ```powershell
-. 'D:\OB-SF-Subclass\開發資料\local-agent-env-v2\lib\Preamble.ps1'
+. 'D:\Local-LLM-Lab\agent-env\lib\Preamble.ps1'
 ```
 
 It sets, for the current process only: `[Console]::OutputEncoding` and
@@ -76,7 +76,7 @@ artifact.
 
 ```powershell
 $stamp = (Get-Date).ToString('yyyyMMdd-HHmmssfff')
-$dir   = "D:\OB-SF-Subclass\開發資料\logs\$stamp-<job>"
+$dir   = "D:\OB-SF-Codex\開發資料\logs\$stamp-<job>"
 New-Item -ItemType Directory -Path $dir -Force | Out-Null
 ```
 

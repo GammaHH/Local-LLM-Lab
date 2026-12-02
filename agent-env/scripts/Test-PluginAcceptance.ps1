@@ -18,7 +18,7 @@
 
     .EXAMPLE
     pwsh -NoProfile -File .\Test-PluginAcceptance.ps1 `
-        -JarPath 'D:\OB-SF-Subclass\開發資料\logs\furnace-proof-build-20261202-203315-369\ObsfFurnaceProof.jar'
+        -JarPath 'D:\OB-SF-Codex\開發資料\logs\furnace-proof-build-20261202-203315-369\ObsfFurnaceProof.jar'
 
     .EXAMPLE
     # Runtime acceptance, once a restart has legitimately happened:

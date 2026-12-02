@@ -24,8 +24,8 @@ Emit a single command that returns everything the task needs, as structured
 output. Do not run `ls`, then `ls` a subdirectory, then `ls` again.
 
 ```powershell
-. 'D:\OB-SF-Subclass\開發資料\local-agent-env-v2\lib\Preamble.ps1'
-Get-ChildItem -LiteralPath 'D:\OB-SF-Subclass\開發資料\logs' -Recurse -File -Filter '*.jar' |
+. 'D:\Local-LLM-Lab\agent-env\lib\Preamble.ps1'
+Get-ChildItem -LiteralPath 'D:\OB-SF-Codex\開發資料\logs' -Recurse -File -Filter '*.jar' |
     Select-Object FullName, Length, LastWriteTime |
     ConvertTo-Json -Depth 3
 ```
@@ -45,7 +45,7 @@ Prefer, in this order:
 
 | Thing | Path |
 | --- | --- |
-| Project root (this worktree) | `D:\OB-SF-Subclass` |
+| Project root (this worktree) | `D:\OB-SF-Codex` |
 | Local dev resources, git-ignored | `開發資料\` |
 | Run logs and build outputs | `開發資料\logs\<stamp>-<job>\` |
 | Governed tests | `tests\` |
