@@ -1,0 +1,36 @@
+{
+  "harness_version": "0.1.0",
+  "ollama_url": "http://127.0.0.1:11434",
+  "request_timeout_s": 1800,
+  "unload_after_run": true,
+  "students": {
+    "qwen": {
+      "model": "awakenedsniper78/qwen3.8-coder:latest",
+      "role": "developer",
+      "think": null,
+      "options": {}
+    },
+    "mimo": {
+      "model": "mimo-v2.6:9b-q4_K_M",
+      "role": "qc",
+      "think": null,
+      "options": {}
+    }
+  },
+  "sampling": {
+    "k": 5,
+    "seed_base": 1000
+  },
+  "sandbox": {
+    "mode": "docker",
+    "image": "node:22-alpine",
+    "timeout_s": 60,
+    "memory": "256m",
+    "cpus": "1",
+    "pids_limit": 64
+  },
+  "self_correction": {
+    "levels": ["none", "test_names", "full_trace"],
+    "max_feedback_chars": 2000
+  }
+}
