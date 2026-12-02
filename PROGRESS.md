@@ -1,6 +1,24 @@
 # PROGRESS
 
-最後更新：2026-12-02
+最後更新：2026-12-03
+
+## 2026-12-03 本地訓練環境
+
+- PASS：`ubuntu-24.04.5-wsl-amd64.wsl` 與官方 SHA-256 相符，從本機檔案離線安裝成功，`Ubuntu-24.04` 已確認為 WSL2。
+- PASS：客體成功列舉 RTX 5060 Ti（16,311 MiB）。NVIDIA Windows 驅動 621.24，CUDA Driver API 13.5，`cuInit` 成功並列舉一個裝置。
+- 已盤點：Python 3.12.3、glibc 2.39，缺 `ensurepip`、`pip`、`torch` 與 `nvcc`。PyTorch CUDA 張量測試待環境安裝。
+- BLOCKED：無人值守沙箱拒絕 WSL 存取，預設 Linux 使用者仍待確認。原始日誌、精確雜湊與接續指令見 [WSL2 交接與實測紀錄](reports/wsl-20261203-handoff.md)。
+
+## 2026-12-03 訓練可行性與 Docker（另一並行工作階段）
+
+完整證據見 [TRAINING.md](TRAINING.md) 與 [agent-env/FINDINGS.md](agent-env/FINDINGS.md) §2026-12-03。
+
+- PASS：兩個已部署模型都是量化 GGUF，**不能當作訓練 checkpoint**。以 `scripts/gguf_meta.py` 讀取 GGUF metadata 確認：MiMo 9B 為 `Q4_K_M`、MIT、base `Qwen/Qwen3.5-9B`；Qwen 27.3B 為 `IQ3_XXS`、Apache-2.0、base `Qwen/Qwen3.8-27B`，由 Unsloth 量化且 Ollama 端未宣告授權。
+- PASS：16 GB VRAM 下 **9B QLoRA 可行（估計峰值約 8.5 GB）**，**27B 不可行（估計約 21 GB，公開資料下限 22–24 GB）**。因此 pilot 用 9B。
+- **Docker 仍缺且確實必要**：`lab/sandbox.py` 只有 `docker` 與 `local-unsandboxed` 兩種模式，`lab/__main__.py` 不加 `--allow-unsandboxed` 就拒絕執行模型產生的程式碼。所以 M1／M2 在安裝 Docker 前無法推進。
+- 新發現的限制：WSL 從客體**連不到 Windows 的 Ollama**（loopback 與 gateway `172.26.176.1` 皆 HTTP `000`，Ollama 只綁 `127.0.0.1:11434`）。建議在 `~/.wslconfig` 設 `networkingMode=mirrored`，尚未套用。
+- 新發現的限制：WSL 虛擬磁碟在 C:，**C: 只剩 134.7 GB**；客體回報的 955 GB 是稀疏檔假象。Hugging Face cache 應放 D:（尚餘 437 GB）。
+- 尚未執行：沒有下載任何 checkpoint、沒有安裝任何框架、沒有開始訓練。全部等待 [TRAINING.md](TRAINING.md) §Phase 6 的核准。
 
 ## 狀態總覽
 

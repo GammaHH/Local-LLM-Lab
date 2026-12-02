@@ -1,0 +1,30 @@
+OS=Ubuntu 24.04.5 LTS
+kernel=6.18.58.1-microsoft-standard-WSL2 arch=x86_64 uid=0
+python=3.12.3 libc=('glibc', '2.39')
+venv=True
+ensurepip=False
+pip=False
+torch=False
+nvcc=None
+dxg=True
+Thu Dec  3 00:17:49 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 620.73.02              KMD Version: 621.24        CUDA UMD Version: 13.5     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 5060 Ti     On  |   00000000:01:00.0  On |                  N/A |
+|  0%   37C    P5             14W /  180W |    1671MiB /  16311MiB |      1%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+cuda_driver_api=13050 cuda_devices=1

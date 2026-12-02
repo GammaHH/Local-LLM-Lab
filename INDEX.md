@@ -14,6 +14,9 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 | `agent-env/PROGRESS.md` | V2 workstream: completed, pending, deliberately-not-done, harness defects |
 | `agent-env/FINDINGS.md` | The full technical record — measurements, benchmark results, corrections, rollback verification, guardrail investigation |
 | `agent-env/README.md` | What V2 is and how to run it |
+| `TRAINING.md` | **QLoRA feasibility, pipeline requirements and the pilot plan.** Trainable checkpoints, licences, VRAM/disk/RAM estimates, export route, and the approval gates. Nothing in it has been executed |
+| `agent-env/delegation/README.md` | The migrated delegation broker: why it moved, exactly what changed, and the full list of security controls that must stay |
+| `reports/wsl-20261203-handoff.md` | The concurrent session's WSL2 install record: image SHA-256 against Canonical, offline install, GPU passthrough, and the BLOCKED default-user item |
 
 ## Code
 
@@ -21,6 +24,10 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 | --- | --- |
 | `agent-env/config/paths.json` | **Every machine path lives here.** `projectRootCandidates` is ordered `D:\OB-SF-Codex`, `D:\OB-SF-Subclass`, `D:\OB-SF`, so the pending worktree rename needs no edit |
 | `agent-env/lib/Paths.ps1` | Resolver; returns `$null` plus `.Unresolved` rather than guessing |
+| `agent-env/lib/paths.mjs` | Node-side reader of the same `paths.json`, same contract. Used by the delegation broker |
+| `agent-env/delegation/delegation.mjs` | The `obsf-local` task broker, migrated here from the OB-SF worktree 2026-12-03. **Inactive**: nothing starts it and nothing registers it |
+| `agent-env/scripts/wsl-prereqs.sh` | Read-only probe of the WSL distro's training prerequisites, called by `New-EnvManifest.ps1`. Lives in a file because inline quoting through `wsl.exe` corrupts it |
+| `scripts/gguf_meta.py` | Reads a GGUF metadata header only — provenance, licence and architecture without loading tensors. Standard library |
 | `agent-env/lib/Preamble.ps1` | Process-only UTF-8, `Invoke-ObsfNativeProcess` (`cmd.exe` wrapper), `Get-ObsfPreambleState` |
 | `agent-env/scripts/Test-V2Syntax.ps1` | **Run first.** Parses every script and catches the `(if …)`-as-operand runtime trap |
 | `agent-env/scripts/New-EnvManifest.ps1` | Writes a machine-verified manifest; credential paths by existence only |
@@ -62,7 +69,7 @@ Each run directory holds `events.jsonl`, `last-message.txt`, `metrics.json`,
 
 | Path | Contents |
 | --- | --- |
-| `agent-env/manifests/latest-env-manifest.json` | Newest manifest — read this instead of re-probing the environment |
+| `agent-env/manifests/latest-env-manifest.json` | Newest manifest — read this instead of re-probing the environment. As of 2026-12-03 it carries 51 probes including host, GPU, WSL distro, WSL CUDA passthrough, WSL training prerequisites and Docker presence |
 | `agent-env/evidence/*-skill-context-*.json` | Context measurements: 3 baseline, 1 post-activation, plus the post-rollback baseline |
 | `agent-env/evidence/*-prompt-input-*.json` | Raw model-visible prompts per profile and phase |
 | `agent-env/evidence/20261202-223843-local.config.toml.backup` | Pre-V2 `local.config.toml`, SHA-256 `71AC8672…265C` — the restore source |

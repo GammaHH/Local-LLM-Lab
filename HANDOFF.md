@@ -1,5 +1,85 @@
 # HANDOFF
 
+## 2026-12-03 本地訓練環境
+
+Ubuntu 24.04.5 LTS 已由官方 SHA-256 驗證的本機映像離線安裝，發行版名稱 `Ubuntu-24.04`，WSL 版本 2。客體成功列舉 RTX 5060 Ti（16,311 MiB），CUDA Driver API 13.5 回報一張卡。Python 3.12.3 已可用，PyTorch 與 `python3-venv` 所需的 `ensurepip` 仍待安裝。預設 Linux 使用者確認因無人值守沙箱拒絕 WSL 存取而 BLOCKED。
+
+Claude 接續時可直接依 [WSL2 交接與實測紀錄](reports/wsl-20261203-handoff.md) 完成一般使用者確認、建立隔離環境並執行 CUDA 張量測試。該報告包含原始紀錄位置、套件指令與目前驗收範圍。
+
+## 2026-12-03 — path repair, observability decision, training feasibility
+
+A second session ran concurrently with the WSL work above and reached the same
+environment readings independently. Full evidence:
+[agent-env/FINDINGS.md](agent-env/FINDINGS.md) §2026-12-03 and
+[TRAINING.md](TRAINING.md).
+
+| Phase | Verdict |
+| --- | --- |
+| 0 Restore research state | **PASS** — all six state documents read; no completed work repeated |
+| 1 Environment validation | **PASS** — 51 manifest probes, 1 failed and that failure is correct. Corroborates the WSL section above; adds that Docker is absent **and** genuinely required, and that WSL cannot reach the Windows Ollama |
+| 2 Path dependency repair | **PARTIAL** — rename absorbed with no code edit, broker migrated into this repo with its security controls intact and still inactive, stale skill instructions fixed. One item BLOCKED, one deliberately not fixed |
+| 3 Observability | **PASS as a decision** — `Jamalianpour/ollama-monitor` recommended, `traceroost/core` rejected on three grounds. Nothing installed |
+| 4 Training feasibility | **PASS** — both deployed models proven to be untrainable quantised GGUF; trainable checkpoints and licences identified; 9 B fits 16 GB, 27 B does not |
+| 5 Pipeline preparation | **PARTIAL** — requirements specified, and the existing scorer shown to already measure every target capability. No code written |
+| 6 Pilot readiness | **PARTIAL by design** — six-stage plan costed; blocked on the approvals the brief requires |
+
+### What changed on disk
+
+- `agent-env/delegation/` — the broker migrated out of the OB-SF worktree, a
+  README enumerating every preserved security control, and a git-ignored `logs/`.
+- `agent-env/lib/paths.mjs` — Node-side path resolver, same contract as
+  `lib/Paths.ps1`.
+- `agent-env/config/paths.json`, `agent-env/lib/Paths.ps1` — `sf5SourceRoot`,
+  `sf5PinnedRef`, `delegationRoot`, `delegationLogDir`.
+- `agent-env/scripts/New-EnvManifest.ps1` — nine new host/GPU/WSL/Docker probes;
+  two defects fixed. `agent-env/scripts/wsl-prereqs.sh` — read-only in-distro probe.
+- `agent-env/scripts/Test-V2Syntax.ps1` — a second runtime-trap pattern; four
+  more scripts un-broken; three `SKILL.md` files repaired.
+- `TRAINING.md`, `scripts/gguf_meta.py`.
+
+### Blockers, exactly
+
+- `BLOCKED: ~/.codex/config.toml - off limits by CLAUDE.md` — so whether a stale
+  `obsf-local` MCP registration still points at the old worktree is unknown. It
+  cannot cause a silent wrong-path read: the migrated broker now fails loudly on
+  an unresolvable root.
+- **The V2 after-run can no longer be compared against its baseline.**
+  `agent-env/benchmarks/task-prompt.md` names `D:\OB-SF-Subclass` as the working
+  root and that directory no longer exists. The prompt was **not** edited,
+  because its SHA-256 is what makes the four preserved runs one experiment.
+  Settling V2 now needs a v2 prompt *and* a new before-run of its own.
+- **Two writing agents were active in this worktree at once**, against the
+  project's own rule. The first probe here recorded "no distribution installed"
+  at 00:11 and that became false at 00:16. Both readings are kept; nothing was
+  deleted. No benchmark run should start until only one writer remains.
+- The default Linux user is still BLOCKED, as the WSL section above records.
+  Everything measured here ran as root in the distro.
+
+### Next actions, in order
+
+1. **Grant or refuse the approvals in [TRAINING.md](TRAINING.md) §Phase 6.**
+   Everything downstream waits on this. The cheapest useful slice is stages 0–3:
+   `python3-pip` and `python3-venv` in WSL, PyTorch on CUDA 12.8+, the 4-bit 9 B
+   download, and the GGUF round-trip test **before** any training.
+2. **Decide WSL networking.** `networkingMode=mirrored` in `~/.wslconfig` is the
+   recommendation. The alternative, `OLLAMA_HOST=0.0.0.0`, exposes inference to
+   the local network and is not recommended.
+3. **Decide Docker.** M1/M2 cannot run without it. Docker Engine inside WSL
+   avoids Docker Desktop entirely, but then the harness runs inside WSL too,
+   which needs action 2 first; `lab/lock.py` already supports it.
+4. **Confirm the observability choice** before anything is installed.
+5. Only if V2's verdict still matters: author `task-prompt-v2.md` against
+   `D:\OB-SF-Codex` and run a fresh before/after pair with no other writer active.
+
+### Resource position
+
+14.3 GB of 16.3 GB VRAM free; 15.7 GB of 31.7 GB host RAM free; 437 GB free on
+D:. **C: has only 134.7 GB free and the WSL virtual disk lives there** — the
+955 GB that WSL reports available on `/` is sparse-file illusion. The Hugging
+Face cache belongs on D:.
+
+## 2026-12-02 Local Agent Environment V2
+
 Written 2026-12-02, end of the session that built Local Agent Environment V2.
 Read [CLAUDE.md](CLAUDE.md) for standing rules and [INDEX.md](INDEX.md) for
 where everything lives.
