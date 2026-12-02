@@ -83,7 +83,7 @@ use was not treated as a proxy for subscription quota.
 | Destination agent | **none assigned** — unresolved, see Verdict |
 | Working directory | `D:\Local-LLM-Lab` |
 | Git branch | `main` |
-| Git commit | `f85a0fd45ac117a43c9538ac7afea222c3c750f1` |
+| Git commit | `f85a0fd45ac117a43c9538ac7afea222c3c750f1` — the state this payload describes. The commit that adds this file is `80e0671`, so after it HEAD is `80e0671` and `f85a0fd` is its parent |
 | Working tree | clean, 0 modified lines, at the time of writing |
 | Environment manifest | `agent-env/manifests/latest-env-manifest.json`, 12,951 B, SHA-256 `F06CEC6221A2C05CD11B8E01094362433CCC8081619DF305D6DF8F26E6D6D850`. 51 probes, 1 failed (`codex.skillRoots`, correct while skills are deactivated) |
 
@@ -215,8 +215,9 @@ These bind any agent that resumes, and delegation may not relax them.
 1. Read `HANDOFF.md`, then this file. Do **not** re-probe the environment —
    read `agent-env/manifests/latest-env-manifest.json` and check its SHA-256
    against the value above. If it differs, something changed; find out what.
-2. Confirm `git -C D:\Local-LLM-Lab rev-parse HEAD` is `f85a0fd…`, or read the
-   log forward from it.
+2. Confirm `git -C D:\Local-LLM-Lab rev-parse HEAD` is `80e0671…`, the commit
+   that adds this file. If it is anything later, read the log forward from
+   `80e0671` to see what changed after this handoff was written.
 3. Confirm exclusive write ownership before editing anything — see below.
 4. Dot-source `agent-env/lib/Preamble.ps1` first in any automated run; the
    system code page is 950.
