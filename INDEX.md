@@ -41,6 +41,11 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 | `lab/roundtrip.py` | **The stage 3 verdict.** Compares tokenizer ids, special token ids, chat template, greedy generations and tool-call shape before and after GGUF conversion. No partial credit: one difference is FAIL, because each of them changes answers |
 | `configs/capabilities.json` | *(see above)* |
 | `configs/domain-terms.json` | Project terms that must not be trained in, with neutral placeholders. `--domain-policy reject` refuses records containing them; `abstract` substitutes |
+| `lab/stop_gate_core.py` | **The Stop/SubagentStop gate's generic core.** Protocol, two independent loop guards, and the classification that decides whether a failed check may block. Carries no project-specific condition — asserted by test |
+| `configs/stop-gate.json` | The project adapter: *this* project's acceptance conditions (the test suite, the syntax gate), not OB-SF's. The only file another project rewrites |
+| `scripts/stop_gate.py` | Hook entry point. Thin on purpose |
+| `docs/STOP-GATE.md` | How to install it and port it elsewhere, and how to tell a *configured* hook from a *loaded* one |
+| `tests/test_stop_gate.py` | 27 tests: pass-through, interception, both loop guards, and the authorization boundary — a check that could not run must let the session stop |
 | `configs/qlora-pilot.json` | **The reproducible configuration for the first QLoRA run.** Pinned base revision, NF4 settings verified on this GPU, LoRA targets with the vision tower deliberately excluded, acceptance gates and rollback. **Not run:** training is unauthorized |
 | `scripts/wsl_qlora_prereq_verify.py` | Proves the QLoRA stack works rather than imports: NF4 quantised matmul correlated against fp32, adapter-only gradients, frozen base |
 | `scripts/wsl_verify_checkpoint.py` | Verifies a downloaded checkpoint against the Hub's LFS hashes. Files with no recorded hash are reported unverified, not passed |

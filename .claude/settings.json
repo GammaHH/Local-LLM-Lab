@@ -1,0 +1,36 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "timeout": 600,
+            "args": [
+              "-X",
+              "utf8",
+              "${CLAUDE_PROJECT_DIR}/scripts/stop_gate.py"
+            ]
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "timeout": 600,
+            "args": [
+              "-X",
+              "utf8",
+              "${CLAUDE_PROJECT_DIR}/scripts/stop_gate.py"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

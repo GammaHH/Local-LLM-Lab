@@ -1,0 +1,36 @@
+{
+  "name": "Local-LLM-Lab stop gate",
+  "comment": [
+    "The project adapter. The core in lab/stop_gate_core.py is generic; this",
+    "file is the only thing another project needs to rewrite.",
+    "",
+    "These are this project's own acceptance conditions, not OB-SF's. OB-SF",
+    "enforces comment governance over a plugin codebase, which is irrelevant",
+    "here. CLAUDE.md already names the two gates that matter in this",
+    "repository: the test suite, and the PowerShell syntax gate that catches",
+    "the (if ...)-as-operand trap the AST parser accepts and the runtime",
+    "rejects.",
+    "",
+    "Deliberately NOT a check: anything about training. An unfinished",
+    "experiment is not a defect, and a gate that nagged about one would be",
+    "pressing against an authorization boundary rather than a quality bar."
+  ],
+  "max_consecutive_blocks": 2,
+  "state_file": ".claude/stop-gate-state.json",
+  "evidence_file": "reports/stop-gate-evidence.jsonl",
+  "declared_blocker_file": ".claude/stop-gate-blocked",
+  "checks": [
+    {
+      "name": "tests",
+      "argv": ["${PYTHON}", "-m", "unittest", "discover", "-s", "tests", "-q"],
+      "timeout": 300
+    },
+    {
+      "name": "pwsh-syntax",
+      "argv": ["pwsh", "-NoProfile", "-File",
+               "${ROOT}/agent-env/scripts/Test-V2Syntax.ps1"],
+      "timeout": 180
+    }
+  ],
+  "block_advice": "Fix these, or state plainly why they cannot pass and label the result PARTIAL or BLOCKED per CLAUDE.md. If the real reason for stopping is a permission block, exhausted resources or a decision that is the user's to make, write that reason into .claude/stop-gate-blocked and stop: this gate must never push work past its authorization."
+}
