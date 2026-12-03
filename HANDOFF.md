@@ -1,5 +1,84 @@
 # HANDOFF
 
+## 2026-12-04 03:20 — Auto Resume RCA: liveness now decides before quota
+
+The autonomous resume failed for real, was diagnosed, fixed and re-validated.
+Full analysis: [reports/20261204-auto-resume-rca.md](reports/20261204-auto-resume-rca.md).
+
+### What had gone wrong
+
+Three scheduler ticks (02:21, 02:41, 03:01) ran cleanly, logged `checkpoint`
+and did nothing, while `tmux ls` reported "no server running", the task was
+unfinished, and Codex sat at short 0% / weekly 19% on plan quota — fully
+qualified to take over.
+
+The decision came from the usage percentage alone. `checkpoint` means "persist
+state and keep working" and presumes someone **is** working; Claude's weekly at
+83% put it in the 80–90% band, where `decide()` returns `checkpoint` and never
+searches for a successor, because it only searches past 90%. The system had
+already computed `codex has room` and discarded it.
+
+### What changed
+
+- `plan(self_running=...)`. Liveness first, quota second. A stopped agent with
+  unfinished work: resume self, else hand over to an eligible successor **at any
+  own percentage**, else `WAITING_FOR_RESET`. `checkpoint` and `continue` are
+  not outcomes for an agent that has stopped.
+- `successor_for()` judges a successor on **its own** two windows.
+- The resume gate no longer compares a single summary figure to one ceiling —
+  found while validating, and the same single-figure mistake the project's rules
+  forbid. Both windows, both documented ceilings. **Neither ceiling was raised**;
+  tests pin them at 60% and 80%.
+- A **live lease blocks everything, whoever holds it**. This is the only thing
+  that sees a native Windows session: the tmux check looks inside WSL, and a
+  Windows session was editing this repository while those records were written.
+- The lease is taken for the agent that will **write** — the successor, on a
+  handover — not for whoever ran the watcher.
+- Continuation is no longer conflated with liveness. See below.
+
+### Acceptance, split honestly
+
+Validated with real scheduler triggers, real quota and real tmux sessions in an
+isolated worktree: [reports/20261204-032000-relay-e2e-validation/](reports/20261204-032000-relay-e2e-validation/).
+
+**PASS** — the corrected decision path outside any agent session; project-wide
+liveness carried into the decision; both windows with blockers named per agent
+and per window; a receipt confirms continuation; a live session without a
+receipt does **not** pass; a dead session without one is a recorded failure.
+
+**NOT PROVEN** — a real model reading HANDOFF.md and continuing. At 03:14 Codex's
+short window had crossed the 60% ceiling (59% → 63%) and Claude's weekly was at
+85%, so no agent was an eligible successor and `WAITING_FOR_RESET` was correct.
+Forcing it would have meant raising a ceiling or spending credits. Neither was
+done. The receipt used in the plumbing tests was written by a labelled stand-in,
+never by a model, and says so in its own text.
+
+### What happens next without anybody present
+
+`LocalLLMLab-RelayWatch` is registered, every 20 minutes. When Codex's short
+window resets (~07:25) or Claude's weekly resets (Dec 5, 4pm), it will hand the
+registered task over, launch the successor in tmux, and on the following tick
+record `continuation_confirmed` against a receipt the successor wrote itself.
+
+Watch for, in `reports/relay-watch-evidence.jsonl`:
+
+```
+outcome: acted           + continuation_confirmed: null   <- a session came up
+outcome: verification    + continuation_confirmed: true   <- the work resumed
+```
+
+### Quota at this checkpoint
+
+  - **claude**: short 12%, weekly 85% — can work, cannot receive work
+  - **codex**: short 63%, weekly 29%, plan quota (no longer on credits)
+
+### Still gated
+
+Optimizer-driven model training. `configs/qlora-pilot.json` remains deliberately
+unrun. The infrastructure scope stays frozen: this was a repair, not an
+extension.
+
+
 ## 2026-12-04 00:3x — Agent infrastructure milestone CLOSED and frozen
 
 The infrastructure cycle is finished. From here the work returns to model

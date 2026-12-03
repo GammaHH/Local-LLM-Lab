@@ -433,7 +433,9 @@ class StoppedAgentIsNotCheckpointed(unittest.TestCase):
     def test_the_reason_names_both_why_self_cannot_and_who_can(self):
         reason = plan_at_0221(self_running=False)["reason"]
         self.assertIn("stopped", reason)
-        self.assertIn("60% resume ceiling", reason)
+        # Must name WHICH window blocks the self-resume, not just that some
+        # ceiling was breached: one is an hour's wait and the other is days.
+        self.assertIn("weekly", reason)
         self.assertIn("codex", reason)
 
     def test_liveness_decides_before_quota(self):
@@ -672,3 +674,60 @@ class LiveLeaseBlocksEverything(unittest.TestCase):
         self.clock[0] += 1801
         self.lease().acquire("codex", "/mnt/d/Local-LLM-Lab")
         self.assertEqual(self.lease().read()["agent"], "codex")
+
+
+class ResumeChecksBothWindows(unittest.TestCase):
+    """18. The resume gate must not decide from one summary figure either.
+
+    Found while running the real end-to-end validation. decide_resume compared
+    the SUMMARY figure to a single ceiling, which is the single-figure decision
+    this project's rules forbid, and it is wrong in both directions. The two
+    documented ceilings are now applied to the two windows. NO CEILING IS
+    RAISED -- the tests below pin that, because a "fix" that quietly loosened a
+    gate to make a validation pass would be worse than the bug.
+    """
+
+    def resume(self, window, **kw):
+        usage = {"claude": window.get("highest")}
+        return quota_relay.decide_resume(usage, "claude", False, True, None,
+                                         interrupted=True, window=window, **kw)
+
+    def test_a_spent_weekly_budget_still_refuses_even_with_a_fresh_short_window(self):
+        # The live case on 2026-12-04 03:14: short 12%, weekly 85%.
+        action, why = self.resume(win("claude", short=12, weekly=85))
+        self.assertEqual(action, "wait")
+        self.assertIn("weekly", why)
+        self.assertIn("short-term reset will not help", why)
+
+    def test_a_spent_short_window_refuses_even_with_a_healthy_weekly(self):
+        # The summary figure would be 100 here, so the old gate also refused --
+        # but it called it a generic ceiling breach. The wait must be named.
+        action, why = self.resume(win("claude", short=100, weekly=10))
+        self.assertEqual(action, "wait")
+        self.assertIn("short-term window", why)
+
+    def test_both_windows_clear_resumes(self):
+        action, why = self.resume(win("claude", short=12, weekly=19))
+        self.assertEqual(action, "resume")
+
+    def test_credits_still_refuse_before_any_percentage(self):
+        action, why = self.resume(win("claude", short=0, weekly=0,
+                                      on_credits=True, credits=1))
+        self.assertEqual(action, "wait")
+        self.assertIn("credits", why)
+
+    def test_the_ceilings_are_unchanged(self):
+        self.assertEqual(quota_relay.RESUME_MAX_PCT, 60)
+        self.assertEqual(quota_relay.SUCCESSOR_WEEKLY_MAX_PCT, 80)
+
+    def test_the_fix_does_not_make_todays_refusal_pass(self):
+        # Proof that this correction was not a loophole cut to order: the agent
+        # that prompted it is still refused, for the right reason.
+        action, _ = self.resume(win("claude", short=12, weekly=85))
+        self.assertEqual(action, "wait")
+
+    def test_a_summary_only_reading_still_works_and_says_so(self):
+        action, why = quota_relay.decide_resume(
+            {"claude": 85}, "claude", False, True, None, interrupted=True)
+        self.assertEqual(action, "wait")
+        self.assertIn("summary figure only", why)

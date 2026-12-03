@@ -8,3 +8,4 @@ no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 
 no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 90% relay threshold
 no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 90% relay threshold
 no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 90% relay threshold
+skip: claude-windows holds a live lease on this project (last heartbeat 602s ago, TTL 1800s); single writer is project-level, so nothing is started while it is held

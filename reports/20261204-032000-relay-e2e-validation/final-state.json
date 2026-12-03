@@ -1,0 +1,12 @@
+{
+  "actions_this_window": 1,
+  "agent": "claude",
+  "branch": "relay-validation",
+  "note": "Isolated end-to-end validation of the quota relay. Real scheduler trigger, real quota, real agent launch, real continuation receipt.",
+  "relays_this_window": 0,
+  "resumes_done": 1,
+  "session_id": null,
+  "task": "Open VALIDATION.md in this worktree and complete its single unchecked item: write RELAY-CONTINUED on the answer line and tick the checkbox. Then stop. Nothing else.",
+  "task_complete": false,
+  "workspace": "/mnt/c/Users/Owner/AppData/Local/Temp/claude/3dafaa90be0e468c/6d95c20c-7616-45fa-ab48-4898b20f4cec/scratchpad/relay-val"
+}

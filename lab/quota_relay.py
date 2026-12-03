@@ -170,7 +170,7 @@ def parse_usage_detail(text):
 
 def decide_resume(usage, self_agent, task_complete, workdir_ok, lease_holder,
                   resumes_done=0, resume_max_pct=RESUME_MAX_PCT,
-                  max_resumes=1, detail=None, interrupted=False):
+                  max_resumes=1, detail=None, interrupted=False, window=None):
     """Should the original agent pick its own work back up? (action, reason)
 
     Returns one of:
@@ -207,11 +207,25 @@ def decide_resume(usage, self_agent, task_complete, workdir_ok, lease_holder,
     if self_agent not in usage:
         return ("hold", f"no quota reading for {self_agent}; refusing to resume "
                         "on a missing measurement")
+    #    Both windows when they are known, and the SUMMARY figure only as a
+    #    labelled fallback. Comparing the summary figure to one ceiling is the
+    #    single-figure decision this project's own rules forbid, and it is
+    #    wrong in both directions: a spent short window hides behind a healthy
+    #    weekly average, and a spent weekly budget is reported as though an
+    #    hour's patience would fix it. The two documented ceilings are applied
+    #    to the two windows -- short <= resume_max_pct, weekly <=
+    #    SUCCESSOR_WEEKLY_MAX_PCT. NEITHER CEILING IS RAISED by this: it only
+    #    stops them being collapsed into one number.
     mine = usage[self_agent]
-    if mine > resume_max_pct:
-        return ("wait", f"{self_agent} still at {mine}%, above the "
-                        f"{resume_max_pct}% resume ceiling; quota has not "
-                        "recovered yet")
+    if window:
+        ok, why, blocker = assess(window, short_max=resume_max_pct,
+                                  weekly_max=SUCCESSOR_WEEKLY_MAX_PCT)
+        if not ok:
+            return ("wait", f"quota has not recovered enough to resume: {why}")
+    elif mine > resume_max_pct:
+        return ("wait", f"{self_agent} still at {mine}% (summary figure only, "
+                        f"windows not reported), above the {resume_max_pct}% "
+                        "resume ceiling; quota has not recovered yet")
 
     # On credits: a rehearsal showed the guard originally written here was
     # unreachable, because it re-tested a percentage the check above had already
@@ -440,7 +454,8 @@ def plan(usage, self_agent, session_id=None, workspace=None, *,
     resume_action, resume_why = decide_resume(
         usage, self_agent, task_complete, workdir_ok, lease_holder,
         resumes_done=resumes_done, detail=detail, interrupted=interrupted,
-        resume_max_pct=resume_max_pct)
+        resume_max_pct=resume_max_pct,
+        window=(windows or {}).get(self_agent))
     if resume_action == "resume":
         argv, caveat = resume_command(
             self_agent, session_id,

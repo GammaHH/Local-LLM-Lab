@@ -204,6 +204,27 @@ session with no receipt is a recorded failure. An unreachable liveness check
 counts as *alive*, so an unverifiable session never causes the lease to be
 released from under a writer.
 
+## Diagnosing a watcher that does nothing
+
+`no-action` is often correct. These tell a correct refusal from the 2026-12-04
+defect, where it was not:
+
+| In the evidence record | Means |
+| --- | --- |
+| `self_running: false` + `action: checkpoint` | **the bug is back.** A stopped agent must never be checkpointed |
+| `live: {claude: false, codex: false}` + `WAITING_FOR_RESET` + `blockers` | correct: nobody running, nobody eligible |
+| `outcome: skip` naming a live lease | correct: somebody is writing, possibly on Windows where tmux cannot see them |
+| `outcome: acted` + `continuation_confirmed: null` | a session came up; continuation still unproven |
+| `continuation_confirmed: false` + `session_still_live: true` | still pending, not a pass |
+| `ceiling_overridden: true` | a ceiling was raised for a test; this is never normal operation |
+
+```bash
+wsl -d Ubuntu-24.04 -- tmux ls                    # is anything actually alive?
+cat .claude/repo-owner.json                       # who holds the lease, how stale?
+python -I scripts/relay_simulate.py               # rehearse the table, run nothing
+tail -3 reports/relay-continuation-receipt.jsonl  # did a successor write anything?
+```
+
 ## Simulation is not acceptance
 
 `relay_simulate.py` and `tests/test_relay_acceptance.py` prove the logic refuses
