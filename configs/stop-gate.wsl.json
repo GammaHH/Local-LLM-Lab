@@ -1,0 +1,33 @@
+{
+  "name": "Local-LLM-Lab stop gate (WSL)",
+  "comment": [
+    "Adapter for running the agent CLIs inside WSL2.",
+    "",
+    "Why a second adapter rather than reusing the Windows one: pwsh is absent",
+    "in the distro, so the PowerShell syntax gate can never run there. The core",
+    "correctly treats a missing tool as a blocker and ALLOWS the stop -- which",
+    "is the right safety behaviour, but it would mean the gate always allows in",
+    "WSL and therefore has no teeth at all.",
+    "",
+    "Dropping the check is honest rather than lax: PowerShell scripts are not",
+    "executed from inside the distro, so Test-V2Syntax.ps1 has nothing to say",
+    "about work done there. It still runs on the Windows side, where those",
+    "scripts actually execute, and CLAUDE.md still requires it before running",
+    "anything in agent-env/.",
+    "",
+    "If pwsh is ever installed in the distro, merge this back into",
+    "configs/stop-gate.json and delete this file."
+  ],
+  "max_consecutive_blocks": 2,
+  "state_file": ".claude/stop-gate-state.json",
+  "evidence_file": "reports/stop-gate-evidence.jsonl",
+  "declared_blocker_file": ".claude/stop-gate-blocked",
+  "checks": [
+    {
+      "name": "tests",
+      "argv": ["${PYTHON}", "-m", "unittest", "discover", "-s", "tests", "-q"],
+      "timeout": 300
+    }
+  ],
+  "block_advice": "Fix these, or state plainly why they cannot pass and label the result PARTIAL or BLOCKED per CLAUDE.md. If the real reason for stopping is a permission block, exhausted resources or a decision that is the user's to make, write that reason into .claude/stop-gate-blocked and stop: this gate must never push work past its authorization. Note: the PowerShell syntax gate is not part of this WSL adapter and must still be run on the Windows side before executing anything in agent-env/."
+}

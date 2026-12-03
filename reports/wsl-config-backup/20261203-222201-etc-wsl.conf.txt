@@ -1,0 +1,8 @@
+--- /etc/wsl.conf ---
+[boot]
+systemd=true
+
+[user]
+default=lhh
+--- sha256 ---
+f8d2b5d2f005ff27d779e25a0d5253f14719ae2cf4770e1dbd6bef46782640d7  /etc/wsl.conf

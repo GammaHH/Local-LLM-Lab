@@ -296,3 +296,46 @@ class InstalledConfiguration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WslAdapter(unittest.TestCase):
+    """The WSL adapter must keep teeth where the Windows one would not.
+
+    pwsh does not exist in the distro, so the core classifies that check as a
+    blocker and allows the stop -- correct for safety, but it would make the
+    gate vacuous in WSL. The WSL adapter drops the check it cannot run so that
+    a real test failure is still caught there.
+    """
+
+    WSL = ROOT / "configs" / "stop-gate.wsl.json"
+    WIN = ROOT / "configs" / "stop-gate.json"
+
+    def setUp(self):
+        self.wsl = json.loads(self.WSL.read_text(encoding="utf-8"))
+        self.win = json.loads(self.WIN.read_text(encoding="utf-8"))
+
+    def test_it_is_valid_and_keeps_the_test_check(self):
+        self.assertEqual([c["name"] for c in self.wsl["checks"]], ["tests"])
+
+    def test_it_drops_only_the_check_that_cannot_run_there(self):
+        dropped = ({c["name"] for c in self.win["checks"]}
+                   - {c["name"] for c in self.wsl["checks"]})
+        self.assertEqual(dropped, {"pwsh-syntax"})
+
+    def test_it_still_blocks_a_real_failure(self):
+        """The whole point: teeth retained."""
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            a = dict(self.wsl)
+            a["state_file"], a["evidence_file"] = str(t / "s.json"), str(t / "e.jsonl")
+            a["declared_blocker_file"] = str(t / "b")
+            a["checks"] = [failing_check()]
+            response, _ = stop_gate_core.Gate(a, t).decide({})
+            self.assertEqual(response.get("decision"), "block")
+
+    def test_it_shares_the_safety_settings_with_the_windows_adapter(self):
+        for key in ("max_consecutive_blocks", "declared_blocker_file"):
+            self.assertEqual(self.wsl[key], self.win[key])
+
+    def test_the_advice_still_points_at_the_windows_syntax_gate(self):
+        self.assertIn("PowerShell syntax gate", self.wsl["block_advice"])

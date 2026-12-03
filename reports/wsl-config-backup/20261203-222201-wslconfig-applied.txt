@@ -1,0 +1,25 @@
+# Created 2026-12-03 for Local-LLM-Lab, to let a WSL-side agent reach the
+# Windows Ollama server.
+#
+# Why this is needed: Ollama binds 127.0.0.1 only, and in WSL's default NAT mode
+# the distro has its own network namespace, so loopback, the default gateway and
+# the resolv.conf nameserver were all UNREACHABLE. Mirrored mode makes the
+# distro share the host's interfaces, including loopback, so 127.0.0.1:11434
+# resolves to the same listener Windows sees.
+#
+# Why this rather than the alternatives: setting OLLAMA_HOST=0.0.0.0 would have
+# worked but is a global Ollama settings change and would expose the model
+# server, and its proxy, to the local network. A netsh portproxy needs
+# Administrator and leaves a persistent listener to maintain. This file needs
+# neither, and changes no Ollama setting at all -- the server keeps binding
+# loopback only, so nothing becomes reachable from the LAN.
+#
+# Deliberately minimal. hostAddressLoopback is NOT set: it would additionally
+# expose the Windows host over its LAN address to the distro, which is not
+# needed here and widens reachability for no benefit.
+#
+# ROLLBACK: delete this file and run `wsl --shutdown`. Nothing else changes.
+# /etc/wsl.conf inside the distro is untouched; a copy and its SHA-256 are in
+# reports/wsl-config-backup/.
+[wsl2]
+networkingMode=mirrored

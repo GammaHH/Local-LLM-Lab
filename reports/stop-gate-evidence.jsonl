@@ -1,0 +1,2 @@
+{"ts": "2026-12-03T22:09:15", "gate": "Local-LLM-Lab stop gate", "decision": "allow", "why": "all acceptance checks passed", "checks": [{"name": "tests", "status": "ok", "returncode": 0}, {"name": "pwsh-syntax", "status": "ok", "returncode": 0}]}
+{"ts": "2026-12-03T22:29:36", "gate": "Local-LLM-Lab stop gate", "decision": "allow", "why": "all acceptance checks passed", "checks": [{"name": "tests", "status": "ok", "returncode": 0}, {"name": "pwsh-syntax", "status": "ok", "returncode": 0}]}
