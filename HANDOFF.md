@@ -20,7 +20,8 @@ Sole write ownership retained: `ACTIVE`. Detail: [TRAINING.md](TRAINING.md)
 | Stage 2 — load and generate | **PASS** — `AutoModelForImageTextToText`, 202.8 s. VRAM 2,365 → 10,104 MiB; **peak 10,394 of 16,311, 5,917 free.** Host RAM cost 926 MB. Replied `READY` exactly and emitted a tool call |
 | Benchmark V3 | **PASS** — hermetic seeded fixture, rebuilds byte-identically. Scoring reuses the builder's metrics so grading and training cannot drift. **Determinism finally measurable**, because V3 scores a run pair |
 | ollama-monitor | **PARTIAL** — installed from commit `600b98d` and loopback-verified, but see the review findings below |
-| Stage 3 — conversion | **BLOCKED** by the permission classifier; harness built and tested, command presented for manual review |
+| Stage 3 — round-trip | **PASS, 16/16.** NF4 under transformers and F16 under Ollama produce **byte-identical** greedy output; tokenizer ids, all four probe token counts, the 3,916-char chat template and the full tool-call grammar survived. Deployed tags verified untouched afterwards |
+| Stage 3 — limits of that PASS | Generations were 4 and 21 tokens, and precision divergence usually appears later, so the conversion is sound rather than long outputs guaranteed. Text tower only (379 of 760 tensors, no vision projector). F16 only — whether a *quantised* conversion round-trips is a separate question |
 
 **Three findings that change the training configuration:**
 

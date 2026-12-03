@@ -663,7 +663,73 @@ export that assumes they are equal will mis-slice the head. Also:
 safetensors index `total_size` (18,819,627,488 bytes at bf16) for parameter
 accounting.
 
-## Stage 3 — the approach, and what is blocking it
+## Stage 3 — the round-trip: PASS, 16/16
+
+`mimo-untrained-f16:exp-roundtrip`. The deployed tags were untouched and
+verified so afterwards: `mimo-v2.6:9b-q4_K_M` still `cc58eacf0e3e` and
+`awakenedsniper78/qwen3.8-coder:latest` still `7b0f9578a2b0`, both still dated
+44 hours old.
+
+| Check | Before (HF, NF4) | After (GGUF F16, Ollama) |
+| --- | --- | --- |
+| embedding vocab | 248,320 | **248,320** |
+| covers every token id | 248,077 needed | 248,320 ✓ |
+| eos / bos / pad | 248046 / None / 248044 | **identical** |
+| token counts, 4 probes incl. CJK and code | 14 / 11 / 12 / 5 | **14 / 11 / 12 / 5** |
+| chat template | 3,916 chars | **byte-identical** |
+| generation, plain | `<think></think>READY<\|im_end\|>` | **identical** |
+| generation, with tools | 117 chars | **byte-identical** |
+| tool-call shape / function / arg style / arg names | `function_xml` / `read_file` / `parameter_tags` / `['path']` | **identical** |
+
+**What this does and does not establish.** NF4 under transformers and F16 under
+llama.cpp produced *byte-identical* greedy output, which is a stronger result
+than expected across two precisions and two engines. But the generations were 4
+and 21 tokens. Divergence between precisions usually appears further into a
+sequence, so this says the conversion is sound, not that long outputs are
+guaranteed to match. The tokenizer, template and tool-call grammar results are
+unconditional; the generation result is as strong as its 25 tokens.
+
+### Honest limits of the artifact
+
+- **No vision tower.** 379 of the source's 760 tensors converted; the GGUF
+  carries the text tower only, and there is no converted projector, so the
+  experimental tag is text-only. No capability in `configs/capabilities.json`
+  measures a visual one, so this costs nothing here — but an adapter trained
+  against this path cannot be deployed to a multimodal endpoint unchanged.
+- **F16, not Q4_K_M.** Deliberate, to isolate conversion loss from quantisation
+  loss. Whether a *quantised* conversion also round-trips is a separate, untested
+  question, and the deployed model is Q4_K_M.
+- **`block_count` metadata says 33** against 32 real blocks. The source has 32
+  text layers and no MTP tensors, so nothing was dropped; it is an inconsistency
+  in llama.cpp's `qwen35` writer. **It does not prevent loading** — which only
+  running it could establish.
+
+### A measurement artefact worth keeping
+
+The first attempt **timed out after 900 s** on the first probe. Ollama had
+auto-selected a **125,000-token context**, which pushed 27% of a 17.9 GB F16
+model onto CPU. Setting `num_ctx` to 4096 — every prompt here is a few hundred
+tokens — made the whole capture run in seconds. The relevance to training: a
+default context chosen from the model's 262,144 maximum will silently spill a
+model that otherwise fits, and the symptom is slowness, not an error.
+
+That failure also arrived labelled **exit code 0**, because the script was
+piped into `tail` and the pipeline reports the last command's status. The rule
+in this file about exit codes caught a real error here.
+
+### Architecture discovered in passing
+
+Every fourth block carries one tensor fewer, which looked like loss and is not:
+this is a **hybrid attention** model. 24 blocks use SSM/linear attention
+(`ssm_a`, `ssm_conv1d`, `ssm_beta_alpha`, `ssm_dt.bias`, `ssm_norm`, `ssm_out`,
+`attn_qkv_gate`); 8 blocks, at indices 3, 7, 11 … 31, use full attention
+(`attn_q/k/v/output` with q/k norms). This matters for the LoRA target list:
+`q_proj`/`k_proj`/`v_proj`/`o_proj` exist in only 8 of 32 layers, so a target
+list written for a uniform transformer would adapt a quarter of the depth and
+silently miss the rest.
+
+## Stage 3 — superseded notes on what had blocked it
+
 
 The comparison harness is built and tested (`lab/roundtrip.py`, 20 tests).
 Four comparisons, each able to fail alone: tokenizer ids and special token ids,

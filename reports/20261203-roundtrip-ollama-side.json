@@ -1,0 +1,51 @@
+{
+  "model": "mimo-untrained-f16:exp-roundtrip",
+  "host": "http://127.0.0.1:11434",
+  "mode": "raw",
+  "num_ctx": 4096,
+  "loads": true,
+  "load_probe_response": ",",
+  "tokenizer": {
+    "probe_counts": {
+      "ascii_short": 14,
+      "cjk": 11,
+      "code": 12,
+      "special": 5
+    }
+  },
+  "stop_reason": {
+    "plain": "stop",
+    "with_tools": "stop"
+  },
+  "eval_count": {
+    "plain": 4,
+    "with_tools": 21
+  },
+  "generations_raw": {
+    "plain": "<think></think>READY",
+    "with_tools": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call>"
+  },
+  "generations": {
+    "plain": "<think></think>READY<|im_end|>",
+    "with_tools": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>"
+  },
+  "normalisations": [
+    "appended <|im_end|> where done_reason == 'stop', because Ollama consumes the stop token and the HF side decoded it"
+  ],
+  "tool_call_shape": "function_xml",
+  "tool_call_detail": {
+    "shape": "function_xml",
+    "function_name": "read_file",
+    "argument_style": "parameter_tags",
+    "argument_names": [
+      "path"
+    ]
+  },
+  "renderer_path": {
+    "ok": true,
+    "message_content": "READY",
+    "thinking": "The user wants me to reply with exactly \"READY\". This is a simple instruction. I should just output that.",
+    "tool_calls": null
+  },
+  "failures": []
+}

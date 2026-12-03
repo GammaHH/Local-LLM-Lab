@@ -135,5 +135,28 @@
     "shape": "function_xml",
     "argument_style": "parameter_tags",
     "note": "Measured from a real greedy generation, not read off the template. The template revealed <function=...>; the <parameter=NAME> nesting had to be observed. This is the single most likely thing to break in GGUF conversion, which is why stage 3 compares it explicitly."
+  },
+  "resource_consumption_actual": {
+    "note": "Measured, and recorded because the approved estimates were exceeded. Every item here is reversible by deleting a file or an Ollama tag.",
+    "D_drive": {
+      "checkpoint_GB": 18.85,
+      "gguf_f16_GB": 16.69,
+      "llama_cpp_clone_GB": 0.2,
+      "hf_cache_and_kernels_GB": "included in checkpoint figure (HF_HOME is on D:)",
+      "free_before_cycle_GB": 437,
+      "free_after_cycle_GB": 402
+    },
+    "C_drive": {
+      "ollama_blob_copy_GB": 16.7,
+      "why_not_on_D": "Ollama imports into its own blob store. Redirecting it means setting OLLAMA_MODELS and restarting the service, which is a global Ollama settings change and forbidden by CLAUDE.md. Importing to the default store was the lesser deviation.",
+      "free_before_GB": 125.7,
+      "free_after_GB": "~108",
+      "reversal": "ollama rm mimo-untrained-f16:exp-roundtrip"
+    },
+    "deviations_from_approval": [
+      "Checkpoint 18.85 GB against an approved ~6 GB: the model is multimodal and no trainable 4-bit repo exists; the only 6 GB route was the forbidden base-model substitution.",
+      "An Ollama blob copy on C: rather than D:, because the alternative was a forbidden global settings change.",
+      "An unanticipated 43-file fetch from the Hub during the load probe: transformers 5.x pulls optimised kernels at runtime. Noted because it was network activity nothing had predicted."
+    ]
   }
 }

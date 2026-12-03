@@ -1,0 +1,12 @@
+LOADS=True
+  prompt_eval_count[ascii_short] = 14
+  prompt_eval_count[cjk] = 11
+  prompt_eval_count[code] = 12
+  prompt_eval_count[special] = 5
+--- generation[plain] (4 tokens, done_reason=stop) ---
+<think></think>READY
+--- generation[with_tools] (21 tokens, done_reason=stop) ---
+<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call>
+tool_call_shape=function_xml
+renderer_path content='READY'
+wrote=D:\LLM-Models\roundtrip\ollama-side.json

@@ -21,9 +21,17 @@ import json
 import os
 import sys
 import urllib.request
+import functools
 from pathlib import Path
 
+print = functools.partial(print, flush=True)
+
 HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
+# Ollama auto-selected a 125000-token context for this model, which pushed 27%
+# of a 17.9 GB F16 model onto CPU and made the first probe time out after 900s.
+# Every prompt here is a few hundred tokens at most, so a small explicit context
+# measures exactly the same behaviour while keeping the weights on the GPU.
+NUM_CTX = int(os.environ.get("EXP_NUM_CTX", "4096"))
 MODEL = os.environ.get("EXP_MODEL", "mimo-untrained-f16:exp-roundtrip")
 HF_SIDE = Path(os.environ.get("HF_SIDE", r"D:\LLM-Models\roundtrip\hf-side.json"))
 OUT = Path(os.environ.get("OLLAMA_SIDE_OUT", r"D:\LLM-Models\roundtrip\ollama-side.json"))
@@ -36,7 +44,10 @@ PROBES = {
 }
 
 
-def post(path, payload, timeout=900):
+def post(path, payload, timeout=600):
+    # Apply the context size to every request, so none of them triggers a
+    # reload with different settings.
+    payload.setdefault("options", {}).setdefault("num_ctx", NUM_CTX)
     req = urllib.request.Request(
         HOST + path,
         data=json.dumps(payload).encode("utf-8"),
@@ -48,14 +59,15 @@ def post(path, payload, timeout=900):
 
 def main():
     hf = json.loads(HF_SIDE.read_text(encoding="utf-8"))
-    info = {"model": MODEL, "host": HOST, "mode": "raw"}
+    info = {"model": MODEL, "host": HOST, "mode": "raw", "num_ctx": NUM_CTX}
     failures = []
 
     # Does it load at all? block_count in the metadata says 33 while the file
     # carries 32 blocks, so this is a real question, not a formality.
     try:
         r = post("/api/generate", {"model": MODEL, "prompt": "hi", "raw": True,
-                                   "stream": False, "options": {"num_predict": 1}})
+                                   "stream": False,
+                                   "options": {"num_predict": 1, "num_ctx": NUM_CTX}})
         info["loads"] = True
         info["load_probe_response"] = r.get("response")
     except Exception as e:
@@ -73,7 +85,8 @@ def main():
     counts = {}
     for name, text in PROBES.items():
         r = post("/api/generate", {"model": MODEL, "prompt": text, "raw": True,
-                                   "stream": False, "options": {"num_predict": 0}})
+                                   "stream": False,
+                                   "options": {"num_predict": 1, "num_ctx": NUM_CTX}})
         counts[name] = r.get("prompt_eval_count")
         print(f"  prompt_eval_count[{name}] = {counts[name]}")
     info["tokenizer"] = {"probe_counts": counts}

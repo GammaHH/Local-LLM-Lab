@@ -1,0 +1,21 @@
+==============================================================
+STAGE 3 ROUND-TRIP: PASS   (16/16 checks matched)
+==============================================================
+  ok   tokenizer.embedding_vocab_size: 248320 -> 248320
+  ok   tokenizer.covers_all_token_ids: 248077 -> 248320
+  ok   tokenizer.eos_token_id: 248046 -> 248046
+  ok   tokenizer.bos_token_id: None -> None
+  ok   tokenizer.pad_token_id: 248044 -> 248044
+  ok   tokenizer.count[ascii_short]: 14 -> 14
+  ok   tokenizer.count[cjk]: 11 -> 11
+  ok   tokenizer.count[code]: 12 -> 12
+  ok   tokenizer.count[special]: 5 -> 5
+  ok   chat_template.exact: identical (before 3916 chars, after 3916 chars)
+  ok   generation[plain]: '<think></think>READY<|im_end|>' -> '<think></think>READY<|im_end|>'
+  ok   generation[with_tools]: identical (before 117 chars, after 117 chars)
+  ok   tool_call.shape: 'function_xml' -> 'function_xml'
+  ok   tool_call.function_name: 'read_file' -> 'read_file'
+  ok   tool_call.argument_style: 'parameter_tags' -> 'parameter_tags'
+  ok   tool_call.argument_names: ['path'] -> ['path']
+
+wrote=D:\LLM-Models\roundtrip\verdict.json
