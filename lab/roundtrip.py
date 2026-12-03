@@ -90,7 +90,36 @@ def compare(before, after, generation_tolerance=0.0):
     checks = []
 
     bt, at = before.get("tokenizer", {}), after.get("tokenizer", {})
-    checks.append(_cmp("tokenizer.vocab_size", bt.get("vocab_size"), at.get("vocab_size")))
+
+    # Vocabulary size needs care, because the two sides naturally report
+    # different quantities and comparing them naively fails a healthy model.
+    # A transformers tokenizer's `vocab_size` excludes added tokens; `len(tok)`
+    # includes them; and the GGUF carries a token list as wide as the embedding
+    # table, which is padded larger than either. Three real numbers.
+    #
+    # So compare like with like: the GGUF's token list against the model's
+    # embedding width, exactly. And separately require that the token list
+    # covers every id the tokenizer can emit -- a narrower list would mean some
+    # token has no embedding, which is real breakage rather than bookkeeping.
+    b_embed = bt.get("embedding_vocab_size")
+    a_embed = at.get("vocab_size")
+    if b_embed is not None and a_embed is not None:
+        checks.append(_cmp("tokenizer.embedding_vocab_size", b_embed, a_embed,
+                           "GGUF token-list length vs the model's embedding width"))
+        b_len = bt.get("len_tokenizer")
+        if b_len is not None:
+            checks.append({
+                "check": "tokenizer.covers_all_token_ids",
+                "before": b_len, "after": a_embed,
+                "match": a_embed >= b_len,
+                "note": ("every id the tokenizer can emit must have an embedding; "
+                         f"tokenizer length {b_len} vs token list {a_embed}"),
+            })
+    else:
+        # Both sides report the same kind of number, or one is missing: compare
+        # directly rather than silently skipping the check.
+        checks.append(_cmp("tokenizer.vocab_size", bt.get("vocab_size"), at.get("vocab_size")))
+
     for key in ("eos_token_id", "bos_token_id", "pad_token_id"):
         checks.append(_cmp(f"tokenizer.{key}", bt.get(key), at.get(key)))
 
@@ -131,6 +160,19 @@ def compare(before, after, generation_tolerance=0.0):
     if bs == "function_xml" and as_ != "function_xml":
         checks[-1]["note"] = ("the model's own format is <tool_call><function=...>; "
                               "the converted side no longer produces it")
+
+    # The shape alone is too coarse: a conversion can keep the <function=...>
+    # wrapper and lose the <parameter=NAME> nesting, and nothing downstream
+    # would parse the call. Compare the detail where both sides supply it.
+    bd = before.get("tool_call_detail") or (
+        tool_call_detail(before.get("generations", {}).get("with_tools", ""))
+        if (before.get("generations") or {}).get("with_tools") else None)
+    ad = after.get("tool_call_detail") or (
+        tool_call_detail(after.get("generations", {}).get("with_tools", ""))
+        if (after.get("generations") or {}).get("with_tools") else None)
+    if bd and ad:
+        for key in ("function_name", "argument_style", "argument_names"):
+            checks.append(_cmp(f"tool_call.{key}", bd.get(key), ad.get(key)))
 
     failed = [c for c in checks if not c["match"]]
     # A conversion is PASS only when every check matched. There is no partial

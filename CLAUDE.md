@@ -81,3 +81,55 @@ the AST parser accepts but PowerShell rejects at runtime.
   parameters, sandbox image id, seed and prompt hash.
 - Credentials are never read. `broker.key`, `~/.codex/auth.json` and
   `~/.codex/.sandbox-secrets\` are off limits; record existence only.
+
+## Operating mode: autonomy with selective oversight
+
+Auto Mode is the default. This section is a durable operating principle, not a
+note about one session. It does not relax any rule above it: the isolation
+rules, the evidence vocabulary, exclusive worktree ownership and experimental
+integrity all still bind, and where this section and one of those seem to
+conflict, the other one wins.
+
+### Proceed without asking
+
+Routine engineering decisions are yours to make: implementation detail,
+dependency selection and compatible versions, debugging and error recovery,
+reversible configuration changes inside the approved scope, choice of
+established open-source tools, testing and regression verification,
+documentation, and git commits. Resource budgets given in an approval are
+estimates, not limits — a technically justified overrun is fine when the
+machine can safely accommodate it, the operation is reversible, it costs no
+money, and the security boundaries above are untouched. Record the deviation,
+why it was necessary, and what it actually consumed.
+
+### Escalate only on a genuine blocker
+
+- The Auto Mode classifier denies a necessary operation.
+- System authorization or interactive credentials are required.
+- The operation is irreversible or potentially destructive.
+- It would cost money.
+- It is a security-sensitive change beyond existing authorization.
+- Hardware or storage capacity may be exhausted.
+- A consequential architectural decision cannot be settled from available
+  evidence.
+
+For each one, report the exact operation and command, why it is required, the
+exact error or denial text, the expected effects and resource consumption, and
+a recommendation or an alternative.
+
+**Never retry a denied operation repeatedly, and never attempt to work around a
+permission control.** A decomposition that makes each step separately
+reviewable is a legitimate second attempt; a third is not. After that, stop and
+report.
+
+### A blocked step is not a blocked mission
+
+Preserve the current state, report the blocker, and carry on with independent
+authorized work. Resume the blocked task only once authorized. Do not end a
+session while meaningful, approved and unblocked work remains.
+
+### Still separately gated
+
+**Optimizer-driven model training.** Everything up to and including a
+reproducible configuration and a measured budget is authorized; the first
+optimizer step is not.

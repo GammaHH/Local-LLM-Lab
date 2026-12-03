@@ -45,6 +45,10 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 | `scripts/wsl_qlora_prereq_verify.py` | Proves the QLoRA stack works rather than imports: NF4 quantised matmul correlated against fp32, adapter-only gradients, frozen base |
 | `scripts/wsl_verify_checkpoint.py` | Verifies a downloaded checkpoint against the Hub's LFS hashes. Files with no recorded hash are reported unverified, not passed |
 | `scripts/wsl_mimo_load_probe.py` | Stage 2 acceptance and the round-trip "before" side in one pass, so the measurements and the behaviour describe the same load |
+| `scripts/wsl_gguf_side.py` | Reads the converted GGUF's own metadata. Three of stage 3's four comparisons need no inference, because the file carries them — and reading them first localises a failure |
+| `scripts/ollama_side.py` | The deployed-engine half: token counts from `prompt_eval_count`, greedy generations in **raw mode** so the renderer is a separate variable, and the renderer path checked on its own |
+| `scripts/roundtrip_compare.py` | Assembles the verdict from all three captures. The rendered prompts are deliberately **excluded** from scoring: they are identical by construction, so counting them would pad the score with a check that cannot fail |
+| `configs/Modelfile.exp-roundtrip` | The experimental Ollama tag, `mimo-untrained-f16:exp-roundtrip`. Mirrors the deployed `RENDERER`/`PARSER` so the deployment path is configured the same; `temperature 0` overrides the deployed `0.6`, since otherwise the differences would just be sampling |
 | `scripts/wsl-llamacpp-convert.sh` | GGUF conversion at **F16, not quantised** — stage 3 asks about conversion, and a quantised target would make a mismatch unattributable |
 | `tests/test_dataset_builder.py` | 48 tests, including validation against the four real preserved runs rather than fixtures alone |
 | `tests/test_benchmark_v3.py` | 16 tests: fixture reproducibility, and runs that got the right answers the wrong way |

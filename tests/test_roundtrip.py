@@ -156,5 +156,75 @@ class Comparison(unittest.TestCase):
         self.assertIn("/", r["summary"])
 
 
+
+class VocabularyQuantities(unittest.TestCase):
+    """The two sides report different vocabulary numbers for a healthy model.
+
+    A transformers tokenizer's vocab_size excludes added tokens, len(tok)
+    includes them, and the GGUF's token list is as wide as the padded embedding
+    table. Measured on the real pair: 248044, 248077 and 248320. Comparing the
+    first against the last fails a model that converted perfectly, so the
+    comparison has to compare like with like -- without becoming unable to
+    notice a token list that is genuinely too small.
+    """
+
+    def _sides(self, gguf_vocab):
+        before = {"tokenizer": {"vocab_size": 248044, "len_tokenizer": 248077,
+                                "embedding_vocab_size": 248320,
+                                "eos_token_id": 248046, "pad_token_id": 248044}}
+        after = {"tokenizer": {"vocab_size": gguf_vocab,
+                               "eos_token_id": 248046, "pad_token_id": 248044}}
+        return before, after
+
+    def test_the_real_numbers_pass(self):
+        r = rt.compare(*self._sides(248320))
+        self.assertEqual(r["verdict"], "PASS", r["failed"])
+
+    def test_a_token_list_narrower_than_the_tokenizer_fails(self):
+        # 248050 is wider than vocab_size but cannot embed every added token.
+        r = rt.compare(*self._sides(248050))
+        self.assertEqual(r["verdict"], "FAIL")
+        self.assertIn("tokenizer.covers_all_token_ids", r["failed"])
+
+    def test_a_differently_sized_embedding_table_fails(self):
+        r = rt.compare(*self._sides(248321))
+        self.assertEqual(r["verdict"], "FAIL")
+        self.assertIn("tokenizer.embedding_vocab_size", r["failed"])
+
+    def test_without_embedding_width_it_still_compares_vocab_directly(self):
+        before = {"tokenizer": {"vocab_size": 100}}
+        after = {"tokenizer": {"vocab_size": 101}}
+        r = rt.compare(before, after)
+        self.assertIn("tokenizer.vocab_size", r["failed"])
+
+
+class ToolCallDetailInComparison(unittest.TestCase):
+    """A kept wrapper with lost argument nesting must not pass."""
+
+    GOOD = ("<tool_call><function=read_file>"
+            "<parameter=path>/tmp/a.txt</parameter></function></tool_call>")
+    WRAPPER_ONLY = "<tool_call><function=read_file>/tmp/a.txt</function></tool_call>"
+    RENAMED = ("<tool_call><function=open_file>"
+               "<parameter=path>/tmp/a.txt</parameter></function></tool_call>")
+
+    def _sides(self, after_text):
+        return ({"generations": {"with_tools": self.GOOD}, "tool_call_shape": "function_xml"},
+                {"generations": {"with_tools": after_text}, "tool_call_shape": "function_xml"})
+
+    def test_identical_passes(self):
+        r = rt.compare(*self._sides(self.GOOD))
+        self.assertEqual(r["verdict"], "PASS", r["failed"])
+
+    def test_lost_parameter_nesting_fails_despite_matching_shape(self):
+        r = rt.compare(*self._sides(self.WRAPPER_ONLY))
+        self.assertEqual(r["verdict"], "FAIL")
+        self.assertIn("tool_call.argument_style", r["failed"])
+        self.assertNotIn("tool_call.shape", r["failed"])
+
+    def test_a_renamed_function_fails(self):
+        r = rt.compare(*self._sides(self.RENAMED))
+        self.assertIn("tool_call.function_name", r["failed"])
+
+
 if __name__ == "__main__":
     unittest.main()
