@@ -1,0 +1,23 @@
+{
+  "task_id": "vault.shortfall-0001",
+  "skill_id": "inventory.shortfall",
+  "difficulty": 3,
+  "split": "train",
+  "roles": ["developer", "qc"],
+  "instruction": "Implement `expandShortfall(recipes, item, amount, stock)` in JavaScript (CommonJS). It checks how much raw material is still missing when a vault must produce `amount` units of `item`.\n\nContract:\n- `recipes` uses the same format as before: `{ [itemId]: { output: <positive integer>, inputs: { [itemId]: <positive integer> } } }`. Any item id that is NOT a key of `recipes` is a raw material.\n- Compute the total raw demand exactly as the batch calculator does: for each craftable item, first SUM its total demand over the whole dependency graph, then `batches = Math.ceil(totalDemand / output)`, and each batch consumes its `inputs` once.\n- `stock` is an object `{ [itemId]: <non-negative integer> }` of items already in the vault. Stock counts ONLY for raw materials. Stock of a craftable item is ignored and must not reduce any demand.\n- For each raw material r: shortfall = max(0, demand[r] - (stock[r] or 0)).\n- Return a plain object mapping each raw item id to its shortfall. Omit items whose shortfall is 0. If `item` is raw, the demand for it is `amount`.\n- If `amount` is 0, return `{}`.\n- If a dependency cycle is reachable from `item`, throw an `Error` whose message contains the word \"cycle\". Cycles not reachable from `item` are ignored.\n- Do not mutate `recipes` or `stock`.\n\nExample: recipes = { gear: { output: 4, inputs: { plate: 1 } }, plate: { output: 1, inputs: { ingot: 2 } } }; expandShortfall(recipes, 'gear', 4, { ingot: 1, plate: 9 }) -> demand is ingot 2 (1 gear batch -> 1 plate -> 2 ingot), so shortfall is { ingot: 1 }. The stock of plate is ignored.",
+  "contract": {
+    "language": "javascript",
+    "filename": "solution.js",
+    "exports": ["expandShortfall"]
+  },
+  "test_file": "test.cjs",
+  "reference": "reference.js",
+  "mutants": [
+    {"file": "mutants/ignores_stock.js", "description": "returns full demand and never subtracts stock"},
+    {"file": "mutants/no_clamp.js", "description": "subtracts stock without clamping at zero, so surplus gives negative shortfalls"},
+    {"file": "mutants/counts_intermediate_stock.js", "description": "lets stock of craftable items reduce their demand"},
+    {"file": "mutants/mutates_stock.js", "description": "correct result but zeroes the caller's stock object"}
+  ],
+  "limits": {"timeout_s": 60, "memory": "256m"},
+  "provenance": {"author": "claude-teacher", "license": "project-own", "note": "synthetic item ids; scenario modeled on vault stock checks; not from holdout"}
+}

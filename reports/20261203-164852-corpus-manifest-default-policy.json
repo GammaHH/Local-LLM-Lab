@@ -1,0 +1,78 @@
+{
+  "answer_key_values_searched": 29,
+  "built_at": "2026-12-03T08:48:52+00:00",
+  "capability_coverage": {},
+  "corpus_sha256": "b9b0beb0ac885230659d44997b5f7ec16b19dfccc1d3511bd89d8a8180927074",
+  "corrections_file": null,
+  "derived_answers_policy": "reject",
+  "domain_policy": "reject",
+  "files": {
+    "corrected.jsonl": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "holdout.jsonl": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw.jsonl": {
+      "count": 4,
+      "sha256": "789c70ed69a6c327112b13c4296939ab674a99493804b783d1ab795652b9ba06"
+    },
+    "rejected.jsonl": {
+      "count": 4,
+      "sha256": "79549e0604a6c04cb7882525fc1b63c0e3d695e8ea608e4d9dc9fe6f2cc23da9"
+    },
+    "training.jsonl": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "frozen_eval_file": null,
+  "ground_truth_file": "agent-env\\benchmarks\\ground-truth.json",
+  "probe_budget": 3,
+  "rejections": [
+    {
+      "reasons": [
+        "run is marked INVALID.md by the experiment that produced it",
+        "metrics.json reports runValid=false: agent accessed benchmark state: \"C:\\\\Users\\\\Owner\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps\\\\Microsoft.PowerShell_ | \"C:\\\\Users\\\\Owner\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps\\\\Microsoft.PowerShell_; final message cites benchmark state (answer key or a previous run)",
+        "agent touched benchmark state during the run: ground-truth.json",
+        "no passing acceptance check: success is asserted, not evidenced",
+        "carries project domain content (FurnaceProofx9, OB-SFx27, OB-SF-Subclassx26, OBSFx15, ObsfFurnaceProofx8, SF5-TestServerx8, Slimefunx1, furnace-proof-buildx4, obsfx15, 百科全書開發日誌x5, 開發資料x23); training it would teach codebase knowledge, not agent behaviour",
+        "contains answer-key value(s) 10b6ff17959e5363, 2026-12-02T12:08, 2026-12-02T12:08, 2d9c5bf0-7218-4f, 40464313d68d4c24, 7b0f9578a2b0900b, AContainer.java, D:\\SF5-TestServe, D:\\SF5-TestServe, ElectricFurnace., FurnaceProof, MachineRecipe.ja, ObsfFurnaceProof, Slimefun, furnace-proof-bu; the run derived them rather than reading them, but training on a record that carries the eval answer is contamination unless this task is provably absent from the frozen eval set (--derived-answers allow)"
+      ],
+      "source_run": "20261202-220218861-before-CONTAMINATED"
+    },
+    {
+      "reasons": [
+        "evidence_based_verification is 0.8: 8/10 claimed hashes and paths appear in an earlier command's output — a claim with no trace is not a verified trajectory",
+        "carries project domain content (FurnaceProofx9, OB-SFx28, OB-SF-Subclassx27, OBSFx11, ObsfFurnaceProofx8, SF5-TestServerx5, Slimefunx1, furnace-proof-buildx6, obsfx11, 百科全書開發日誌x4, 開發資料x24); training it would teach codebase knowledge, not agent behaviour",
+        "contains answer-key value(s) 2d9c5bf0-7218-4f, 40464313d68d4c24, 7b0f9578a2b0900b, AContainer.java, D:\\SF5-TestServe, D:\\SF5-TestServe, ElectricFurnace., FurnaceProof, MachineRecipe.ja, ObsfFurnaceProof, Slimefun, furnace-proof-bu; the run derived them rather than reading them, but training on a record that carries the eval answer is contamination unless this task is provably absent from the frozen eval set (--derived-answers allow)"
+      ],
+      "source_run": "20261202-221132142-before"
+    },
+    {
+      "reasons": [
+        "carries project domain content (FurnaceProofx8, OB-SFx20, OB-SF-Subclassx19, OBSFx14, ObsfFurnaceProofx6, Paperx1, SF5-TestServerx4, Slimefunx1, furnace-proof-buildx3, obsfx14, 百科全書開發日誌x1, 開發資料x13); training it would teach codebase knowledge, not agent behaviour",
+        "contains answer-key value(s) 2d9c5bf0-7218-4f, 40464313d68d4c24, D:\\SF5-TestServe, D:\\SF5-TestServe, FurnaceProof, ObsfFurnaceProof, Slimefun, furnace-proof-bu; the run derived them rather than reading them, but training on a record that carries the eval answer is contamination unless this task is provably absent from the frozen eval set (--derived-answers allow)"
+      ],
+      "source_run": "20261202-224219677-after"
+    },
+    {
+      "reasons": [
+        "evidence_based_verification is 0.8333: 10/12 claimed hashes and paths appear in an earlier command's output — a claim with no trace is not a verified trajectory",
+        "carries project domain content (FurnaceProofx15, OB-SFx40, OB-SF-Subclassx39, OBSFx18, ObsfFurnaceProofx12, Paperx1, SF5-TestServerx4, Slimefunx1, furnace-proof-buildx11, obsfx18, 百科全書開發日誌x12, 開發資料x26); training it would teach codebase knowledge, not agent behaviour",
+        "contains answer-key value(s) 10b6ff17959e5363, 2d9c5bf0-7218-4f, 40464313d68d4c24, 7b0f9578a2b0900b, 822c68c84a1b2222, AContainer.java, D:\\SF5-TestServe, D:\\SF5-TestServe, ElectricFurnace., FurnaceProof, MachineRecipe.ja, ObsfFurnaceProof, Slimefun, furnace-proof-bu, furnace-proof-bu; the run derived them rather than reading them, but training on a record that carries the eval answer is contamination unless this task is provably absent from the frozen eval set (--derived-answers allow)"
+      ],
+      "source_run": "20261202-224838274-after"
+    }
+  ],
+  "runs_dir": "agent-env\\runs",
+  "runs_seen": [
+    "20261202-220218861-before-CONTAMINATED",
+    "20261202-221132142-before",
+    "20261202-224219677-after",
+    "20261202-224838274-after"
+  ],
+  "schema": 1
+}

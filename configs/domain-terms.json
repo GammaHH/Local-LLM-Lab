@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "updated": "2026-12-03",
+  "purpose": "Project-specific terms that must not be trained into a model. The target is general agent behaviour; an adapter that memorises this codebase has not become a better agent, it has become a worse one with a cache. The dataset builder refuses any record containing these by default (--domain-policy reject) and can substitute the placeholders instead (--domain-policy abstract).",
+  "note": "Placeholders are generic so the behavioural shape of a trajectory survives abstraction: a path is still a path and a plugin is still a plugin, but nothing identifies this project.",
+  "terms": {
+    "Slimefun": "ExamplePlugin",
+    "SF5-TestServer": "TEST_SERVER",
+    "ObsfFurnaceProof": "ProofArtifact",
+    "FurnaceProof": "ProofMain",
+    "furnace-proof-build": "artifact-build",
+    "OB-SF-Subclass": "WORKTREE_A",
+    "OB-SF-Codex": "WORKTREE_B",
+    "OB-SF": "WORKTREE",
+    "obsf": "broker",
+    "OBSF": "BROKER",
+    "Paper": "ServerPlatform",
+    "Bukkit": "ServerAPI",
+    "百科全書開發日誌": "DEV_LOG",
+    "開發資料": "DEV_DATA"
+  }
+}

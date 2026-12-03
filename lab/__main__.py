@@ -14,6 +14,7 @@ from .runlog import load_attempts
 from .sandbox import SANDBOX_ERROR, docker_image_id, run_tests
 from .tasks import load_tasks
 from . import training
+from . import dataset_builder
 
 
 def cmd_check_env(cfg, args):
@@ -195,6 +196,43 @@ def cmd_adapter_status(cfg, args):
     return 0
 
 
+def cmd_corpus_build(cfg, args):
+    try:
+        m = dataset_builder.build_corpus(
+            args.out, runs_dir=args.runs_dir, domain_policy=args.domain_policy,
+            probe_budget=args.probe_budget, corrections=args.corrections,
+            frozen_eval=args.frozen_eval, ground_truth=args.ground_truth,
+            derived_answers=args.derived_answers)
+    except training.RecordRejected as e:
+        print(f"REFUSED: {e}", file=sys.stderr)
+        return 2
+    counts = {k: v["count"] for k, v in m["files"].items()}
+    _emit({"corpus_sha256": m["corpus_sha256"], "counts": counts,
+           "capability_coverage": m["capability_coverage"],
+           "runs_seen": m["runs_seen"],
+           "rejections": m["rejections"]})
+    return 0
+
+
+def cmd_corpus_rebuild_check(cfg, args):
+    """Build twice into separate directories and compare every record hash."""
+    import tempfile
+    hashes = []
+    for _ in range(2):
+        with tempfile.TemporaryDirectory() as td:
+            m = dataset_builder.build_corpus(
+                td, runs_dir=args.runs_dir, domain_policy=args.domain_policy,
+                probe_budget=args.probe_budget, corrections=args.corrections,
+                frozen_eval=args.frozen_eval, ground_truth=args.ground_truth,
+                derived_answers=args.derived_answers)
+            hashes.append({k: v["sha256"] for k, v in m["files"].items()})
+    same = hashes[0] == hashes[1]
+    _emit({"verdict": "PASS" if same else "FAIL",
+           "deterministic": same,
+           "first": hashes[0], "second": hashes[1] if not same else "identical"})
+    return 0 if same else 1
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m lab")
     p.add_argument("--config")
@@ -264,6 +302,23 @@ def main(argv=None):
 
     sub.add_parser("adapter-status", help="list registered adapters and the active one")
 
+    for nm, hlp in (("corpus-build", "build raw/rejected/corrected/training/holdout records from real runs"),
+                    ("corpus-rebuild-check", "build twice and prove the output is byte-identical")):
+        c = sub.add_parser(nm, help=hlp)
+        if nm == "corpus-build":
+            c.add_argument("--out", required=True)
+        c.add_argument("--runs-dir", dest="runs_dir")
+        c.add_argument("--domain-policy", dest="domain_policy",
+                       choices=["reject", "abstract", "allow"], default="reject")
+        c.add_argument("--probe-budget", dest="probe_budget", type=int, default=3)
+        c.add_argument("--corrections")
+        c.add_argument("--frozen-eval", dest="frozen_eval")
+        c.add_argument("--ground-truth", dest="ground_truth",
+                       help="answer key; records containing its values are refused unless "
+                            "--derived-answers allow")
+        c.add_argument("--derived-answers", dest="derived_answers",
+                       choices=["reject", "allow"], default="reject")
+
     args = p.parse_args(argv)
     cfg = load_config(args.config)
     handler = {"check-env": cmd_check_env, "validate-tasks": cmd_validate_tasks,
@@ -273,7 +328,9 @@ def main(argv=None):
                "adapter-register": cmd_adapter_register, "adapter-eval": cmd_adapter_eval,
                "adapter-activate": cmd_adapter_activate,
                "adapter-rollback": cmd_adapter_rollback,
-               "adapter-status": cmd_adapter_status}[args.cmd]
+               "adapter-status": cmd_adapter_status,
+               "corpus-build": cmd_corpus_build,
+               "corpus-rebuild-check": cmd_corpus_rebuild_check}[args.cmd]
     return handler(cfg, args)
 
 
