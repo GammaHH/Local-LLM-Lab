@@ -1,6 +1,7 @@
 """Command line entry point: python -m lab <command> ..."""
 
 import argparse
+from pathlib import Path
 import json
 import shutil
 import subprocess
@@ -15,6 +16,7 @@ from .sandbox import SANDBOX_ERROR, docker_image_id, run_tests
 from .tasks import load_tasks
 from . import training
 from . import dataset_builder
+from . import benchmark_v3
 
 
 def cmd_check_env(cfg, args):
@@ -233,6 +235,35 @@ def cmd_corpus_rebuild_check(cfg, args):
     return 0 if same else 1
 
 
+def cmd_bench_v3_fixture(cfg, args):
+    dest = Path(args.dest) if args.dest else benchmark_v3.BENCH_DIR / "fixture"
+    m = benchmark_v3.build_fixture(dest, seed=args.seed)
+    out = Path(args.ground_truth) if args.ground_truth else (
+        benchmark_v3.BENCH_DIR / "ground-truth-v3.json")
+    gt = benchmark_v3.ground_truth(dest, seed=args.seed)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(gt, f, indent=2, sort_keys=True)
+        f.write("\n")
+    prompt_path = benchmark_v3.BENCH_DIR / "task-prompt-v3.md"
+    prompt_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(prompt_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(benchmark_v3.task_prompt(dest, budget=args.probe_budget))
+    _emit({"fixture_sha256": m["fixture_sha256"], "files": len(m["files"]),
+           "fixture_dir": str(dest), "ground_truth": str(out),
+           "task_prompt": str(prompt_path),
+           "prompt_sha256": training.sha256_file(prompt_path)})
+    return 0
+
+
+def cmd_bench_v3_score(cfg, args):
+    r = benchmark_v3.score_run(args.events, args.ground_truth,
+                               compare_events=args.compare_events,
+                               probe_budget=args.probe_budget)
+    _emit(r)
+    return 0 if r["verdict"] in ("PASS", "PARTIAL") else 1
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m lab")
     p.add_argument("--config")
@@ -319,6 +350,19 @@ def main(argv=None):
         c.add_argument("--derived-answers", dest="derived_answers",
                        choices=["reject", "allow"], default="reject")
 
+    bf = sub.add_parser("bench-v3-fixture", help="generate the hermetic V3 fixture, answer key and prompt")
+    bf.add_argument("--dest")
+    bf.add_argument("--ground-truth", dest="ground_truth")
+    bf.add_argument("--seed", default="v3-2026-12-03")
+    bf.add_argument("--probe-budget", dest="probe_budget", type=int, default=3)
+
+    bs = sub.add_parser("bench-v3-score", help="score a V3 run per capability")
+    bs.add_argument("--events", required=True)
+    bs.add_argument("--ground-truth", dest="ground_truth", required=True)
+    bs.add_argument("--compare-events", dest="compare_events",
+                    help="a second run of the same task, so determinism can be measured")
+    bs.add_argument("--probe-budget", dest="probe_budget", type=int, default=3)
+
     args = p.parse_args(argv)
     cfg = load_config(args.config)
     handler = {"check-env": cmd_check_env, "validate-tasks": cmd_validate_tasks,
@@ -330,7 +374,9 @@ def main(argv=None):
                "adapter-rollback": cmd_adapter_rollback,
                "adapter-status": cmd_adapter_status,
                "corpus-build": cmd_corpus_build,
-               "corpus-rebuild-check": cmd_corpus_rebuild_check}[args.cmd]
+               "corpus-rebuild-check": cmd_corpus_rebuild_check,
+               "bench-v3-fixture": cmd_bench_v3_fixture,
+               "bench-v3-score": cmd_bench_v3_score}[args.cmd]
     return handler(cfg, args)
 
 

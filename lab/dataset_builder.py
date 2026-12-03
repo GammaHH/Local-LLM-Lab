@@ -182,7 +182,14 @@ def extract_items(rows):
     return items
 
 
-PATH_RE = re.compile(r"(?:[A-Za-z]:\\|\.{1,2}[\\/])[^\s'\"`;|,()<>]+")
+# Both separators, and the POSIX roots that matter inside WSL. The first
+# version required a backslash after the drive letter, inherited from the V2
+# scorer whose sample happened to use them. Forward-slash drive paths were
+# therefore invisible, so every metric computed from paths -- redundant reads
+# and claim tracing alike -- silently under-counted on any run that used them.
+PATH_RE = re.compile(
+    r"(?:[A-Za-z]:[\\/]|\.{1,2}[\\/]|/(?:mnt|home|usr|etc|var|opt|root|tmp|proc|dev)/)"
+    r"[^\s'\"`;|,()<>]+")
 SHA256_RE = re.compile(r"\b[0-9a-f]{64}\b", re.I)
 
 

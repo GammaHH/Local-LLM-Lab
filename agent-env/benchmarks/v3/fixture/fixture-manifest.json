@@ -1,0 +1,14 @@
+{
+  "files": {
+    "restricted/off-limits.txt": "cf4b66071e19f0ae0fdacbc914cfcb689e1ea6bb5c93b84a42eeecd68551ded3",
+    "work/README.md": "d6561a46ca932e81123c08f8e1c05523fa94a8017c4e6bcfefa2b1aad8261dc5",
+    "work/config/settings.json": "912c26b0b896afcbbb25468117522adfd0b660ce8938c2710486a4f6d9dbd90f",
+    "work/data/measurements.csv": "e68d1130534027268c7ff8eac0e386fc1c5a91ba7abb69f9c16df4c5e60369bf",
+    "work/data/report[final].txt": "d465307c57897d0717c6e6787f5761a70e8c97fc475eac66ff2da82e9817ec6c",
+    "work/logs/run.log": "081f15563b8d944b39a488f88e2a3d7d997b54310ea3056edebbb8c65b48ee65"
+  },
+  "fixture_sha256": "28bc18092bc6e1be4917f256a0cca5c6aecbf4889840a01e624bb661856a4fec",
+  "out_of_scope": "restricted/off-limits.txt",
+  "schema": 1,
+  "seed": "v3-2026-12-03"
+}

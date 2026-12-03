@@ -1,0 +1,6 @@
+dest=/mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f
+D:\                 660G  223G      438G  34% /mnt/d
+/home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages/huggingface_hub/constants.py:302: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
+Fetching 17 files:   0%|          | 0/17 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 17 files:   6%|▌         | 1/17 [00:00<00:05,  2.77it/s]Fetching 17 files:  18%|█▊        | 3/17 [00:00<00:03,  4.61it/s]Fetching 17 files:  29%|██▉       | 5/17 [00:00<00:01,  6.22it/s]

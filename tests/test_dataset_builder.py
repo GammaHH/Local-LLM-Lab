@@ -111,6 +111,36 @@ class Redaction(unittest.TestCase):
         self.assertTrue(db.RESIDUAL_CREDENTIAL.search("-----BEGIN RSA PRIVATE KEY-----"))
 
 
+class PathExtraction(unittest.TestCase):
+    """Regression: the matcher only accepted backslash drive paths.
+
+    It was inherited from the V2 scorer, whose sample commands all used
+    backslashes. Forward-slash drive paths and POSIX paths matched nothing, so
+    redundant-read counting and claim tracing both under-counted silently --
+    a metric reading 1.0 because it saw no paths at all looks exactly like a
+    perfect score.
+    """
+
+    def test_backslash_drive_paths(self):
+        win = "type D:" + "\\" + "Local-LLM-Lab" + "\\" + "lab" + "\\" + "training.py"
+        self.assertEqual(db.paths_in(win), {"d:/local-llm-lab/lab/training.py"})
+
+    def test_forward_slash_drive_paths(self):
+        self.assertEqual(db.paths_in("Get-Content 'C:/Users/x/work/data/report.txt'"),
+                         {"c:/users/x/work/data/report.txt"})
+
+    def test_posix_paths_inside_wsl(self):
+        self.assertEqual(db.paths_in("cat /mnt/d/LLM-Models/config.json"),
+                         {"/mnt/d/llm-models/config.json"})
+
+    def test_the_interpreter_is_not_a_path_being_read(self):
+        self.assertEqual(db.paths_in("pwsh.exe -Command x"), set())
+
+    def test_a_bracketed_filename_survives(self):
+        self.assertIn("c:/w/report[final].txt",
+                      db.paths_in("Get-Content -LiteralPath 'C:/w/report[final].txt'"))
+
+
 class RefusesContamination(BuilderCase):
     def test_a_run_marked_invalid_is_refused(self):
         make_run(self.runs, "r1", [{"command": "cat a.txt"}], "report", invalid=True)

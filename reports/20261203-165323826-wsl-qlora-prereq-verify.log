@@ -1,0 +1,22 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+torch=2.11.0+cu128
+cuda_available=True
+capability=12.0
+bitsandbytes=0.50.2
+nf4_out_shape=(8, 512)
+nf4_out_finite=True
+nf4_vs_fp32_correlation=0.995575
+adapter_grad_present=True
+adapter_grad_finite=True
+base_grad_is_none=True
+peft=0.22.0
+lora_config=constructed
+transformers=5.25.1
+config_class=Qwen3_5Config
+architectures=['Qwen3_5ForConditionalGeneration']
+text_layers=32
+text_hidden=4096
+architecture_class_importable=True
+peak_alloc_MiB=17.0
+failures=[]
+VERDICT=PASS

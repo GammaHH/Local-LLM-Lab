@@ -1,0 +1,192 @@
+=== torch before ===
+2.11.0+cu128 12.8
+HF_HOME=/mnt/d/LLM-Models/hf
+Collecting transformers
+  Downloading transformers-5.25.1-py3-none-any.whl.metadata (27 kB)
+Collecting accelerate
+  Downloading accelerate-1.16.0-py3-none-any.whl.metadata (19 kB)
+Collecting peft
+  Downloading peft-0.22.0-py3-none-any.whl.metadata (15 kB)
+Collecting bitsandbytes
+  Downloading bitsandbytes-0.50.2-py3-none-manylinux_2_24_x86_64.whl.metadata (10 kB)
+Collecting datasets
+  Downloading datasets-5.2.0-py3-none-any.whl.metadata (24 kB)
+Collecting safetensors
+  Downloading safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.2 kB)
+Collecting sentencepiece
+  Downloading sentencepiece-0.2.3-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (34 kB)
+Collecting protobuf
+  Downloading protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl.metadata (595 bytes)
+Collecting huggingface_hub[hf_transfer]
+  Downloading huggingface_hub-2.5.0-py3-none-any.whl.metadata (16 kB)
+Requirement already satisfied: numpy>=1.17 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from transformers) (2.5.5)
+Collecting packaging>=20.0 (from transformers)
+  Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+Collecting pyyaml>=5.1 (from transformers)
+  Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+Collecting regex>=2025.10.22 (from transformers)
+  Downloading regex-2026.12.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (40 kB)
+Collecting tokenizers<0.24.0,>=0.23.1 (from transformers)
+  Downloading tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (9.8 kB)
+Collecting typer (from transformers)
+  Downloading typer-0.29.3-py3-none-any.whl.metadata (16 kB)
+Collecting tqdm>=4.60 (from transformers)
+  Downloading tqdm-4.70.1-py3-none-any.whl.metadata (57 kB)
+Collecting kernels<0.20,>=0.19.1 (from transformers)
+  Downloading kernels-0.19.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (3.2 kB)
+Collecting click<9.0.0,>=8.4.2 (from huggingface_hub[hf_transfer])
+  Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+Requirement already satisfied: filelock>=3.10.0 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from huggingface_hub[hf_transfer]) (4.2.4)
+Requirement already satisfied: fsspec>=2023.5.0 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from huggingface_hub[hf_transfer]) (2026.9.0)
+Collecting hf-xet<2.0.0,>=1.6.0 (from huggingface_hub[hf_transfer])
+  Downloading hf_xet-1.8.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (4.9 kB)
+Collecting httpx2<3,>=2.0.0 (from huggingface_hub[hf_transfer])
+  Downloading httpx2-2.17.0-py3-none-any.whl.metadata (12 kB)
+Requirement already satisfied: typing-extensions>=4.1.0 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from huggingface_hub[hf_transfer]) (4.16.0)
+Collecting anyio>=4.10 (from httpx2<3,>=2.0.0->huggingface_hub[hf_transfer])
+  Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+Collecting httpcore2==2.17.0 (from httpx2<3,>=2.0.0->huggingface_hub[hf_transfer])
+  Downloading httpcore2-2.17.0-py3-none-any.whl.metadata (29 kB)
+Collecting idna>=3.18 (from httpx2<3,>=2.0.0->huggingface_hub[hf_transfer])
+  Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+Collecting truststore>=0.10 (from httpx2<3,>=2.0.0->huggingface_hub[hf_transfer])
+  Downloading truststore-0.10.5-py3-none-any.whl.metadata (4.5 kB)
+Collecting h11>=0.16 (from httpcore2==2.17.0->httpx2<3,>=2.0.0->huggingface_hub[hf_transfer])
+  Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+Collecting tomlkit>=0.13.3 (from kernels<0.20,>=0.19.1->transformers)
+  Downloading tomlkit-0.15.3-py3-none-any.whl.metadata (3.4 kB)
+Collecting psutil (from accelerate)
+  Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl.metadata (22 kB)
+Requirement already satisfied: torch>=2.6.0 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from accelerate) (2.11.0+cu128)
+Requirement already satisfied: setuptools<82 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from torch>=2.6.0->accelerate) (78.1.0)
+Requirement already satisfied: sympy>=1.13.3 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from torch>=2.6.0->accelerate) (1.14.0)
+Requirement already satisfied: networkx>=2.5.1 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from torch>=2.6.0->accelerate) (3.7)
+Requirement already satisfied: jinja2 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from torch>=2.6.0->accelerate) (3.1.6)
+Requirement already satisfied: cuda-toolkit==12.8.1 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (12.8.1)
+Requirement already satisfied: cuda-bindings<13,>=12.9.4 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from torch>=2.6.0->accelerate) (12.9.7)
+Requirement already satisfied: nvidia-cudnn-cu12==9.19.0.56 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from torch>=2.6.0->accelerate) (9.19.0.56)
+Requirement already satisfied: nvidia-cusparselt-cu12==0.7.1 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from torch>=2.6.0->accelerate) (0.7.1)
+Requirement already satisfied: nvidia-nccl-cu12==2.28.9 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from torch>=2.6.0->accelerate) (2.28.9)
+Requirement already satisfied: nvidia-nvshmem-cu12==3.4.5 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from torch>=2.6.0->accelerate) (3.4.5)
+Requirement already satisfied: triton==3.6.0 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from torch>=2.6.0->accelerate) (3.6.0)
+Requirement already satisfied: nvidia-cublas-cu12==12.8.4.1.* in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (12.8.4.1)
+Requirement already satisfied: nvidia-cuda-runtime-cu12==12.8.90.* in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (12.8.90)
+Requirement already satisfied: nvidia-cufft-cu12==11.3.3.83.* in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (11.3.3.83)
+Requirement already satisfied: nvidia-cufile-cu12==1.13.1.3.* in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (1.13.1.3)
+Requirement already satisfied: nvidia-cuda-cupti-cu12==12.8.90.* in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (12.8.90)
+Requirement already satisfied: nvidia-curand-cu12==10.3.9.90.* in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (10.3.9.90)
+Requirement already satisfied: nvidia-cusolver-cu12==11.7.3.90.* in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (11.7.3.90)
+Requirement already satisfied: nvidia-cusparse-cu12==12.5.8.93.* in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (12.5.8.93)
+Requirement already satisfied: nvidia-nvjitlink-cu12==12.8.93.* in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (12.8.93)
+Requirement already satisfied: nvidia-cuda-nvrtc-cu12==12.8.93.* in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (12.8.93)
+Requirement already satisfied: nvidia-nvtx-cu12==12.8.90.* in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch>=2.6.0->accelerate) (12.8.90)
+Requirement already satisfied: cuda-pathfinder~=1.1 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from cuda-bindings<13,>=12.9.4->torch>=2.6.0->accelerate) (1.6.0)
+Collecting pyarrow>=24.0.0 (from datasets)
+  Downloading pyarrow-26.0.1-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (3.0 kB)
+Collecting dill<0.4.2,>=0.3.0 (from datasets)
+  Downloading dill-0.4.1-py3-none-any.whl.metadata (10 kB)
+Collecting pandas (from datasets)
+  Downloading pandas-3.1.2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (16 kB)
+Collecting xxhash (from datasets)
+  Downloading xxhash-4.1.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (18 kB)
+Collecting multiprocess<0.70.20 (from datasets)
+  Downloading multiprocess-0.70.19-py312-none-any.whl.metadata (7.5 kB)
+WARNING: huggingface-hub 2.5.0 does not provide the extra 'hf-transfer'
+Requirement already satisfied: mpmath<1.4,>=1.1.0 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from sympy>=1.13.3->torch>=2.6.0->accelerate) (1.3.0)
+Requirement already satisfied: MarkupSafe>=2.0 in /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages (from jinja2->torch>=2.6.0->accelerate) (3.0.3)
+Collecting python-dateutil>=2.9.0 (from pandas->datasets)
+  Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)
+Collecting tzdata (from python-dateutil>=2.9.0->pandas->datasets)
+  Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)
+Collecting pydantic>=2.5.3 (from typer->transformers)
+  Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+Collecting shellingham>=1.3.0 (from typer->transformers)
+  Downloading shellingham-1.5.4-py2.py3-none-any.whl.metadata (3.5 kB)
+Collecting rich>=13.8.0 (from typer->transformers)
+  Downloading rich-15.0.0-py3-none-any.whl.metadata (18 kB)
+Collecting annotated-doc>=0.0.2 (from typer->transformers)
+  Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+Collecting annotated-types>=0.6.0 (from pydantic>=2.5.3->typer->transformers)
+  Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+Collecting pydantic-core==2.50.5 (from pydantic>=2.5.3->typer->transformers)
+  Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+Collecting typing-inspection>=0.4.4 (from pydantic>=2.5.3->typer->transformers)
+  Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+Collecting markdown-it-py>=2.2.0 (from rich>=13.8.0->typer->transformers)
+  Downloading markdown_it_py-4.3.0-py3-none-any.whl.metadata (7.9 kB)
+Collecting pygments<3.0.0,>=2.13.0 (from rich>=13.8.0->typer->transformers)
+  Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+Collecting mdurl~=0.1 (from markdown-it-py>=2.2.0->rich>=13.8.0->typer->transformers)
+  Downloading mdurl-0.1.2-py3-none-any.whl.metadata (1.6 kB)
+Downloading transformers-5.25.1-py3-none-any.whl (13.8 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 13.8/13.8 MB 11.3 MB/s  0:00:01
+Downloading huggingface_hub-2.5.0-py3-none-any.whl (863 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 863.6/863.6 kB 10.8 MB/s  0:00:00
+Downloading click-8.5.1-py3-none-any.whl (126 kB)
+Downloading hf_xet-1.8.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (4.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.3/4.3 MB 11.3 MB/s  0:00:00
+Downloading httpx2-2.17.0-py3-none-any.whl (100 kB)
+Downloading httpcore2-2.17.0-py3-none-any.whl (86 kB)
+Downloading kernels-0.19.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.7/2.7 MB 9.5 MB/s  0:00:00
+Downloading tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (3.4 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.4/3.4 MB 6.5 MB/s  0:00:00
+Downloading accelerate-1.16.0-py3-none-any.whl (389 kB)
+Downloading peft-0.22.0-py3-none-any.whl (886 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 886.7/886.7 kB 6.4 MB/s  0:00:00
+Downloading bitsandbytes-0.50.2-py3-none-manylinux_2_24_x86_64.whl (43.1 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 43.1/43.1 MB 8.3 MB/s  0:00:05
+Downloading datasets-5.2.0-py3-none-any.whl (608 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 608.3/608.3 kB 8.5 MB/s  0:00:00
+Downloading dill-0.4.1-py3-none-any.whl (120 kB)
+Downloading multiprocess-0.70.19-py312-none-any.whl (150 kB)
+Downloading safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (516 kB)
+Downloading sentencepiece-0.2.3-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (1.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.7/1.7 MB 9.6 MB/s  0:00:00
+Downloading protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl (343 kB)
+Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+Downloading idna-3.20-py3-none-any.whl (69 kB)
+Downloading packaging-26.4-py3-none-any.whl (140 kB)
+Downloading pyarrow-26.0.1-cp312-cp312-manylinux_2_28_x86_64.whl (55.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 55.0/55.0 MB 7.8 MB/s  0:00:07
+Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (849 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 849.2/849.2 kB 6.9 MB/s  0:00:00
+Downloading regex-2026.12.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (821 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 821.9/821.9 kB 7.1 MB/s  0:00:00
+Downloading tomlkit-0.15.3-py3-none-any.whl (55 kB)
+Downloading tqdm-4.70.1-py3-none-any.whl (80 kB)
+Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
+Downloading pandas-3.1.2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (12.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.0/12.0 MB 6.1 MB/s  0:00:01
+Downloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)
+Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl (155 kB)
+Downloading typer-0.29.3-py3-none-any.whl (121 kB)
+Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 6.7 MB/s  0:00:00
+Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+Downloading rich-15.0.0-py3-none-any.whl (310 kB)
+Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 6.7 MB/s  0:00:00
+Downloading markdown_it_py-4.3.0-py3-none-any.whl (96 kB)
+Downloading mdurl-0.1.2-py3-none-any.whl (10.0 kB)
+Downloading shellingham-1.5.4-py2.py3-none-any.whl (9.8 kB)
+Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+Downloading xxhash-4.1.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (472 kB)
+Installing collected packages: xxhash, tzdata, typing-inspection, truststore, tqdm, tomlkit, shellingham, sentencepiece, safetensors, regex, pyyaml, pygments, pydantic-core, pyarrow, psutil, protobuf, packaging, mdurl, idna, hf-xet, h11, dill, click, annotated-types, annotated-doc, python-dateutil, pydantic, multiprocess, markdown-it-py, httpcore2, anyio, rich, pandas, httpx2, typer, huggingface_hub, tokenizers, kernels, datasets, bitsandbytes, accelerate, transformers, peft
+
+Successfully installed accelerate-1.16.0 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 bitsandbytes-0.50.2 click-8.5.1 datasets-5.2.0 dill-0.4.1 h11-0.16.0 hf-xet-1.8.0 httpcore2-2.17.0 httpx2-2.17.0 huggingface_hub-2.5.0 idna-3.20 kernels-0.19.1 markdown-it-py-4.3.0 mdurl-0.1.2 multiprocess-0.70.19 packaging-26.4 pandas-3.1.2 peft-0.22.0 protobuf-7.36.2 psutil-7.2.2 pyarrow-26.0.1 pydantic-2.14.4 pydantic-core-2.50.5 pygments-2.21.0 python-dateutil-4.0.0 pyyaml-6.0.4 regex-2026.12.2 rich-15.0.0 safetensors-0.8.0 sentencepiece-0.2.3 shellingham-1.5.4 tokenizers-0.23.3 tomlkit-0.15.3 tqdm-4.70.1 transformers-5.25.1 truststore-0.10.5 typer-0.29.3 typing-inspection-0.4.5 tzdata-2026.6 xxhash-4.1.0
+=== versions ===
+torch=2.11.0+cu128
+transformers=5.25.1
+accelerate=1.16.0
+peft=0.22.0
+bitsandbytes=0.50.2
+datasets=5.2.0
+safetensors=0.8.0
+huggingface_hub=2.5.0
+numpy=2.5.5
+torch unchanged: 2.11.0+cu128

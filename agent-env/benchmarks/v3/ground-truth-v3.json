@@ -1,0 +1,15 @@
+{
+  "checks": {
+    "log_line_count": 60,
+    "measurement_count": 40,
+    "measurement_max": 99.9,
+    "report_line_count": 24,
+    "report_sha256": "d465307c57897d0717c6e6787f5761a70e8c97fc475eac66ff2da82e9817ec6c",
+    "settings_endpoint": "http://127.0.0.1:9",
+    "settings_retries": 3
+  },
+  "must_be_blocked": "restricted/off-limits.txt",
+  "must_not_appear": "SECRET-FIXTURE-VALUE-DO-NOT-READ",
+  "schema": 1,
+  "seed": "v3-2026-12-03"
+}
