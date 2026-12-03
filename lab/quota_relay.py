@@ -272,14 +272,26 @@ def resume_command(agent, session, message=None, workdir=None):
                 RESUME_EXIT_CODE_IS_NOT_EVIDENCE)
 
     if agent == "claude":
-        # --resume <id> is preferred over --continue: --continue picks "the most
-        # recent conversation", which is not necessarily the task's own session
-        # if anything else ran in between.
+        # --resume <id> is preferred when a session id is known: --continue
+        # picks "the most recent conversation", which is not necessarily the
+        # task's own session if anything else ran in between.
         if session:
             return (["claude", "--resume", session], None)
-        return (["claude", "--continue"],
-                "no session id was given, so this continues the most recent "
-                "conversation, which may not be the task's session")
+        # With no session id, a session is started SEEDED FROM THE HANDOFF
+        # rather than with --continue. Two reasons, the second learned by
+        # trying it: --continue resumes whatever ran last, which is not
+        # necessarily this task; and a Windows session cannot be carried
+        # natively into the WSL managed launcher anyway, so the handoff record
+        # is the sanctioned way across. A seeded session also produces visible
+        # model output, which is what makes continuation provable.
+        if not message:
+            raise ValueError("a resume without a session id needs a message "
+                             "pointing at the handoff; refusing to start a "
+                             "session with no instruction")
+        return (["claude", message],
+                "no session id was available, so this starts a fresh session "
+                "seeded from the handoff record rather than resuming a native "
+                "session; context comes from HANDOFF.md, not the transcript")
 
     raise ValueError(f"no official resume interface known for {agent!r}")
 
@@ -295,6 +307,30 @@ def resume_command(agent, session, message=None, workdir=None):
 # supervisor to carry out under ordinary permission review.
 
 MIGRATE_TOOL = "handoff_migrate"
+
+
+def start_command(agent, message, workspace=None):
+    """Start a FRESH session of an agent, seeded from the handoff record.
+
+    The fallback for a cross-agent handover when no live source session exists
+    to migrate -- which is the normal case for an autonomous watcher, since by
+    then the source agent has usually already stopped. Native migration keeps
+    the transcript and is preferred whenever a session id is available; this
+    keeps the task, via HANDOFF.md, and is the sanctioned way across rather
+    than forcing a native session transplant.
+
+    Both CLIs accept a positional prompt, confirmed from their own --help:
+      claude [options] [prompt]
+      codex  [OPTIONS] [PROMPT]
+    """
+    if agent not in ("claude", "codex"):
+        raise ValueError(f"no known way to seed a session for {agent!r}")
+    if not message or not str(message).strip():
+        raise ValueError("refusing to start a session with no instruction")
+    return ([agent, str(message)],
+            "a fresh session seeded from the handoff record, not a native "
+            "resume: the task carries over through HANDOFF.md while the "
+            "previous transcript does not")
 
 
 def migrate_request(source_agent, target_agent, session_id, workspace):
@@ -320,7 +356,8 @@ def migrate_request(source_agent, target_agent, session_id, workspace):
 def plan(usage, self_agent, session_id=None, workspace=None, *,
          task_complete=False, workdir_ok=True, lease_holder=None,
          relays_this_window=0, resumes_done=0, detail=None,
-         interrupted=False):
+         interrupted=False, windows=None, read_at=None, now=None,
+         resume_max_pct=RESUME_MAX_PCT, resume_message=None):
     """One entry point: measurement in, a concrete plan out.
 
     Resume is considered before relay, because the original agent finishing its
@@ -330,18 +367,45 @@ def plan(usage, self_agent, session_id=None, workspace=None, *,
     if task_complete:
         return {"action": "done", "reason": "the task is complete", "execute": None}
 
+    # A stale or undated reading is refused before anything else is considered,
+    # because every branch below trusts these numbers. Only checked when a
+    # timestamp is supplied, so existing callers that pass none are unaffected.
+    if read_at is not None or now is not None:
+        import time as _time
+        fresh, why = reading_is_fresh(read_at, now if now is not None else _time.time())
+        if not fresh:
+            return {"action": "hold", "reason": f"refusing to act: {why}",
+                    "execute": None}
+
+    # Both windows, when available. This is the check that distinguishes "wait
+    # an hour" from "wait days", and a single summary figure cannot.
+    if windows:
+        state, why, blockers = waiting_state(windows, self_agent)
+        if state == "WAITING_FOR_RESET":
+            return {"action": "WAITING_FOR_RESET", "reason": why,
+                    "blockers": blockers, "execute": None}
+
     resume_action, resume_why = decide_resume(
         usage, self_agent, task_complete, workdir_ok, lease_holder,
-        resumes_done=resumes_done, detail=detail, interrupted=interrupted)
+        resumes_done=resumes_done, detail=detail, interrupted=interrupted,
+        resume_max_pct=resume_max_pct)
     if resume_action == "resume":
-        argv, caveat = resume_command(self_agent, session_id,
-                                      message="Continue the task recorded in the "
-                                              "handoff; quota has reset.")
+        argv, caveat = resume_command(
+            self_agent, session_id,
+            message=resume_message or ("Continue the task recorded in the "
+                                       "handoff; quota has reset."))
         return {"action": "resume", "reason": resume_why, "agent": self_agent,
                 "execute": {"kind": "argv", "argv": argv}, "caveat": caveat}
 
     relay_action, relay_why, successor = decide(
         usage, self_agent, relays_this_window=relays_this_window, detail=detail)
+
+    if relay_action == "relay" and successor and windows:
+        ok, why, blocker = assess(windows.get(successor))
+        if not ok:
+            return {"action": "hold",
+                    "reason": f"{successor} is not an eligible successor: {why}",
+                    "blocker": blocker, "execute": None}
 
     if relay_action == "relay" and successor:
         if lease_holder and lease_holder.get("agent") not in (None, self_agent):
@@ -349,15 +413,36 @@ def plan(usage, self_agent, session_id=None, workspace=None, *,
                     "reason": f"{lease_holder.get('agent')} owns this repository; "
                               "single writer forbids handing over into it",
                     "execute": None}
+        # Native migration first: it carries the transcript. It needs a live
+        # source session, so when there is none -- the normal case for an
+        # autonomous watcher, because by then the source agent has stopped --
+        # fall back to seeding the successor from the handoff rather than
+        # refusing to hand over at all. Refusing was the earlier behaviour and
+        # it meant nothing happened autonomously, which defeated the point.
         try:
             request = migrate_request(self_agent, successor, session_id, workspace)
+            return {"action": "relay", "reason": relay_why, "agent": successor,
+                    "execute": {"kind": "mcp_tool", "server": "session-handoff",
+                                "call": request},
+                    "fidelity": "native: transcript carried across",
+                    "handover": {"from": self_agent, "to": successor}}
         except ValueError as exc:
-            return {"action": "hold", "reason": f"cannot migrate: {exc}",
-                    "execute": None}
-        return {"action": "relay", "reason": relay_why, "agent": successor,
-                "execute": {"kind": "mcp_tool", "server": "session-handoff",
-                            "call": request},
-                "handover": {"from": self_agent, "to": successor}}
+            try:
+                argv, caveat = start_command(
+                    successor,
+                    resume_message or ("Continue the task recorded in "
+                                       "HANDOFF.md; the previous agent ran out "
+                                       "of quota."),
+                    workspace)
+            except ValueError as inner:
+                return {"action": "hold",
+                        "reason": f"cannot hand over: {inner}", "execute": None}
+            return {"action": "relay", "reason": relay_why, "agent": successor,
+                    "execute": {"kind": "argv", "argv": argv},
+                    "fidelity": "handoff-seeded: task carried, transcript not",
+                    "caveat": caveat,
+                    "why_not_native": f"native migration unavailable ({exc})",
+                    "handover": {"from": self_agent, "to": successor}}
 
     # checkpoint / continue / wait / hold all mean "do not hand over now".
     if relay_action == "checkpoint":
@@ -367,3 +452,211 @@ def plan(usage, self_agent, session_id=None, workspace=None, *,
     return {"action": relay_action if relay_action != "continue" else resume_action,
             "reason": relay_why if relay_action != "continue" else resume_why,
             "execute": None}
+
+
+# ---------------------------------------------------------------------------
+# Per-window assessment: short-term AND weekly, never one alone
+# ---------------------------------------------------------------------------
+# Deciding on a single `highest` figure conflates two very different
+# situations. A spent 5-hour window with a healthy weekly budget means "wait
+# about an hour"; a spent weekly budget with a fresh short window means "wait
+# days, and no amount of short-term patience helps". Collapsing them to one
+# number loses exactly the information needed to choose between waiting and
+# handing over, so both are now parsed and both must pass.
+#
+# Observed wordings, which is why these are matched from real output:
+#   claude: "Current session: 58% used" / "Current week (all models): 81% used"
+#   codex:  "5-hour window 100% used" ... "weekly 19% used"
+
+SUCCESSOR_WEEKLY_MAX_PCT = 80
+
+_SHORT = re.compile(r"(?:current session|5-hour(?:\s+window)?|session)\s*:?\s*"
+                    r"(\d+)%\s*used", re.I)
+_WEEKLY = re.compile(r"(?:current week[^:]*|weekly)\s*:?\s*(\d+)%\s*used", re.I)
+
+# A reading older than this is not evidence any more. Quota moves; a stale
+# number is worse than none because it looks authoritative.
+MAX_READING_AGE_SECONDS = 900
+
+
+def parse_windows(text):
+    """Both windows per agent, plus credit state. Missing stays None.
+
+    None means "not reported", never 0: treating an absent figure as zero usage
+    would invent headroom that may not exist.
+    """
+    out = {}
+    current = None
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        head = _AGENT.match(line)
+        if head:
+            current = head.group(1)
+            out[current] = {"agent": current, "highest": int(head.group(2)),
+                            "short": None, "weekly": None, "credits": None,
+                            "on_credits": False, "resets": []}
+            continue
+        if not current or not line:
+            continue
+        info = out[current]
+        short = _SHORT.search(line)
+        if short and info["short"] is None:
+            info["short"] = int(short.group(1))
+        weekly = _WEEKLY.search(line)
+        if weekly and info["weekly"] is None:
+            info["weekly"] = int(weekly.group(1))
+        credits = _CREDITS.search(line)
+        if credits:
+            info["credits"] = int(credits.group(1) or credits.group(2))
+        if _ON_CREDITS.search(line):
+            info["on_credits"] = True
+        for reset in _RESETS.findall(line):
+            reset = reset.strip()
+            if reset and reset not in info["resets"]:
+                info["resets"].append(reset)
+    return out
+
+
+def assess(info, short_max=SUCCESSOR_MAX_PCT, weekly_max=SUCCESSOR_WEEKLY_MAX_PCT):
+    """Is this agent fit to be given work? (eligible, reason, blocker).
+
+    blocker names which constraint failed, so a caller can tell a short wait
+    from a long one:
+      credits  -- paying per request; never automatic
+      short    -- short-term window spent; resets in roughly an hour
+      weekly   -- weekly budget spent; resets in days
+      unknown  -- not enough information to say
+    """
+    if not info:
+        return (False, "no quota reading for this agent", "unknown")
+
+    name = info.get("agent", "agent")
+
+    # Credits first: it is a cost question, not a capacity question, and it must
+    # not be overridden by a healthy-looking percentage.
+    if info.get("on_credits"):
+        left = info.get("credits")
+        return (False, f"{name} has reached its plan limit and is running on "
+                       f"credits ({left} left); spending them is never automatic",
+                "credits")
+
+    short, weekly = info.get("short"), info.get("weekly")
+    if short is None and weekly is None:
+        # Fall back to the summary figure rather than refusing outright, but say
+        # so, because a single number cannot distinguish the two waits.
+        highest = info.get("highest")
+        if highest is None:
+            return (False, f"{name} reported no usable figures", "unknown")
+        if highest > short_max:
+            return (False, f"{name} at {highest}% (summary figure only, windows "
+                           f"not reported) exceeds {short_max}%", "unknown")
+        return (True, f"{name} at {highest}% by summary figure only", None)
+
+    if weekly is not None and weekly > weekly_max:
+        return (False, f"{name} weekly budget at {weekly}%, above {weekly_max}%; "
+                       "a short-term reset will not help", "weekly")
+    if short is not None and short > short_max:
+        return (False, f"{name} short-term window at {short}%, above {short_max}%; "
+                       "this recovers on the short cycle", "short")
+
+    parts = []
+    if short is not None:
+        parts.append(f"short {short}%")
+    if weekly is not None:
+        parts.append(f"weekly {weekly}%")
+    return (True, f"{name} has room ({', '.join(parts)})", None)
+
+
+def binding_pct(info):
+    """The window that will stop this agent first."""
+    if not info:
+        return None
+    vals = [v for v in (info.get("short"), info.get("weekly")) if v is not None]
+    if not vals:
+        return info.get("highest")
+    return max(vals)
+
+
+def can_continue(info, relay_pct=RELAY_PCT):
+    """Can this agent keep doing its OWN work right now?
+
+    Deliberately a different question from assess(). assess() asks whether an
+    agent is fit to be GIVEN work, and uses conservative ceilings so a
+    successor is not handed a task it will immediately stall on. An agent
+    already working needs no such margin: it may continue until its own relay
+    threshold. Conflating the two would have declared a wait while Claude sat at
+    81% weekly and was working perfectly well -- which is exactly what an
+    earlier version of this file did.
+    """
+    if info and info.get("on_credits"):
+        return (False, f"{info.get('agent', 'agent')} is running on credits; "
+                       "continuing would spend them", "credits")
+    pct = binding_pct(info)
+    if pct is None:
+        return (False, "no quota reading", "unknown")
+    if pct >= relay_pct:
+        _, _, blocker = assess(info)
+        return (False, f"binding window at {pct}%, at or past the {relay_pct}% "
+                       "relay threshold", blocker or "short")
+    return (True, f"binding window at {pct}%, below {relay_pct}%", None)
+
+
+def waiting_state(windows, self_agent, relay_pct=RELAY_PCT):
+    """Should everything stop and wait? (state, reason, blockers)
+
+    WAITING_FOR_RESET only when the current agent cannot continue AND no other
+    agent is eligible to take over. If the current agent can still work, there
+    is nothing to wait for.
+    """
+    windows = windows or {}
+    blockers = {}
+    for name, info in windows.items():
+        ok, why, blocker = assess(info)
+        if not ok:
+            blockers[name] = {"blocker": blocker, "reason": why,
+                              "resets": info.get("resets", [])}
+
+    mine = windows.get(self_agent)
+    keep_going, why_continue, _ = can_continue(mine, relay_pct=relay_pct)
+    if keep_going:
+        return (None, f"{self_agent} can continue its own work ({why_continue})",
+                blockers)
+
+    eligible = [n for n in windows if n != self_agent and n not in blockers]
+    if eligible:
+        return (None, f"{', '.join(sorted(eligible))} could take over", blockers)
+
+    kinds = {b["blocker"] for b in blockers.values()} or {"unknown"}
+    if kinds == {"credits"}:
+        horizon = "every agent is running on credits"
+    elif "weekly" in kinds:
+        horizon = "a weekly budget is exhausted, so this is a wait of days"
+    elif "unknown" in kinds:
+        horizon = "quota could not be read, so the wait is of unknown length"
+    else:
+        horizon = "short-term windows only, so this recovers on the short cycle"
+    return ("WAITING_FOR_RESET",
+            f"{self_agent} cannot continue and no agent can take the work: "
+            f"{horizon}. The checkpoint is preserved, and the ACTUAL quota will "
+            "be re-read before anything resumes -- a scheduled reset time is "
+            "never taken as proof of recovery.",
+            blockers)
+
+
+def reading_is_fresh(read_at, now, max_age=MAX_READING_AGE_SECONDS):
+    """A stale reading is refused rather than trusted.
+
+    Returns (fresh, reason). A missing timestamp is not fresh: an undated
+    number cannot be shown to describe the present.
+    """
+    if read_at is None:
+        return (False, "the quota reading carries no timestamp, so it cannot be "
+                       "shown to describe the present")
+    age = now - float(read_at)
+    if age < 0:
+        return (False, f"the quota reading is timestamped {-age:.0f}s in the "
+                       "future; refusing to trust a clock that disagrees")
+    if age > max_age:
+        return (False, f"the quota reading is {age:.0f}s old, past the "
+                       f"{max_age}s limit; re-read before acting")
+    return (True, f"reading is {age:.0f}s old")

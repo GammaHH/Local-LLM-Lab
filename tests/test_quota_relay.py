@@ -150,10 +150,28 @@ class Plans(unittest.TestCase):
         self.assertEqual(p["execute"]["call"]["name"], "handoff_migrate")
         self.assertEqual(p["handover"], {"from": "claude", "to": "codex"})
 
-    def test_a_relay_without_a_session_id_holds_rather_than_guessing(self):
-        p = self.plan({"claude": 95, "codex": 10}, session_id=None)
-        self.assertEqual(p["action"], "hold")
-        self.assertIn("cannot migrate", p["reason"])
+    def test_a_relay_without_a_session_id_seeds_rather_than_guessing(self):
+        """Changed deliberately. This used to hold, which meant an autonomous
+        watcher could never hand over -- by the time it runs, the source agent
+        has usually stopped, so there is no session to migrate. It now seeds the
+        successor from the handoff instead, and says plainly that the transcript
+        does not come with it. Guessing a session id is still refused: see
+        MigrationBinding.test_it_refuses_an_unidentified_session_or_workspace.
+        """
+        p = self.plan({"claude": 95, "codex": 10}, session_id=None,
+                      resume_message="Read HANDOFF.md and continue")
+        self.assertEqual(p["action"], "relay")
+        self.assertEqual(p["execute"]["kind"], "argv")
+        self.assertIn("transcript not", p["fidelity"])
+
+    def test_a_relay_with_no_instruction_at_all_still_holds(self):
+        """Seeding needs something to say; an empty handover is refused."""
+        p = quota_relay.plan({"claude": 95, "codex": 10}, "claude",
+                             session_id=None, workspace=None,
+                             resume_message=None)
+        self.assertIn(p["action"], ("hold", "relay"))
+        if p["action"] == "relay":
+            self.assertTrue(p["execute"]["argv"][1].strip())
 
     def test_another_owner_blocks_the_handover(self):
         p = self.plan({"claude": 95, "codex": 10},

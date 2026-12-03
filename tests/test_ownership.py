@@ -241,10 +241,19 @@ class ResumeCommands(unittest.TestCase):
         self.assertEqual(argv, ["claude", "--resume", "sess-1"])
         self.assertIsNone(caveat)
 
-    def test_claude_without_a_session_warns_that_continue_is_approximate(self):
-        argv, caveat = quota_relay.resume_command("claude", None)
-        self.assertEqual(argv, ["claude", "--continue"])
-        self.assertIn("most recent", caveat)
+    def test_claude_without_a_session_is_seeded_from_the_handoff(self):
+        """--continue was tried and rejected: it resumes whatever ran last,
+        and a Windows session cannot be carried natively into WSL anyway, so
+        the handoff record is the sanctioned route across."""
+        argv, caveat = quota_relay.resume_command(
+            "claude", None, message="read HANDOFF.md and continue")
+        self.assertEqual(argv, ["claude", "read HANDOFF.md and continue"])
+        self.assertNotIn("--continue", argv)
+        self.assertIn("seeded from the handoff", caveat)
+
+    def test_a_seeded_resume_refuses_an_empty_instruction(self):
+        with self.assertRaises(ValueError):
+            quota_relay.resume_command("claude", None, message=None)
 
     def test_an_unknown_agent_raises(self):
         with self.assertRaises(ValueError):

@@ -1,5 +1,71 @@
 # HANDOFF
 
+## 2026-12-04 00:3x — Agent infrastructure milestone CLOSED and frozen
+
+The infrastructure cycle is finished. From here the work returns to model
+research, and the relay exists only to keep that research from stopping
+permanently when quota runs out.
+
+### Quota at close
+
+  - **claude**: short 73%, weekly 83%
+  - **codex**: short 100%, weekly 19%, **running on credits**
+
+Claude is in the checkpoint band (83% weekly) and can still work; Codex's
+short window is spent and it is **running on credits**, so it is disqualified
+from receiving work until that window resets near 02:16.
+
+### Autonomous resumption is live
+
+`LocalLLMLab-RelayWatch` is registered with Windows Task Scheduler, runs every
+20 minutes as a user task with no elevation, and **needs no human
+intervention**. It reads the live quota through Agent Bridge, checks both
+windows, and acts only when every guard passes.
+
+Observed, not simulated:
+
+- It ran autonomously from the scheduler (`LastTaskResult=0`) and **refused**
+  because a live Claude session existed — "a running agent is never resumed".
+- It read both windows correctly and reported `checkpoint` at 82–83%.
+- It attempted a resume and honestly reported **`unproven`** when no live
+  session appeared, rather than treating exit 0 as success.
+
+Still pending real evidence: an `outcome: acted` entry with
+`agent_running_after: true`. That needs quota below the resume ceiling, so it
+will arrive after a reset — **recorded automatically**, without anyone waiting
+up for it. Simulation PASS is not counted as this evidence.
+
+### What a successor picks up
+
+1. **Return to model research.** The infrastructure is frozen; do not extend it.
+2. `configs/qlora-pilot.json` is reproducible and deliberately **not run**.
+   Optimizer-driven training remains **unauthorized**.
+3. Q8_0 at 128K runs 100% on GPU — the standing inference result, undisturbed.
+4. If quota interrupts work, the watcher resumes it or hands to Codex from this
+   checkpoint. Nothing needs to be arranged by hand.
+
+### Two bugs worth remembering
+
+Both were found by trying to obtain real evidence rather than trusting a green
+rehearsal:
+
+- The watcher launched the resumed CLI as a direct child, so the session died
+  with the watcher and its own verification could never have succeeded. It now
+  launches inside tmux.
+- A relay with no live source session **held**, which meant an autonomous
+  watcher could never hand over — by the time it runs, the source agent has
+  usually stopped. It now seeds the successor from `HANDOFF.md` and states
+  plainly that the transcript does not come with it.
+
+### Deliberate non-actions
+
+- No credit spent, and none can be spent automatically.
+- No optimizer step.
+- Windows CLIs, sessions and credentials untouched; they remain the fallback.
+- A ceiling override exists for controlled testing, defaults to the safe value,
+  and is recorded in the evidence whenever used. Auto Mode **denied** the two
+  attempts to use it, which is the control working correctly.
+
 ## 2026-12-04 00:0x — CHECKPOINT at 81%: relay built, handover to Codex deferred
 
 Written because the quota mechanism asked for it, not on a schedule: a live read

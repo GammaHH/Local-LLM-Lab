@@ -133,3 +133,38 @@ session while meaningful, approved and unblocked work remains.
 **Optimizer-driven model training.** Everything up to and including a
 reproducible configuration and a measured budget is authorized; the first
 optimizer step is not.
+
+## Agent infrastructure: frozen
+
+The quota-aware relay and autonomous resume are **complete and frozen**. Their
+purpose is narrow: work must not stop permanently because a model ran out of
+quota, and recovery must not need a human at 2am. It is not a general agent
+orchestrator, and its scope is not to be extended.
+
+Operational detail — install, thresholds, guards, diagnosis, rollback — is in
+[docs/AGENT-RELAY.md](docs/AGENT-RELAY.md). The rules that bind future work:
+
+- **Agent Bridge `usage_limits` is the only source of quota figures.** Do not
+  write another quota monitor.
+- **Check both windows.** A short-term window and a weekly budget fail
+  differently: one is an hour's wait, the other is days. Never decide from a
+  single summary figure.
+- **Credits are never spent automatically.** `plan limit reached` or `running on
+  credits` disqualifies an agent from receiving work and from continuing,
+  whatever its percentages say.
+- **Recovery is measured, never predicted.** Reset times are display only; the
+  actual quota is re-read before anything acts. A reading that is missing,
+  undated, stale or future-dated is refused.
+- **Exit code 0 is not evidence of resumption** — `codex queue --resume` says so
+  itself. Success requires an observed live session.
+- **Single writer is project-level**, via `lab/ownership.py`. A unique tmux
+  session is not ownership.
+- **The decision modules must stay inert.** `lab/quota_relay.py` and
+  `lab/ownership.py` contain no `subprocess`, `Popen` or `os.exec`, and tests
+  assert it. Starting an agent stays an ordinary, reviewable action.
+- **Simulation is not acceptance.** A rehearsal PASS never substitutes for an
+  observed continuation in `reports/relay-watch-evidence.jsonl`.
+- **Never force a native session transplant** from Windows into the WSL managed
+  launcher. Where a transcript cannot cross, hand over through `HANDOFF.md` and
+  say plainly that the transcript did not come with it.
+- The **Windows CLIs, sessions and credentials stay untouched** as the fallback.
