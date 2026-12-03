@@ -1,0 +1,552 @@
+{
+  "host": "http://127.0.0.1:11434",
+  "contexts_requested": [
+    8192,
+    16384,
+    32768,
+    65536,
+    128000
+  ],
+  "models": {
+    "mimo-untrained:exp-q8_0": {
+      "cells": [
+        {
+          "num_ctx": 8192,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q8_0    2e8552593393    8.8 GB    100% GPU     8192       llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 9871,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 15596,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 3303.8,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 45.7,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 16384,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q8_0    2e8552593393    8.9 GB    100% GPU     16384      llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 9959,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 15693,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 3413.3,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 45.7,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 32768,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q8_0    2e8552593393    9.0 GB    100% GPU     32768      llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 10087,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 15864,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 3361.6,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 45.8,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 65536,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q8_0    2e8552593393    9.5 GB    100% GPU     65536      llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 10535,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 15842,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 3344.9,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 45.6,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 128000,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q8_0    2e8552593393    10 GB    100% GPU     128000     llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 11389,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 15817,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 3332.5,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 45.6,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        }
+      ],
+      "max_ctx_fully_on_gpu": 128000
+    },
+    "mimo-untrained:exp-q6_k": {
+      "cells": [
+        {
+          "num_ctx": 8192,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q6_k    f6acd7f0310d    6.9 GB    100% GPU     8192       llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 8039,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 16128,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 2658.1,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 57.6,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 16384,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q6_k    f6acd7f0310d    7.0 GB    100% GPU     16384      llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 8127,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 16229,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 2675.8,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 57.7,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 32768,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q6_k    f6acd7f0310d    7.2 GB    100% GPU     32768      llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 8351,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 16171,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 2661.5,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 57.7,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 65536,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q6_k    f6acd7f0310d    7.6 GB    100% GPU     65536      llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 8703,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 16317,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 2673.8,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 57.7,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 128000,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q6_k    f6acd7f0310d    8.5 GB    100% GPU     128000     llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 9557,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 16265,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 2677.6,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 57.9,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        }
+      ],
+      "max_ctx_fully_on_gpu": 128000
+    },
+    "mimo-untrained:exp-q4_k_m": {
+      "cells": [
+        {
+          "num_ctx": 8192,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q4_k_m    8d9d2845c345    5.5 GB    100% GPU     8192       llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 6687,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 16699,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 2953.5,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 71.1,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 16384,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q4_k_m    8d9d2845c345    5.6 GB    100% GPU     16384      llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 6775,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 16697,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 2950.7,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 70.9,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 32768,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q4_k_m    8d9d2845c345    5.8 GB    100% GPU     32768      llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 6999,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 16698,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 2993.6,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 71.3,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 65536,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q4_k_m    8d9d2845c345    6.2 GB    100% GPU     65536      llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 7351,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 16742,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 2959.6,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 71.4,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        },
+        {
+          "num_ctx": 128000,
+          "loaded": true,
+          "placement": {
+            "raw": "mimo-untrained:exp-q4_k_m    8d9d2845c345    7.1 GB    100% GPU     128000     llamacpp    9 minutes from now",
+            "cpu_pct": 0,
+            "gpu_pct": 100,
+            "fully_on_gpu": true
+          },
+          "vram_before_load_MiB": 1340,
+          "vram_after_load_MiB": 8205,
+          "vram_total_MiB": 16311,
+          "host_ram": {
+            "free_MB": 16395,
+            "total_MB": 32463
+          },
+          "prefill_tokens": 3072,
+          "prefill_tok_per_s": 2915.0,
+          "gen_tokens": 64,
+          "gen_tok_per_s": 70.6,
+          "load_duration_s": 0.0,
+          "tool_call": {
+            "text": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+            "detail": {
+              "shape": "function_xml",
+              "function_name": "read_file",
+              "argument_style": "parameter_tags",
+              "argument_names": [
+                "path"
+              ]
+            },
+            "exact_match_vs_f16": true,
+            "structure_match_vs_f16": true
+          }
+        }
+      ],
+      "max_ctx_fully_on_gpu": 128000
+    }
+  }
+}

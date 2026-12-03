@@ -1,0 +1,31 @@
+# Q6_K build of the untrained checkpoint, for the inference sweep.
+#
+# Quantised from the F16 GGUF that stage 3 proved round-trips, so this file
+# inherits a verified provenance rather than starting a new one.
+#
+# RENDERER, PARSER and TEMPLATE are copied from the deployed Modelfile, because
+# the question is how the deployment path behaves and it has to be configured
+# the same way. Quantisation is the only variable across these files.
+#
+# Greedy parameters override the deployed temperature 0.6: a comparison between
+# quantisation levels has to be deterministic or the differences are sampling.
+#
+# No vision projector: the text GGUF carries no vision tensors. Text-only, which
+# is what every capability in configs/capabilities.json measures.
+#
+# NOTE: this repository lives on a case-insensitive filesystem, so these
+# filenames differ from each other only after the dash. Do not add a variant
+# differing only in case.
+FROM D:\LLM-Models\gguf\MiMo-9B-untrained-Q6_K.gguf
+
+TEMPLATE {{ .Prompt }}
+RENDERER mimo-v2.6
+PARSER qwen3.5
+
+PARAMETER temperature 0
+PARAMETER top_k 1
+PARAMETER top_p 1
+PARAMETER repeat_penalty 1
+PARAMETER min_p 0
+PARAMETER presence_penalty 0
+PARAMETER seed 20261203

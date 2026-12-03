@@ -1,0 +1,89 @@
+==================================================================
+MODEL mimo-untrained:exp-q8_0
+==================================================================
+  -- num_ctx=8192 ...
+     placement=mimo-untrained:exp-q8_0    2e8552593393    8.8 GB    100% GPU     8192       llamacpp    9 minutes from now
+     vram 1340 -> 9871 / 16311 MiB
+     prefill 3303.8 tok/s (3072 tokens), gen 45.7 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=16384 ...
+     placement=mimo-untrained:exp-q8_0    2e8552593393    8.9 GB    100% GPU     16384      llamacpp    9 minutes from now
+     vram 1340 -> 9959 / 16311 MiB
+     prefill 3413.3 tok/s (3072 tokens), gen 45.7 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=32768 ...
+     placement=mimo-untrained:exp-q8_0    2e8552593393    9.0 GB    100% GPU     32768      llamacpp    9 minutes from now
+     vram 1340 -> 10087 / 16311 MiB
+     prefill 3361.6 tok/s (3072 tokens), gen 45.8 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=65536 ...
+     placement=mimo-untrained:exp-q8_0    2e8552593393    9.5 GB    100% GPU     65536      llamacpp    9 minutes from now
+     vram 1340 -> 10535 / 16311 MiB
+     prefill 3344.9 tok/s (3072 tokens), gen 45.6 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=128000 ...
+     placement=mimo-untrained:exp-q8_0    2e8552593393    10 GB    100% GPU     128000     llamacpp    9 minutes from now
+     vram 1340 -> 11389 / 16311 MiB
+     prefill 3332.5 tok/s (3072 tokens), gen 45.6 tok/s
+     tool_call exact=True structure=True
+  => max context fully on GPU: 128000
+==================================================================
+MODEL mimo-untrained:exp-q6_k
+==================================================================
+  -- num_ctx=8192 ...
+     placement=mimo-untrained:exp-q6_k    f6acd7f0310d    6.9 GB    100% GPU     8192       llamacpp    9 minutes from now
+     vram 1340 -> 8039 / 16311 MiB
+     prefill 2658.1 tok/s (3072 tokens), gen 57.6 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=16384 ...
+     placement=mimo-untrained:exp-q6_k    f6acd7f0310d    7.0 GB    100% GPU     16384      llamacpp    9 minutes from now
+     vram 1340 -> 8127 / 16311 MiB
+     prefill 2675.8 tok/s (3072 tokens), gen 57.7 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=32768 ...
+     placement=mimo-untrained:exp-q6_k    f6acd7f0310d    7.2 GB    100% GPU     32768      llamacpp    9 minutes from now
+     vram 1340 -> 8351 / 16311 MiB
+     prefill 2661.5 tok/s (3072 tokens), gen 57.7 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=65536 ...
+     placement=mimo-untrained:exp-q6_k    f6acd7f0310d    7.6 GB    100% GPU     65536      llamacpp    9 minutes from now
+     vram 1340 -> 8703 / 16311 MiB
+     prefill 2673.8 tok/s (3072 tokens), gen 57.7 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=128000 ...
+     placement=mimo-untrained:exp-q6_k    f6acd7f0310d    8.5 GB    100% GPU     128000     llamacpp    9 minutes from now
+     vram 1340 -> 9557 / 16311 MiB
+     prefill 2677.6 tok/s (3072 tokens), gen 57.9 tok/s
+     tool_call exact=True structure=True
+  => max context fully on GPU: 128000
+==================================================================
+MODEL mimo-untrained:exp-q4_k_m
+==================================================================
+  -- num_ctx=8192 ...
+     placement=mimo-untrained:exp-q4_k_m    8d9d2845c345    5.5 GB    100% GPU     8192       llamacpp    9 minutes from now
+     vram 1340 -> 6687 / 16311 MiB
+     prefill 2953.5 tok/s (3072 tokens), gen 71.1 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=16384 ...
+     placement=mimo-untrained:exp-q4_k_m    8d9d2845c345    5.6 GB    100% GPU     16384      llamacpp    9 minutes from now
+     vram 1340 -> 6775 / 16311 MiB
+     prefill 2950.7 tok/s (3072 tokens), gen 70.9 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=32768 ...
+     placement=mimo-untrained:exp-q4_k_m    8d9d2845c345    5.8 GB    100% GPU     32768      llamacpp    9 minutes from now
+     vram 1340 -> 6999 / 16311 MiB
+     prefill 2993.6 tok/s (3072 tokens), gen 71.3 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=65536 ...
+     placement=mimo-untrained:exp-q4_k_m    8d9d2845c345    6.2 GB    100% GPU     65536      llamacpp    9 minutes from now
+     vram 1340 -> 7351 / 16311 MiB
+     prefill 2959.6 tok/s (3072 tokens), gen 71.4 tok/s
+     tool_call exact=True structure=True
+  -- num_ctx=128000 ...
+     placement=mimo-untrained:exp-q4_k_m    8d9d2845c345    7.1 GB    100% GPU     128000     llamacpp    9 minutes from now
+     vram 1340 -> 8205 / 16311 MiB
+     prefill 2915.0 tok/s (3072 tokens), gen 70.6 tok/s
+     tool_call exact=True structure=True
+  => max context fully on GPU: 128000
+
+wrote=D:\LLM-Models\roundtrip\infer-sweep.json

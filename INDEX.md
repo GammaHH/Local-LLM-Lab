@@ -44,6 +44,11 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 | `lab/stop_gate_core.py` | **The Stop/SubagentStop gate's generic core.** Protocol, two independent loop guards, and the classification that decides whether a failed check may block. Carries no project-specific condition — asserted by test |
 | `configs/stop-gate.json` | The project adapter: *this* project's acceptance conditions (the test suite, the syntax gate), not OB-SF's. The only file another project rewrites |
 | `scripts/stop_gate.py` | Hook entry point. Thin on purpose |
+| `docs/MIGRATION-wsl-agents.md` | **Plan + rollback** for running both CLIs natively in WSL2 and adopting `session-handoff` unmodified. Includes the read-only source review that killed the Windows-port option, and the two blockers needing a decision |
+| `docs/MILESTONE-agent-relay.md` | The quota-aware relay design. Superseded in part by the migration plan: session-handoff supplies the mechanism, so only the trigger remains to build |
+| `reports/20261203-inference-optimisation.md` | **Q8_0 at 128K, 100% GPU.** The sweep, with the three results that needed explaining rather than reporting |
+| `scripts/infer_sweep.py` | The sweep harness. Loads at each context and reads the CPU/GPU split, because Ollama allocates the whole KV cache at load — so no context needs filling to know whether it fits |
+| `scripts/wsl-quantize.sh` | Q8_0/Q6_K/Q4_K_M from the **verified F16**, so each inherits a checked provenance |
 | `docs/STOP-GATE.md` | How to install it and port it elsewhere, and how to tell a *configured* hook from a *loaded* one |
 | `tests/test_stop_gate.py` | 27 tests: pass-through, interception, both loop guards, and the authorization boundary — a check that could not run must let the session stop |
 | `configs/qlora-pilot.json` | **The reproducible configuration for the first QLoRA run.** Pinned base revision, NF4 settings verified on this GPU, LoRA targets with the vision tower deliberately excluded, acceptance gates and rollback. **Not run:** training is unauthorized |

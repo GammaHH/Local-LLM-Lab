@@ -6,6 +6,70 @@ Ubuntu 24.04.5 LTS 已由官方 SHA-256 驗證的本機映像離線安裝，發�
 
 Claude 接續時可直接依 [WSL2 交接與實測紀錄](reports/wsl-20261203-handoff.md) 完成一般使用者確認、建立隔離環境並執行 CUDA 張量測試。該報告包含原始紀錄位置、套件指令與目前驗收範圍。
 
+## 2026-12-03 — inference optimisation: PASS, and two plans
+
+| Item | Verdict |
+| --- | --- |
+| Highest precision at 100% GPU | **Q8_0 at 128,000 tokens**, 0% CPU, 11,389 of 16,311 MiB, 4.9 GB spare. Prefill 3,333 tok/s, generation 45.6 tok/s |
+| Every level reached 128K | **PASS** — Q8_0, Q6_K and Q4_K_M all 100% GPU at 128K, so escalation never had to stop |
+| Tool-call fidelity at every level | **PASS, byte-exact vs F16**, Q4_K_M at 128K included. Checked, not assumed: a model can stay fluent while losing a structured format |
+| F16 | Not a candidate and not measured — 16.69 GB of weights exceeds 16,311 MiB before any KV cache. Arithmetic, not an experiment |
+| Everyday deployment | **Q4_K_M at 128K** — 70.6 tok/s, 55% faster, tool calls still exact, 8.2 GB |
+| Deployed models | **untouched**, digests `cc58eacf0e3e` and `7b0f9578a2b0` unchanged. No Ollama server setting changed |
+
+**Context is nearly free on this model:** Q8_0 grew only **1,518 MiB from 8K to
+128K.** Two causes compound — the architecture is hybrid, so only **8 of 32
+layers hold a KV cache** (24 are SSM/linear attention), and the server's KV
+cache was **already `q4_0`**. Without that second fact the numbers are
+inexplicable, which is the practical argument for reading the running server
+rather than the repository.
+
+**Q8_0 prefills faster than Q4_K_M** (3,333 vs 2,915 tok/s), inverting the
+usual expectation: prefill is compute-bound and Q8_0 has the cheapest
+dequantisation path, while K-quants unpack superblocks. Generation behaves
+normally and is bandwidth-bound.
+
+**Inference feasibility is not training feasibility.** 128K serves well here
+and is still impossible to train at; the training budget in
+`configs/qlora-pilot.json` stands at 4,096.
+
+Detail: [reports/20261203-inference-optimisation.md](reports/20261203-inference-optimisation.md).
+
+## Planned — move the CLIs into WSL2 and adopt session-handoff (plan only)
+
+[docs/MIGRATION-wsl-agents.md](docs/MIGRATION-wsl-agents.md). **Nothing changed
+yet**, as instructed: no launcher touched, no global hook, no telemetry, no
+Windows session or CLI removed.
+
+The read-only review settled the build-versus-port question. `session-handoff`
+is MIT, actively maintained, and its managed launcher is a **Unix PTY
+supervisor** — `fcntl` and `termios` do not exist on Windows, so
+`session_switch.py` cannot even be imported there, let alone `pty.fork`,
+`SIGWINCH` and `flock`. A port is a rewrite of the supervisor and a permanent
+fork, so moving the CLIs to the Linux environment we already have is cheaper.
+Its `checkpoint.py` and `migration_engine.py` are already pure cross-platform
+stdlib and need **no modification**; it already records repo, branch, HEAD and
+working-tree state, verifies history by SHA-256 plus item count, and has real
+duplicate-start protection and stale-holder recovery. Its one gap is that **no
+quota trigger exists anywhere in it** — so Bridge `usage_limits` supplies the
+trigger as an upstream-compatible extension, not a fork.
+
+**Two blockers need your decision:**
+
+- `BLOCKED: http://127.0.0.1:11434 and http://172.26.176.1:11434 from WSL - UNREACHABLE`
+  — Ollama binds `127.0.0.1` only and there is no `.wslconfig`, so NAT-mode WSL
+  cannot reach it. Recommended fix is `networkingMode=mirrored`: user-level
+  file, no admin, reversible by deleting it, but it needs `wsl --shutdown`.
+  Changing `OLLAMA_HOST` is rejected — a forbidden global change that would
+  expose the server to the LAN.
+- `BLOCKED: sudo apt-get install -y openssh-server - sudo: a password is required`
+  — blocks only *remote* takeover. **tmux 3.4 is already present**, so
+  persistent sessions need nothing.
+
+Everything else needs no sudo: nvm into `$HOME` (writable, HTTPS 200), 945 GB
+free on ext4, git and python3 present, GPU visible, repo readable at
+`/mnt/d/Local-LLM-Lab` on branch `main`.
+
 ## Planned next milestone — Quota-aware Agent Relay (not started)
 
 Design recorded in [docs/MILESTONE-agent-relay.md](docs/MILESTONE-agent-relay.md).
