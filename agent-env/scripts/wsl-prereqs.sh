@@ -15,6 +15,21 @@ for tool in python3 pip3 docker nvcc git curl; do
   printf '%s=%s\n' "$tool" "$path"
 done
 
+# Identity matters to every path below: the venv lives under the invoking
+# user's home. The distro was first registered with --no-launch, so for part of
+# 2026-12-03 there was no human user at all and everything ran as root.
+printf 'invokingUser=%s
+' "$(id -un)"
+printf 'invokingUid=%s
+' "$(id -u)"
+printf 'wslConfDefaultUser=%s
+' "$(sed -n 's/^[[:space:]]*default[[:space:]]*=[[:space:]]*//p' /etc/wsl.conf 2>/dev/null | head -1)"
+printf 'inSudoGroup=%s
+' "$(id -Gn | tr ' ' '
+' | grep -qx sudo && echo yes || echo no)"
+printf 'sudoNonInteractive=%s
+' "$(sudo -n true 2>/dev/null && echo yes || echo no)"
+
 printf 'osRelease=%s\n' "$(. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME")"
 printf 'kernel=%s\n' "$(uname -r)"
 printf 'nproc=%s\n' "$(nproc)"

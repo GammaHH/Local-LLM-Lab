@@ -18,12 +18,15 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 | `agent-env/delegation/README.md` | The migrated delegation broker: why it moved, exactly what changed, and the full list of security controls that must stay |
 | `reports/wsl-20261203-handoff.md` | The concurrent session's WSL2 install record: image SHA-256 against Canonical, offline install, GPU passthrough, and the BLOCKED default-user item |
 | `reports/20261203-0053*-wsl-torch-install.log`, `reports/20261203-0104*-wsl-cuda-verify*.log` | Stage 0/1 execution evidence: the full pip resolution, and the CUDA verification before and after NumPy |
+| `reports/20261203-1403*-wsl-cuda-verify-as-lhh.log` | Re-verification after the venv moved out of `/root`. **Two logs: the failure first.** `…140351161` is the `python: Permission denied` run, before `VIRTUAL_ENV` was rewritten; `…140437162` is the PASS |
+| `reports/20261203-141423694-gpu-watch.jsonl` | Real `gpu-watch` samples, the run that proved the `nvidia-smi` decimal-temperature defect was fixed |
 | `reports/20261203-cross-agent-handoff.md` | **The standalone cross-agent handoff payload.** Agent Bridge capability discovery, the exact `peers` denial, measured quota, full task/evidence/ownership payload, security restrictions, approved and unapproved operations, and resume instructions. Start here when resuming in any session |
 
 ## Code
 
 | Path | Purpose |
 | --- | --- |
+| `configs/capabilities.json` | **The seven capability targets**, each with its metric, what failure looks like, and the counter-signal that stops the metric being gamed. General agent behaviour only — no project domain knowledge, by design |
 | `agent-env/config/paths.json` | **Every machine path lives here.** `projectRootCandidates` is ordered `D:\OB-SF-Codex`, `D:\OB-SF-Subclass`, `D:\OB-SF`, so the pending worktree rename needs no edit |
 | `agent-env/lib/Paths.ps1` | Resolver; returns `$null` plus `.Unresolved` rather than guessing |
 | `agent-env/lib/paths.mjs` | Node-side reader of the same `paths.json`, same contract. Used by the delegation broker |
@@ -32,6 +35,8 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 | `scripts/gguf_meta.py` | Reads a GGUF metadata header only — provenance, licence and architecture without loading tensors. Standard library |
 | `scripts/wsl_cuda_verify.py` | **The CUDA acceptance test.** Checks the wheel's compiled arch list for `sm_120` *and* verifies fp32, integer and bf16 arithmetic against a CPU reference. `is_available()` alone is not evidence. Exit 0 only on `VERDICT=PASS` |
 | `scripts/wsl-default-user.sh` | Read-only check of the distro's user configuration; resolves the earlier BLOCKED default-user item |
+| `lab/training.py` | **The Phase 5 training pipeline.** Versioned datasets, eval sets frozen per dataset *name*, verified-trajectory admission, leak detection on normalised text, hashes, loss and GPU logging, adapter registry, regression gate and rollback. **Trains nothing** — no weights, no VRAM, no optimizer. `LLMLAB_DATA_ROOT` moves eval data outside any agent's working root |
+| `tests/test_training.py` | 41 tests, and they test the **refusals**: unverified records, moved eval sets, leaks under a new id, a NaN loss, an unreachable `nvidia-smi`, a regression hidden by a rising mean, a reused adapter id |
 | `scripts/wsl-venv-prereqs.sh`, `scripts/wsl-torch-install.sh`, `scripts/wsl-numpy-install.sh`, `scripts/wsl-cuda-verify.sh` | The exact stage 0/1 steps as executed, re-runnable |
 | `scripts/check-wsl-gpu.py` | The concurrent session's driver diagnostic: `/dev/dxg`, `libcuda.so.1`, `cuInit`, device count |
 | `agent-env/lib/Preamble.ps1` | Process-only UTF-8, `Invoke-ObsfNativeProcess` (`cmd.exe` wrapper), `Get-ObsfPreambleState` |
@@ -75,6 +80,9 @@ Each run directory holds `events.jsonl`, `last-message.txt`, `metrics.json`,
 
 | Path | Contents |
 | --- | --- |
+| `datasets/<name>/v<N>/` | Built dataset versions: `train.jsonl`, `eval.jsonl`, `manifest.json` with every hash. Never overwritten |
+| `datasets/<name>/eval-frozen.json` | **The frozen eval set, per dataset name.** Ids and content hashes, written once. A later version that drops or edits one of these records is refused |
+| `adapters/registry.json` | Adapter versions, each bound to its base model and dataset hash, with eval verdicts, the active pointer and full history. Weights themselves are gitignored |
 | `agent-env/manifests/latest-env-manifest.json` | Newest manifest — read this instead of re-probing the environment. As of 2026-12-03 it carries 51 probes including host, GPU, WSL distro, WSL CUDA passthrough, WSL training prerequisites and Docker presence |
 | `agent-env/evidence/*-skill-context-*.json` | Context measurements: 3 baseline, 1 post-activation, plus the post-rollback baseline |
 | `agent-env/evidence/*-prompt-input-*.json` | Raw model-visible prompts per profile and phase |

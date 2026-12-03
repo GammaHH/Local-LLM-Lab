@@ -13,6 +13,7 @@ from .ollama_client import OllamaClient, OllamaError
 from .runlog import load_attempts
 from .sandbox import SANDBOX_ERROR, docker_image_id, run_tests
 from .tasks import load_tasks
+from . import training
 
 
 def cmd_check_env(cfg, args):
@@ -109,6 +110,91 @@ def cmd_m2(cfg, args):
     return _run(cfg, args, "m2", levels)
 
 
+# --- training pipeline (preparation only; nothing here trains) -------------
+
+def _emit(obj):
+    print(json.dumps(obj, ensure_ascii=False, indent=2, default=str))
+
+
+def cmd_dataset_build(cfg, args):
+    try:
+        r = training.build_dataset(args.name, args.source, eval_pct=args.eval_pct,
+                                   dry_run=args.dry_run)
+    except training.RecordRejected as e:
+        print(f"REFUSED: {e}", file=sys.stderr)
+        return 2
+    _emit({"verdict": r.verdict, "dataset": r.name, "version": r.version,
+           "dir": str(r.dir), "train": r.train_count, "eval": r.eval_count,
+           "frozen_eval_created": r.frozen_created,
+           "rejected": r.rejected, "leaks": r.leaks,
+           "dry_run": bool(args.dry_run)})
+    if r.leaks:
+        print("FAIL: train/eval leakage; nothing was written", file=sys.stderr)
+    return 0 if r.verdict == "PASS" else 1
+
+
+def cmd_dataset_verify(cfg, args):
+    r = training.verify_dataset(args.name, args.version)
+    _emit(r)
+    return 0 if r["verdict"] == "PASS" else 1
+
+
+def cmd_gpu_watch(cfg, args):
+    r = training.gpu_watch(args.out, args.seconds, interval=args.interval,
+                           wsl_distro=args.wsl_distro)
+    _emit(r)
+    return 0 if r["verdict"] == "PASS" else 1
+
+
+def cmd_adapter_register(cfg, args):
+    try:
+        e = training.register_adapter(
+            args.id, base_model=args.base_model, dataset=args.dataset,
+            dataset_version=args.dataset_version, dataset_sha256=args.dataset_sha256,
+            adapter_path=args.adapter_path, train_log=args.train_log, notes=args.notes)
+    except training.RecordRejected as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
+    _emit(e)
+    return 0
+
+
+def cmd_adapter_eval(cfg, args):
+    scores = json.loads(args.scores) if args.scores else json.loads(
+        open(args.scores_file, encoding="utf-8").read())
+    try:
+        e = training.record_eval(args.id, scores, dataset_version=args.dataset_version,
+                                 baseline_id=args.baseline, tolerance=args.tolerance)
+    except training.RecordRejected as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
+    _emit(e["eval"])
+    return 0 if e["eval"]["gate"]["verdict"] in ("PASS", "PARTIAL") else 1
+
+
+def cmd_adapter_activate(cfg, args):
+    try:
+        _emit(training.activate(args.id, force=args.force))
+    except training.RecordRejected as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def cmd_adapter_rollback(cfg, args):
+    try:
+        _emit(training.rollback(args.to))
+    except training.RecordRejected as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def cmd_adapter_status(cfg, args):
+    _emit(training.registry_status())
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m lab")
     p.add_argument("--config")
@@ -134,10 +220,60 @@ def main(argv=None):
             s.add_argument("--levels", nargs="+", choices=["none", "test_names", "full_trace"])
             s.add_argument("--from-run", help="reuse initial attempts from an earlier m1 run directory")
 
+    db = sub.add_parser("dataset-build", help="build the next version of a training dataset")
+    db.add_argument("--name", required=True)
+    db.add_argument("--source", action="append", required=True, help="a .jsonl of verified trajectories; repeatable")
+    db.add_argument("--eval-pct", type=int, default=20, dest="eval_pct")
+    db.add_argument("--dry-run", action="store_true")
+
+    dv = sub.add_parser("dataset-verify", help="recompute dataset hashes and the frozen eval set")
+    dv.add_argument("--name", required=True)
+    dv.add_argument("--version", type=int)
+
+    gw = sub.add_parser("gpu-watch", help="sample GPU memory and utilisation for a bounded period")
+    gw.add_argument("--out", required=True)
+    gw.add_argument("--seconds", type=int, required=True)
+    gw.add_argument("--interval", type=int, default=5)
+    gw.add_argument("--wsl-distro", dest="wsl_distro")
+
+    ar = sub.add_parser("adapter-register", help="record an adapter with its data and base model")
+    ar.add_argument("--id", required=True)
+    ar.add_argument("--base-model", required=True, dest="base_model")
+    ar.add_argument("--dataset", required=True)
+    ar.add_argument("--dataset-version", type=int, required=True, dest="dataset_version")
+    ar.add_argument("--dataset-sha256", required=True, dest="dataset_sha256")
+    ar.add_argument("--adapter-path", dest="adapter_path")
+    ar.add_argument("--train-log", dest="train_log")
+    ar.add_argument("--notes")
+
+    ae = sub.add_parser("adapter-eval", help="attach scores and gate against the active baseline")
+    ae.add_argument("--id", required=True)
+    g = ae.add_mutually_exclusive_group(required=True)
+    g.add_argument("--scores", help='JSON object of capability -> score')
+    g.add_argument("--scores-file", dest="scores_file")
+    ae.add_argument("--dataset-version", type=int, dest="dataset_version")
+    ae.add_argument("--baseline")
+    ae.add_argument("--tolerance", type=float, default=0.0)
+
+    aa = sub.add_parser("adapter-activate", help="point the active adapter at an id")
+    aa.add_argument("--id", required=True)
+    aa.add_argument("--force", action="store_true")
+
+    ab = sub.add_parser("adapter-rollback", help="return the active adapter to an earlier one")
+    ab.add_argument("--to")
+
+    sub.add_parser("adapter-status", help="list registered adapters and the active one")
+
     args = p.parse_args(argv)
     cfg = load_config(args.config)
     handler = {"check-env": cmd_check_env, "validate-tasks": cmd_validate_tasks,
-               "m1": cmd_m1, "m2": cmd_m2}[args.cmd]
+               "m1": cmd_m1, "m2": cmd_m2,
+               "dataset-build": cmd_dataset_build, "dataset-verify": cmd_dataset_verify,
+               "gpu-watch": cmd_gpu_watch,
+               "adapter-register": cmd_adapter_register, "adapter-eval": cmd_adapter_eval,
+               "adapter-activate": cmd_adapter_activate,
+               "adapter-rollback": cmd_adapter_rollback,
+               "adapter-status": cmd_adapter_status}[args.cmd]
     return handler(cfg, args)
 
 

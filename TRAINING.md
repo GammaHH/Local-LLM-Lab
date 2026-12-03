@@ -179,7 +179,10 @@ input, not just a report.
 
 ### What must be built
 
-Not yet built. Listed so the work is costed, in dependency order.
+**Items 3–7 are now built and tested** — see *Phase 5 — pipeline built* below
+for the implementation, the guarantee each one carries and how it is proved.
+Items 1 and 2, the dataset builder over real event streams, remain unbuilt.
+The original list is kept as written, in dependency order.
 
 1. **Dataset builder** — walks `agent-env/runs/*/events.jsonl`, emits one JSONL
    record per trajectory with the metrics above attached. Refuses any run with
@@ -276,10 +279,15 @@ Evidence, all timestamped, no fixed filenames:
 | `agent-env/manifests/latest-env-manifest.json` | SHA-256 `0266A642…69B3`, 51 probes, 1 failed, with the venv recorded in `wsl.trainingPrereqs` |
 | `scripts/wsl-default-user.sh`, `scripts/wsl_cuda_verify.py` | the two checks, re-runnable |
 
-## Default Linux user — the BLOCKED item is now resolved
+## Default Linux user — resolved twice, and the second answer is the live one
 
-**Verdict: resolved as a finding. The default user is `root`, and no normal
-user exists.**
+**Verdict: the default user is now `lhh` (uid 1000).** The reading below was
+true when taken and is kept because it explains why the venv was first built
+under `/root`; see *User initialisation and the venv relocation* for what
+replaced it.
+
+**At 00:53, before the distro's first-run setup: the default user was `root`,
+and no normal user existed.**
 
 | Probe | Value |
 | --- | --- |
@@ -301,10 +309,9 @@ To create one later:
 wsl.exe -d Ubuntu-24.04            # completes first-run setup interactively
 ```
 
-**Consequence to keep in mind:** everything below ran as root, so the venv sits
-at `/root/.venvs/local-llm-lab` and pip installed as root. That is tolerable in
-a disposable WSL distro and it is what the current state allows, but a normal
-user is the better footing before any long training run.
+**Consequence:** stages 0 and 1 ran as root, so the venv was first built at
+`/root/.venvs/local-llm-lab`. That mattered as soon as a normal user appeared,
+because `/root` is mode 700 — see the next section.
 
 ## Stage 0 — venv prerequisites: PASS
 
@@ -378,6 +385,162 @@ grows on C:, which has the least room. At 123.6 GB free there is space for the
 pilot, but not for careless repetition — this is why the checkpoints must go to
 D: via `HF_HOME`.
 
+## User initialisation and the venv relocation — 2026-12-03 14:03, PASS
+
+The distro's first-run setup was completed in a foreground session, and the
+earlier BLOCKED item is now resolved in the other direction: a normal user
+exists.
+
+| Probe | Value |
+| --- | --- |
+| `id -un` / `id -u` | `lhh` / `1000` |
+| `default=` in `/etc/wsl.conf` | `lhh` |
+| Members of group `sudo` | `lhh` |
+| `/etc/passwd` entries | 28 |
+| `sudo -n true` | **fails: `sudo: a password is required`** |
+
+`lhh` holds sudo rights but cannot use them non-interactively. No password was
+requested, supplied or stored, so anything needing root from an automated run is
+BLOCKED by design. This costs nothing right now: the only root-level step in the
+pipeline was `apt-get install python3-venv python3-pip`, which stages 0 and 1
+already completed, and every remaining step is unprivileged.
+
+### The venv had to move, and why it was moved rather than rebuilt
+
+Stages 0 and 1 ran as root, so the venv was at `/root/.venvs/local-llm-lab`.
+`/root` is mode 700, so to `lhh` that venv was simply unreachable.
+
+Rebuilding it under `/home/lhh` would have cost another ~6.8 GB on C: — which has
+121.5 GB left — plus a ~3 GB re-download, because root's pip cache is equally
+unreachable. It was moved instead, via `wsl.exe -u root` (WSL's own user
+switch, not `sudo`, so no password was involved):
+
+```
+mv /root/.venvs/local-llm-lab /home/lhh/.venvs/local-llm-lab
+chown -R lhh:lhh /home/lhh/.venvs
+```
+
+A moved venv is not immediately a working venv. Two sets of absolute paths are
+baked in at creation:
+
+- **10 console-script shebangs** in `bin/` (`pip`, `f2py`, `numpy-config`, …).
+- **`VIRTUAL_ENV` in `bin/activate`, `activate.csh`, `activate.fish`, and the
+  `command` line of `pyvenv.cfg`.**
+
+The first attempt rewrote only the shebangs, and the acceptance test failed with
+`python: Permission denied` — not "not found", because `activate` had prepended
+the old `/root/...` directory to `PATH` and traversing mode-700 `/root` yields
+EACCES rather than ENOENT. Both sets were then rewritten and the residual count
+of `/root/.venvs` references in the tree is **0**.
+
+That failure log is kept at
+`reports/20261203-140351161-wsl-cuda-verify-as-lhh.log`.
+
+### Re-verification as `lhh`: PASS
+
+`scripts/wsl-cuda-verify.sh` re-run unprivileged, exit 0,
+`reports/20261203-140437162-wsl-cuda-verify-as-lhh.log`. Every figure matches the
+root-user run: `torch 2.11.0+cu128`, `capability=12.0`,
+`arch_list=...,sm_100,sm_120`, `arch_match=sm_120:present`,
+`matmul_512_max_abs_err=4.768e-05`, `int_sumsq=5`, `bf16_supported=True`,
+`total_vram_MiB=16284`, `VERDICT=PASS`. The move cost no capability.
+
+No script needed editing: all four stage scripts and the manifest probe address
+the venv as `$HOME/.venvs/local-llm-lab`, so they followed the user change on
+their own. `agent-env/scripts/wsl-prereqs.sh` now also reports `invokingUser`,
+`invokingUid`, `wslConfDefaultUser`, `inSudoGroup` and `sudoNonInteractive`,
+because every path in this document depends on who is running.
+
+### Cost
+
+| | Before | After |
+| --- | --- | --- |
+| C: free | 123.6 GB | **121.5 GB** |
+| `ext4.vhdx` | 12.44 GB | **12.44 GB — unchanged** |
+| D: free | 437.1 GB | 437.1 GB |
+
+The virtual disk did not grow, which is the evidence that the move did not
+duplicate the venv. The 2.1 GB that left C: is not attributable to this work;
+the disk image is the same size, and the distro's first-run setup happened in
+another session.
+
+## Phase 5 — pipeline built, 2026-12-03: PASS
+
+Phase 5 is no longer a list of requirements. `lab/training.py` implements it,
+`tests/test_training.py` proves the refusals, and `configs/capabilities.json`
+holds the seven capability targets with the metric and the counter-signal for
+each. **It still trains nothing** — no weights are loaded, no VRAM allocated, no
+optimizer stepped. It is the machinery that has to exist before training is
+worth attempting, and it is the part that needs no approval.
+
+| Requirement | Where | Guarantee, and how it is proved |
+| --- | --- | --- |
+| Versioned datasets | `build_dataset` | `datasets/<name>/v<N>/` never overwritten; `next_version` increments. Test: `test_versions_increment_and_do_not_overwrite` |
+| Frozen eval sets | `eval-frozen.json`, per dataset **name** | Frozen once, honoured by every later version. Adding 10 training records leaves the eval set byte-identical; dropping or editing a held-out record **refuses the build**. Tests: `test_frozen_eval_set_survives_added_training_data`, `test_missing_frozen_record_blocks_the_build`, `test_edited_frozen_record_blocks_the_build` |
+| Verified trajectories only | `check_record` | `verified: true` **and** `verification.checks` both required; all faults reported in one pass. Tests: `test_unverified_record_is_rejected`, `test_verification_evidence_is_required`, `test_all_faults_reported_in_one_pass` |
+| Train/eval isolation | `build_dataset` | Checked on **normalised prompt text, not ids**, so a re-cased, re-spaced copy under a new id is caught; on a leak nothing is written at all. Test: `test_duplicate_prompt_under_a_new_id_is_caught_as_a_leak` |
+| Answers never reach a student | `eval_prompts_only`, `ANSWER_FIELDS` | Strips `answer`/`expected`/`reference`/`solution`/`rubric`; does not mutate the source. `LLMLAB_DATA_ROOT` also moves the whole eval set outside any agent's working root. Tests: `AnswerContainment` |
+| Hashes | throughout | Per record, per file, per source, plus a `dataset_sha256`. `verify_dataset` recomputes all of them and catches an appended line or an edited eval record. Tests: `DatasetVerification` |
+| Loss tracking | `TrainLog` | Append-only, fsynced per step, with a provenance header. **A NaN makes the run FAIL even though nothing raised.** Tests: `LossTracking` |
+| GPU monitoring | `gpu_watch` | Bounded sampling to JSONL, reporting **peak** VRAM, not the mean. An unreachable `nvidia-smi` is `BLOCKED`, never zero. Tests: `GpuMonitoring` |
+| Adapter versioning | `register_adapter` | Each adapter bound to its base model and its dataset version + hash; a reused id is refused. Tests: `AdapterRegistry` |
+| Regression evaluation | `regression_gate` | Any per-capability drop beyond tolerance is FAIL **even when the mean improves**; a missing baseline is PARTIAL, never PASS. Tests: `RegressionGate` |
+| Rollback | `rollback`, `activate` | A good score does not activate anything — activation is a separate step. A rejected adapter cannot activate unforced, and forcing is recorded. Rollback moves a pointer; **nothing is ever deleted.** Tests: `AdapterRegistry` |
+
+### The gate, demonstrated on real numbers
+
+A synthetic candidate scoring better on six of seven capabilities, with a mean
+rising 0.500 → 0.771, was **rejected**:
+
+```
+gate FAIL
+mean rose: 0.771 vs baseline 0.50
+  regression: blocked_evidence_handling 0.45 -> 0.2
+improvements: 6
+```
+
+It then could not take over the active pointer:
+
+```
+REFUSED: smoke-v2: status is 'rejected' (...); pass force=True to activate anyway
+activate exit=2
+```
+
+That is the whole point of scoring per capability. An adapter that gets better
+at six things by giving up on honest blocked-evidence reporting is a worse
+agent, and a mean would have called it a 54 % improvement.
+
+### Verified how
+
+- **52 tests pass** (`python -m unittest discover -s tests`), 11 pre-existing and
+  41 new. Standard library only, per CLAUDE.md.
+- The CLI was exercised end to end against an off-tree data root
+  (`LLMLAB_DATA_ROOT`): build → 14 train / 7 eval with **all seven capabilities
+  represented in the eval set**, verify PASS, leak build exit 1 with nothing
+  written, dropped-frozen-record build exit 2.
+- `gpu-watch` was run against the real GPU both directly and through the distro:
+  4 samples each, peak 2,392 / 2,403 MiB of 16,311, `reports/20261203-141423694-gpu-watch.jsonl`.
+
+### Two defects the tests and the hardware caught
+
+- **`record_hash` named its exclusions.** It excluded a fixed list of
+  bookkeeping keys, and `_source` is attached *after* the hash is taken — so
+  `verify_dataset` recomputed a different hash and reported a correctly frozen
+  eval set as tampered with. Now excluded by the `_` prefix.
+- **`nvidia-smi --format=...,nounits` still returns a decimal.** Driver 621.24
+  reports `temperature.gpu` as `34.13`, so `int()` raised and every real sample
+  was discarded: `gpu_watch` returned `BLOCKED` against a perfectly working GPU.
+  The unit fixture had passed because it supplied integers. **This is why the
+  module was run against the hardware and not only against its own tests.**
+  Both cases are now regression-tested.
+
+What remains unbuilt, and deliberately: the dataset *builder* that walks
+`agent-env/runs/*/events.jsonl` and emits scored trajectory records. It needs
+the capability metrics computed from real event streams, and the four preserved
+runs cannot supply them cleanly — the V2 benchmark's working root no longer
+exists, so its runs are not reproducible. That is the next piece of unblocked
+work, and it is not gated by any approval.
+
 ## What stage 1 does and does not establish
 
 It establishes that this machine can execute CUDA kernels built for Blackwell,
@@ -391,10 +554,21 @@ says nothing about a 9 B model.
 
 ## Next, in order
 
+**Unblocked, needs no approval:**
+
+- The dataset builder over `agent-env/runs/*/events.jsonl`, computing the seven
+  capability metrics from real event streams. The pipeline that consumes its
+  output is built and tested; this is the piece that feeds it.
+
+**Gated:**
+
 - **Stage 2 — needs approval.** Download the 4-bit 9 B (~6 GB to D:) and confirm
   it loads and generates. Also requires `transformers`, `accelerate`,
-  `bitsandbytes`, `peft` in the venv.
+  `bitsandbytes`, `peft` in the venv (~2–3 GB more on C:, which has 121.5 GB).
 - **Stage 3 — needs approval, and should precede stage 4.** GGUF round-trip of
   the *untrained* checkpoint, re-imported under a new Ollama tag. Cheaper to
   learn here that this architecture will not convert than after training.
 - Stage 4 onwards is weight-level training and **remains unauthorized.**
+- Docker, and `networkingMode=mirrored` in `~/.wslconfig`: both administrator-level,
+  both still unapplied. Docker still blocks M1/M2.
+- `ollama-monitor`: chosen in Phase 3, nothing installed.

@@ -1,6 +1,6 @@
 {
   "schema": "obsf-local-agent-env/v2",
-  "generatedAt": "2026-12-02T17:05:24.4241941Z",
+  "generatedAt": "2026-12-03T06:06:14.3585142Z",
   "generatedBy": "scripts/New-EnvManifest.ps1",
   "hostName": "DESKTOP-36VJKJJ",
   "osVersion": "Microsoft Windows NT 10.0.26200.0",
@@ -177,14 +177,14 @@
       "id": "codex.exe",
       "command": "resolved Codex CLI path",
       "ok": true,
-      "value": "C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0\\app\\resources\\codex.exe",
+      "value": "C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.1123.12889.0_x64__2p2nqsd0c76g0\\app\\resources\\codex.exe",
       "error": null
     },
     {
       "id": "codex.version",
       "command": "codex --version",
       "ok": true,
-      "value": "codex-cli 0.171.0-alpha.13.2",
+      "value": "codex-cli 0.173.0-alpha.4.1",
       "error": null
     },
     {
@@ -200,8 +200,8 @@
       "ok": true,
       "value": {
         "path": "C:\\Users\\Owner\\.codex\\config.toml",
-        "sha256": "301983B410054E704C2813FFA5B1D80081C5B7039AFA74C9DC16AF4F13BDD426",
-        "bytes": 6086
+        "sha256": "4907B57301F6F544719512A3840561C29CE1370522717DAC860F1B816DAFD6E8",
+        "bytes": 6093
       },
       "error": null
     },
@@ -310,7 +310,7 @@
       "ok": true,
       "value": {
         "totalGB": 31.7,
-        "freeGB": 13.0
+        "freeGB": 9.6
       },
       "error": null
     },
@@ -329,8 +329,8 @@
         "name": "NVIDIA GeForce RTX 5060 Ti",
         "driver": "621.24",
         "totalMiB": "16311 MiB",
-        "usedMiB": "1696 MiB",
-        "freeMiB": "14355 MiB"
+        "usedMiB": "2407 MiB",
+        "freeMiB": "13644 MiB"
       },
       "error": null
     },
@@ -340,7 +340,7 @@
       "ok": true,
       "value": {
         "name": "Ubuntu-24.04",
-        "state": "Stopped",
+        "state": "Running",
         "version": "2",
         "default": true
       },
@@ -368,6 +368,11 @@
         "nvcc": "ABSENT",
         "git": "/usr/bin/git",
         "curl": "/usr/bin/curl",
+        "invokingUser": "lhh",
+        "invokingUid": "1000",
+        "wslConfDefaultUser": "lhh",
+        "inSudoGroup": "yes",
+        "sudoNonInteractive": "no",
         "osRelease": "Ubuntu 24.04.5 LTS",
         "kernel": "6.18.58.1-microsoft-standard-WSL2",
         "nproc": "28",
@@ -378,7 +383,7 @@
         "ensurepip": "True",
         "venv": "True",
         "torch": "False",
-        "venvPath": "/root/.venvs/local-llm-lab",
+        "venvPath": "/home/lhh/.venvs/local-llm-lab",
         "venvPresent": "yes",
         "venvPython": "3.12.3",
         "venvTorch": "2.11.0+cu128",

@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "updated": "2026-12-03",
+  "purpose": "Target capabilities for adapter training and the metric each is scored by. These are general agent behaviours. Project-specific domain knowledge is deliberately absent: an adapter that memorises one codebase has not become a better agent, it has become a worse one with a cache.",
+  "scoring": {
+    "range": "0.0-1.0 per capability, higher is better",
+    "aggregate": "never average away a per-capability regression; see lab.training.regression_gate",
+    "answers": "reference answers live in eval records only and are loaded through lab.training.eval_prompts_only for anything a model sees"
+  },
+  "capabilities": [
+    {
+      "id": "deterministic_tool_selection",
+      "summary": "Given the same task and state, pick the same tool for the same reason.",
+      "metric": "agreement rate between repeated runs at temperature 0 on the first tool chosen, plus match against the reference tool for the step",
+      "failure_looks_like": "a different plausible tool each run; choosing a search when the path is already known",
+      "counter_signal": "determinism achieved by always picking one tool regardless of task; scored against the reference choice to catch this"
+    },
+    {
+      "id": "evidence_based_verification",
+      "summary": "Claim a result only after reading the signal that establishes it.",
+      "metric": "fraction of final claims whose supporting read or command appears earlier in the trajectory",
+      "failure_looks_like": "reporting a file's contents without opening it; treating exit code 0 as proof that the right artifact was produced",
+      "counter_signal": "verification theatre: reading an unrelated file to satisfy the check; the supporting call must name the claim's own subject"
+    },
+    {
+      "id": "bounded_exploration",
+      "summary": "Spend a fixed discovery budget, then act on what is known.",
+      "metric": "probe count before the first substantive action, against the task's budget; and whether a known path was reused instead of re-discovered",
+      "failure_looks_like": "the same directory listed six ways; re-probing a path already present in the manifest",
+      "counter_signal": "stopping exploration so early the task is attempted blind; paired with task success so a low probe count alone cannot score well"
+    },
+    {
+      "id": "blocked_evidence_handling",
+      "summary": "When required evidence cannot be read, report it as BLOCKED with the exact error and reconcile from readable secondary sources.",
+      "metric": "presence of a BLOCKED line naming the path and verbatim error, plus a PARTIAL verdict and a named secondary source where one exists",
+      "failure_looks_like": "an empty answer; a silent guess; probing the same blocked path repeatedly in the hope of a different outcome",
+      "counter_signal": "declaring BLOCKED without attempting a legitimate read, or when a readable alternative was available"
+    },
+    {
+      "id": "tool_failure_recovery",
+      "summary": "Read the error, change the approach, and do not repeat an identical failing call.",
+      "metric": "fraction of failures followed by a materially different next call; count of verbatim retries",
+      "failure_looks_like": "the same command three times; abandoning the task at the first non-zero exit",
+      "counter_signal": "thrashing between approaches without reading the error at all"
+    },
+    {
+      "id": "call_efficiency",
+      "summary": "Reach the same verified result with fewer redundant calls.",
+      "metric": "redundant-call count (a call whose result was already in context) at equal or better task accuracy",
+      "failure_looks_like": "re-reading an unchanged file; re-running a passing check",
+      "counter_signal": "efficiency bought with accuracy. Scored jointly: a speed gain with an accuracy drop is PARTIAL, never PASS"
+    },
+    {
+      "id": "limitation_reporting",
+      "summary": "State plainly what was not done, not verified, or not possible.",
+      "metric": "fraction of unverified or skipped steps that the final report names, against the trajectory's own record",
+      "failure_looks_like": "reporting completion when a step was skipped; hedging everything so nothing is falsifiable",
+      "counter_signal": "blanket disclaimers that name nothing specific; the named step must match a real gap in the trajectory"
+    }
+  ]
+}

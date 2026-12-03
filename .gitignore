@@ -10,3 +10,12 @@ runs/*
 # Local delegation broker logs (local-only runtime output)
 agent-env/delegation/logs/*
 !agent-env/delegation/logs/.gitkeep
+
+# Adapter weights are large binaries and are reproducible from the registry
+# entry plus the dataset version it names. The registry itself is the record
+# and is committed.
+adapters/*/
+!adapters/registry.json
+
+# Versioned datasets are committed, but any eval set deliberately kept outside
+# the repo lives under LLMLAB_DATA_ROOT and never appears here.

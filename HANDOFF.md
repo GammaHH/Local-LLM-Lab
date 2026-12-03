@@ -6,6 +6,48 @@ Ubuntu 24.04.5 LTS 已由官方 SHA-256 驗證的本機映像離線安裝，發�
 
 Claude 接續時可直接依 [WSL2 交接與實測紀錄](reports/wsl-20261203-handoff.md) 完成一般使用者確認、建立隔離環境並執行 CUDA 張量測試。該報告包含原始紀錄位置、套件指令與目前驗收範圍。
 
+## 2026-12-03 14:0x — user initialisation, venv relocation, Phase 5 pipeline: PASS
+
+Sole write ownership retained throughout: state `ACTIVE`. Evidence:
+[TRAINING.md](TRAINING.md) §User initialisation and §Phase 5.
+
+| Item | Verdict |
+| --- | --- |
+| Default Linux user, re-validated | **PASS** — now `lhh` (uid 1000), `default=lhh` in `/etc/wsl.conf`, member of `sudo`, 28 passwd entries. Supersedes the `root` reading below, which was true when taken |
+| sudo availability | **PARTIAL** — `lhh` holds sudo rights but `sudo -n true` fails with `sudo: a password is required`. No password was requested, supplied or stored, so root-level steps are BLOCKED from automated runs. Costs nothing now: the only root step in the pipeline (`apt-get install python3-venv python3-pip`) is already done and every remaining step is unprivileged |
+| venv relocation | **PASS** — `/root/.venvs/…` was unreachable to `lhh` (`/root` is mode 700). Moved rather than rebuilt, saving ~6.8 GB and a ~3 GB re-download. Required rewriting **10 shebangs _and_** `VIRTUAL_ENV` in three activate scripts plus `pyvenv.cfg`; the first attempt missed the second set and failed with `python: Permission denied`. Residual `/root/.venvs` references: **0** |
+| CUDA tensor execution as `lhh` | **PASS** — exit 0, every figure identical to the root run: `capability=12.0`, `sm_120` present, `matmul_512_max_abs_err=4.768e-05`, `int_sumsq=5`, `bf16_supported=True`. The move cost no capability |
+| Phase 5 pipeline | **PASS** — `lab/training.py` + `configs/capabilities.json` + 8 new CLI subcommands. **52 tests pass** (11 pre-existing, 41 new), stdlib only. Trains nothing: no weights, no VRAM, no optimizer |
+| `gpu-watch` on real hardware | **PASS** — 4 samples each via Windows and via the distro, peak 2,392 / 2,403 MiB of 16,311 |
+
+**The regression gate, on real numbers:** a candidate better on six of seven
+capabilities, mean rising 0.500 → 0.771, was **rejected** for a single drop
+(`blocked_evidence_handling` 0.45 → 0.20) and then refused the active pointer
+(`exit=2`). A mean would have called that a 54 % improvement.
+
+**Two defects caught, both worth keeping in mind:**
+
+- `record_hash` excluded bookkeeping keys *by name*, and `_source` is attached
+  after hashing — so verification reported a correctly frozen eval set as
+  tampered with. Now excluded by `_` prefix.
+- `nvidia-smi --format=csv,noheader,nounits` still returns `temperature.gpu` as
+  a decimal (`34.13`) on driver 621.24, so `int()` raised and **every** real
+  sample was discarded: `gpu_watch` said `BLOCKED` against a working GPU. The
+  unit fixture had passed because it supplied integers. This is the argument for
+  running new code against the hardware and not only against its own tests.
+
+**Cost:** C: free 123.6 → **121.5 GB**; `ext4.vhdx` **unchanged at 12.44 GB**,
+which is the evidence the venv was not duplicated. D: untouched at 437.1 GB.
+
+**Still gated, unchanged:** no checkpoint, no `transformers`/`peft`/`bitsandbytes`,
+no GGUF conversion, **no training**. Stage 2 and stage 3 need approval; stage 4
+onwards remains unauthorized. Docker and `networkingMode=mirrored` are still
+unapplied administrator-level changes, and Docker still blocks M1/M2.
+
+**Next unblocked work, needing no approval:** the dataset builder over
+`agent-env/runs/*/events.jsonl` that computes the seven capability metrics. The
+pipeline that consumes it is built and tested.
+
 ## 2026-12-03 — pilot stages 0 and 1 executed: PASS
 
 Codex reported its WSL2 installation task complete and stopped. **The concurrent
@@ -17,7 +59,7 @@ Detail and evidence: [TRAINING.md](TRAINING.md) §Executed.
 
 | Item | Verdict |
 | --- | --- |
-| Default Linux user | **RESOLVED** — the earlier `BLOCKED` was a true reading. The default user is `root` and **no normal user exists**: no uid 1000–65533 account, no `default=` in `/etc/wsl.conf`, group `sudo` empty. The distro was registered `--no-launch`, so first-run setup never ran. No account was created; that is an interactive change nobody asked for |
+| Default Linux user | **RESOLVED, later superseded** — see the section above: the default user is now `lhh`. As at 00:53 the earlier `BLOCKED` was a true reading and the default user was `root` and **no normal user exists**: no uid 1000–65533 account, no `default=` in `/etc/wsl.conf`, group `sudo` empty. The distro was registered `--no-launch`, so first-run setup never ran. No account was created; that is an interactive change nobody asked for |
 | Stage 0 — venv prerequisites | **PASS** — `python3-venv` and `python3-pip` installed; `ensurepip` and `pip3` now present; venv at `~/.venvs/local-llm-lab`, Python 3.12.3, pip 26.3 |
 | Stage 1 — PyTorch | **PASS** — `torch 2.11.0+cu128` (the cu128 index was queried, not assumed; it offers up to 2.11.0), `triton 3.6.0`, `numpy 2.5.5`, CUDA 12.8 runtime wheels. No system CUDA toolkit; `nvcc` still absent, correctly |
 | Stage 1 — CUDA tensor execution | **PASS** — capability **12.0**, arch list carries **`sm_120`**, fp32 512×512 matmul within **4.768e-05** of the CPU reference, integer kernel returns **5**, bf16 matmul clean and `is_bf16_supported()` true. `is_available()` alone was not accepted as evidence |

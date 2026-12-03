@@ -9,6 +9,26 @@
 - 已盤點：Python 3.12.3、glibc 2.39，缺 `ensurepip`、`pip`、`torch` 與 `nvcc`。PyTorch CUDA 張量測試待環境安裝。
 - BLOCKED：無人值守沙箱拒絕 WSL 存取，預設 Linux 使用者仍待確認。原始日誌、精確雜湊與接續指令見 [WSL2 交接與實測紀錄](reports/wsl-20261203-handoff.md)。
 
+## 2026-12-03 使用者初始化、venv 搬遷、Phase 5 管線
+
+本工作階段全程保持唯一寫入權（`ACTIVE`）。完整證據見 [TRAINING.md](TRAINING.md) §User initialisation 與 §Phase 5。
+
+- **PASS 預設 Linux 使用者已重新確認為 `lhh`（uid 1000）**：`/etc/wsl.conf` 的 `default=lhh`、屬於 `sudo` 群組、`/etc/passwd` 28 筆。這取代下方 00:53 的 `root` 讀數——那個讀數在當時是真的。
+- **PARTIAL sudo**：`lhh` 有 sudo 權限，但 `sudo -n true` 回報 `sudo: a password is required`。**未索取、未提供、未儲存任何密碼**，所以自動化流程中需要 root 的步驟一律 BLOCKED。目前不造成損失：管線裡唯一需要 root 的步驟（`apt-get install python3-venv python3-pip`）已完成，其餘步驟都不需特權。
+- **PASS venv 搬遷**：`/root` 是 700，`lhh` 讀不到原本的 venv。選擇搬移而非重建，省下約 6.8 GB 磁碟與約 3 GB 重新下載（root 的 pip cache 同樣讀不到）。搬移需要改寫 **10 個 shebang**，**以及** 三個 activate 腳本與 `pyvenv.cfg` 裡的 `VIRTUAL_ENV`；第一次只改了前者，驗收測試以 `python: Permission denied` 失敗——不是 not found，因為 `activate` 把舊的 `/root/...` 加到 `PATH`，而走訪 700 的 `/root` 回的是 EACCES。殘留的 `/root/.venvs` 參照為 **0**。失敗日誌保留於 `reports/20261203-140351161-wsl-cuda-verify-as-lhh.log`。
+- **PASS 以 `lhh` 重新驗證 CUDA 張量執行**：exit 0，所有數值與 root 時完全一致（`capability=12.0`、含 `sm_120`、matmul 誤差 `4.768e-05`、整數核心 `5`、`bf16_supported=True`）。搬遷沒有損失任何能力。四個階段腳本與 manifest 探測都以 `$HOME/.venvs/local-llm-lab` 定位，因此無需修改即自動跟隨使用者變更。
+- **PASS Phase 5 訓練管線已建置**：`lab/training.py`、`configs/capabilities.json`（七項能力，各帶度量與反向訊號）、8 個新 CLI 子命令、`tests/test_training.py`。**52 項測試全數通過**（11 項既有、41 項新增），僅用標準庫。**完全不訓練**：不載入權重、不配置 VRAM、不執行 optimizer。
+  - 凍結評估集是按**資料集名稱**凍結，不是按版本：新增 10 筆訓練資料後評估集完全不變；刪除或修改任一保留筆資料則**直接拒絕建置**。
+  - 訓練／評估隔離是比對**正規化後的題目文字，不是 id**，所以換 id、改大小寫、改空白的複製品會被抓到，而且一旦洩漏就什麼都不寫。
+  - 參考答案透過 `eval_prompts_only` 從模型可見的視圖中剝除；`LLMLAB_DATA_ROOT` 還能把整個評估集放到受測代理的工作根目錄之外。
+  - **回歸閘門實測**：某候選在七項中有六項更好、平均由 0.500 升到 0.771，仍被**判為 FAIL**（`blocked_evidence_handling` 0.45 → 0.20），且無法取得 active 指標（`exit=2`）。用平均值會把它當成 54 % 的進步。
+  - 好成績**不會**自動啟用；啟用是獨立步驟。被拒絕的 adapter 不能在未強制的情況下啟用，強制會被記錄。rollback 只移動指標，**不刪除任何東西**。
+- **PASS `gpu-watch` 實機驗證**：經 Windows 與經發行版各取 4 筆樣本，峰值 2,392／2,403 MiB（共 16,311）。
+- **測試與實機各抓到一個缺陷**：（1）`record_hash` 以名單方式排除記帳欄位，而 `_source` 是在雜湊之後才掛上，導致驗證把正確凍結的評估集誤判為被竄改；改為以 `_` 前綴排除。（2）`nvidia-smi --format=...,nounits` 在驅動 621.24 上仍把 `temperature.gpu` 回成小數 `34.13`，`int()` 因此拋錯並丟棄**每一筆**真實樣本，`gpu_watch` 對一張正常工作的 GPU 回報 `BLOCKED`；單元測試的假資料給的是整數所以沒抓到。**這就是新程式必須對著實機跑、不能只對著自己的測試跑的理由。** 兩者都已加上回歸測試。
+- 成本：C: 可用 123.6 → **121.5 GB**；`ext4.vhdx` **維持 12.44 GB 不變**，這正是 venv 沒有被複製一份的證據。D: 未動，仍餘 437.1 GB。
+- **仍然受管制且未變**：未下載 checkpoint、未安裝 `transformers`／`peft`／`bitsandbytes`、未做 GGUF 轉換、**未訓練**。階段 2、3 需核准，階段 4 起仍未授權。Docker 與 `networkingMode=mirrored` 仍是未套用的管理員層級變更，Docker 仍擋住 M1／M2。
+- **下一項不需核准的工作**：走訪 `agent-env/runs/*/events.jsonl` 並計算七項能力度量的資料集建置器。消費它的管線已經建好並測過。
+
 ## 2026-12-03 Pilot 階段 0／1 已執行
 
 Codex 已完成 WSL2 安裝任務並停止開發，**並行寫入者的阻塞解除**，本工作階段取得唯一寫入權（`ACTIVE`）。開始前已確認：worktree 乾淨於 `037fdbd`，`D:\OB-SF` 與 `D:\OB-SF-Codex` 皆乾淨且各在自己的分支。
