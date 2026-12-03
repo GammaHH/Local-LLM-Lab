@@ -204,9 +204,26 @@ terminal. Add sshd only if you authorise Blocker B.
 
 ## 6. Open questions worth settling before phase 5
 
-1. Can an **external** process read Agent Bridge `usage_limits` outside an
-   agent session? If not, a standalone watcher cannot make the relay decision
-   and the design changes. **This is the first thing to test**, and it is cheap.
+1. ~~Can an **external** process read Agent Bridge `usage_limits`?~~
+   **Answered by inspection — yes, and upstream-compatibly.** The bridge CLI
+   (`dist/cli.mjs`) has **no** usage, limits or quota subcommand among its 37
+   commands, so it is not available that way. But the plugin declares its MCP
+   server as a plain stdio process:
+
+   ```json
+   "mcpServers": { "bridge": { "command": "node",
+     "args": ["${CLAUDE_PLUGIN_ROOT}/dist/server.mjs", "--agent=claude"] } }
+   ```
+
+   So a watcher can spawn that exact published command and call `usage_limits`
+   over MCP stdio with **no agent session involved** — invoking the shipped
+   server, not patching it. A one-shot headless agent is the fallback.
+
+   **Still to prove by execution**, not just inspection: the handshake and a
+   real reading from outside a session. Two things it must not do — reimplement
+   quota reading (the user's instruction, and `usageProbeFor`'s mechanism is
+   unexamined), and read credentials, which `CLAUDE.md` forbids. Calling the
+   bridge avoids both.
 2. Does Codex's WSL install see the same MCP servers? Phase 2 should verify,
    not assume.
 3. DrvFs latency for a long agent session on `/mnt/d` — if it bites, moving the
