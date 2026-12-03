@@ -1,0 +1,2 @@
+claude path=/home/lhh/.nvm/versions/node/v22.23.5/bin/claude real=/home/lhh/.nvm/versions/node/v22.23.5/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe sha256=bddfd8542422b9ffa26d9d21e5cad439fa825a211ec471cbe36b79ba51fbd848 bytes=420069944
+codex path=/home/lhh/.nvm/versions/node/v22.23.5/bin/codex real=/home/lhh/.nvm/versions/node/v22.23.5/lib/node_modules/@openai/codex/bin/codex.js sha256=0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073 bytes=8925

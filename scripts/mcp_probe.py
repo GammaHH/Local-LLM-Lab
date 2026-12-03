@@ -34,21 +34,35 @@ def reader(pipe, out, done):
 
 
 def main():
-    root = os.environ.get("BRIDGE_PLUGIN_ROOT")
-    if not root:
-        print("set BRIDGE_PLUGIN_ROOT to the plugin directory")
-        return 2
-    server = os.path.join(root, "dist", "server.mjs")
-    if not os.path.isfile(server):
-        print(f"BLOCKED: {server} - not found")
-        return 1
-
-    node = os.environ.get("NODE_BIN", "node")
-    agent = os.environ.get("BRIDGE_AGENT", "claude")
     env = dict(os.environ)
-    env["CLAUDE_PLUGIN_ROOT"] = root
 
-    argv = [node, server, f"--agent={agent}"]
+    # Any stdio MCP server can be probed, not only the bridge. MCP_COMMAND is a
+    # JSON array giving the exact published command; it exists so the same
+    # client can check the session-handoff server's tool surface without
+    # spending a model turn on it.
+    explicit = os.environ.get("MCP_COMMAND")
+    if explicit:
+        try:
+            argv = json.loads(explicit)
+        except ValueError:
+            print("BLOCKED: MCP_COMMAND - not valid JSON")
+            return 2
+        if not argv or not isinstance(argv, list):
+            print("BLOCKED: MCP_COMMAND - must be a non-empty JSON array")
+            return 2
+    else:
+        root = os.environ.get("BRIDGE_PLUGIN_ROOT")
+        if not root:
+            print("set BRIDGE_PLUGIN_ROOT, or MCP_COMMAND for another server")
+            return 2
+        server = os.path.join(root, "dist", "server.mjs")
+        if not os.path.isfile(server):
+            print(f"BLOCKED: {server} - not found")
+            return 1
+        node = os.environ.get("NODE_BIN", "node")
+        agent = os.environ.get("BRIDGE_AGENT", "claude")
+        env["CLAUDE_PLUGIN_ROOT"] = root
+        argv = [node, server, f"--agent={agent}"]
     print(f"spawning: {' '.join(argv)}")
     p = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, text=True, env=env,
@@ -97,12 +111,39 @@ def main():
     if listed and listed.get("result"):
         names = [t.get("name") for t in listed["result"].get("tools", [])]
         print(f"tools/list OK: {len(names)} tools")
-        print("usage_limits present:", "usage_limits" in names)
+
+    want = os.environ.get("MCP_TOOL", "usage_limits")
+    if os.environ.get("MCP_LIST_ONLY"):
+        want_schema = set(filter(None, os.environ.get("MCP_SCHEMAS", "").split(",")))
+        tools = {t.get("name"): t for t in (listed["result"].get("tools", []))}
+        for n in sorted(names):
+            print("  tool:", n)
+            if n in want_schema:
+                t = tools.get(n) or {}
+                first = ((t.get("description") or "").splitlines() or [""])[0]
+                print("    desc:", first[:160])
+                schema = t.get("inputSchema") or {}
+                props = schema.get("properties") or {}
+                req = set(schema.get("required") or [])
+                for key in sorted(props):
+                    mark = "*" if key in req else " "
+                    typ = props[key].get("type", "?")
+                    desc = (((props[key].get("description")) or "").splitlines() or [""])[0][:80]
+                    print(f"    {mark} {key} ({typ}): {desc}")
+        p.terminate()
+        print("VERDICT=PASS")
+        return 0
+
+    try:
+        args = json.loads(os.environ.get("MCP_TOOL_ARGS", "{}"))
+    except ValueError:
+        print("BLOCKED: MCP_TOOL_ARGS - not valid JSON")
+        return 2
 
     verdict = "FAIL"
-    if "usage_limits" in names:
+    if want in names:
         send({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-              "params": {"name": "usage_limits", "arguments": {}}})
+              "params": {"name": want, "arguments": args}})
         called = wait_for(3, timeout=120)
         if called is None:
             print("BLOCKED: tools/call usage_limits - no response")
@@ -111,11 +152,11 @@ def main():
         else:
             content = (called.get("result") or {}).get("content") or []
             text = "\n".join(c.get("text", "") for c in content if isinstance(c, dict))
-            print("=== usage_limits, read from OUTSIDE an agent session ===")
+            print(f"=== {want}, read from OUTSIDE an agent session ===")
             print(text.strip()[:1200] or "(empty)")
             verdict = "PASS" if text.strip() else "EMPTY"
     else:
-        print("usage_limits not offered by this server instance")
+        print(f"{want} not offered by this server instance")
 
     try:
         p.stdin.close()

@@ -97,3 +97,85 @@ class Thresholds(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MigrationBinding(unittest.TestCase):
+    """The decision must bind to session-handoff's verified mechanism."""
+
+    WS = "/home/lhh/handoff-acceptance"
+
+    def test_it_builds_the_verified_tool_call(self):
+        req = quota_relay.migrate_request("claude", "codex", "sess-1", self.WS)
+        self.assertEqual(req["name"], "handoff_migrate")
+        self.assertEqual(req["arguments"], {
+            "source_client": "claude", "source_session_id": "sess-1",
+            "target_client": "codex", "workspace": self.WS})
+
+    def test_it_refuses_an_unidentified_session_or_workspace(self):
+        for bad in (None, ""):
+            with self.assertRaises(ValueError):
+                quota_relay.migrate_request("claude", "codex", bad, self.WS)
+            with self.assertRaises(ValueError):
+                quota_relay.migrate_request("claude", "codex", "s", bad)
+
+    def test_it_refuses_a_migration_to_the_same_agent(self):
+        with self.assertRaises(ValueError):
+            quota_relay.migrate_request("claude", "claude", "s", self.WS)
+
+
+class Plans(unittest.TestCase):
+    WS = "/repo"
+
+    def plan(self, usage, **kw):
+        kw.setdefault("session_id", "sess-1")
+        kw.setdefault("workspace", self.WS)
+        return quota_relay.plan(usage, kw.pop("self_agent", "claude"), **kw)
+
+    def test_a_completed_task_plans_nothing(self):
+        p = self.plan({"claude": 95}, task_complete=True)
+        self.assertEqual(p["action"], "done")
+        self.assertIsNone(p["execute"])
+
+    def test_recovered_quota_prefers_resuming_the_same_agent(self):
+        p = self.plan({"claude": 10, "codex": 5}, interrupted=True)
+        self.assertEqual(p["action"], "resume")
+        self.assertEqual(p["agent"], "claude")
+        self.assertEqual(p["execute"]["argv"][:3], ["claude", "--resume", "sess-1"])
+
+    def test_exhausted_quota_relays_through_handoff_migrate(self):
+        p = self.plan({"claude": 95, "codex": 10})
+        self.assertEqual(p["action"], "relay")
+        self.assertEqual(p["agent"], "codex")
+        self.assertEqual(p["execute"]["kind"], "mcp_tool")
+        self.assertEqual(p["execute"]["call"]["name"], "handoff_migrate")
+        self.assertEqual(p["handover"], {"from": "claude", "to": "codex"})
+
+    def test_a_relay_without_a_session_id_holds_rather_than_guessing(self):
+        p = self.plan({"claude": 95, "codex": 10}, session_id=None)
+        self.assertEqual(p["action"], "hold")
+        self.assertIn("cannot migrate", p["reason"])
+
+    def test_another_owner_blocks_the_handover(self):
+        p = self.plan({"claude": 95, "codex": 10},
+                      lease_holder={"agent": "opencode"})
+        self.assertEqual(p["action"], "hold")
+        self.assertIn("single writer", p["reason"])
+
+    def test_the_checkpoint_band_plans_a_checkpoint_only(self):
+        p = self.plan({"claude": 85, "codex": 10})
+        self.assertEqual(p["action"], "checkpoint")
+        self.assertIsNone(p["execute"])
+
+    def test_no_successor_with_room_holds(self):
+        p = self.plan({"claude": 95, "codex": 92})
+        self.assertEqual(p["action"], "hold")
+
+    def test_every_plan_is_inert(self):
+        """A plan may describe an action but must never perform one."""
+        for usage in ({"claude": 5}, {"claude": 85}, {"claude": 95, "codex": 5},
+                      {"claude": 95, "codex": 95}):
+            p = self.plan(usage)
+            self.assertIn(p["action"],
+                          ("resume", "relay", "checkpoint", "continue", "hold", "done"))
+            if p["execute"]:
+                self.assertIn(p["execute"]["kind"], ("argv", "mcp_tool"))
