@@ -6,6 +6,66 @@ Ubuntu 24.04.5 LTS 已由官方 SHA-256 驗證的本機映像離線安裝，發�
 
 Claude 接續時可直接依 [WSL2 交接與實測紀錄](reports/wsl-20261203-handoff.md) 完成一般使用者確認、建立隔離環境並執行 CUDA 張量測試。該報告包含原始紀錄位置、套件指令與目前驗收範圍。
 
+## 2026-12-03 17:xx — dataset builder, stage 2, Benchmark V3, observability
+
+Sole write ownership retained: `ACTIVE`. Detail: [TRAINING.md](TRAINING.md)
+§Executed — stage 2, and §Phase 5.
+
+| Item | Verdict |
+| --- | --- |
+| Dataset builder | **PASS** — `lab/dataset_builder.py`. Five record classes; metrics from the stream, not the run's self-report; credential redaction; answer-key policy; deterministic rebuild proved by building twice |
+| Validation against the 4 real runs | **PASS as a refusal** — under default policy all four are refused, the contaminated one three independent ways. With the answer key supplied, all four carry derived answers, so **these runs yield no training data while the V2 task is also the V2 eval task.** A finding, not a defect |
+| Stage 2 — checkpoint | **PASS** — 18.85 GB, not ~6 GB: the model is multimodal and no trainable 4-bit repo exists. 5 LFS files hash-verified byte-exact against the Hub; revision pinned to the same commit the deployed Ollama model records |
+| Stage 2 — frameworks | **PASS** — transformers 5.25.1, peft 0.22.0, bitsandbytes 0.50.2. **NF4 exercised on sm_120: 0.9956 correlation vs fp32**, adapter gradients flow, base stays frozen. torch unchanged behind a guard |
+| Stage 2 — load and generate | **PASS** — `AutoModelForImageTextToText`, 202.8 s. VRAM 2,365 → 10,104 MiB; **peak 10,394 of 16,311, 5,917 free.** Host RAM cost 926 MB. Replied `READY` exactly and emitted a tool call |
+| Benchmark V3 | **PASS** — hermetic seeded fixture, rebuilds byte-identically. Scoring reuses the builder's metrics so grading and training cannot drift. **Determinism finally measurable**, because V3 scores a run pair |
+| ollama-monitor | **PARTIAL** — installed from commit `600b98d` and loopback-verified, but see the review findings below |
+| Stage 3 — conversion | **BLOCKED** by the permission classifier; harness built and tested, command presented for manual review |
+
+**Three findings that change the training configuration:**
+
+- **A plain 4-bit load is not frozen:** 2,040,130,800 trainable elements. The
+  NF4 base is frozen by quantisation; the vision tower and embedding/head came
+  back trainable in bf16. `configs/qlora-pilot.json` now requires explicit
+  freezing **and a trainable-count assertion that refuses to start.**
+- **Three vocabulary numbers, all real:** 248,044 / 248,077 / 248,320. The
+  embedding table is padded larger than the vocab; an export assuming they
+  match will mis-slice the head.
+- **The tool-call format is more specific than the template showed.** The
+  template revealed `<function=...>`; only a real generation showed
+  `<parameter=NAME>value</parameter>` nested inside. That is the likeliest
+  silent casualty of GGUF conversion.
+
+**ollama-monitor, and how the review changed the install:** `main.py` binds
+`0.0.0.0` with **no environment override**, exposing the dashboard *and* its
+Ollama proxy to the LAN, and `/api/auth/setup` is unauthenticated until a
+password exists — empirically confirmed, `{"password_set":false}`. It is
+therefore never launched through `main.py`; `uvicorn main:app --host 127.0.0.1`
+bypasses that block with no edit to third-party source, and the listener was
+verified bound to `127.0.0.1` only. The Windows installer is **not run**: it
+requires Administrator and silently winget-installs NSSM as an auto-start
+service. It also had to go on Windows, not WSL — in the distro it found no
+Ollama logs and could not reach the API, the same NAT limit already recorded.
+The project is 4 stars, created 2026-06-14 and untouched since 2026-06-15. The
+documented `/api/health` path does not exist.
+
+**BLOCKED lines, exactly:**
+
+- `BLOCKED: convert_hf_to_gguf.py - Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight].`
+- `BLOCKED: sudo - sudo: a password is required` (unchanged; no password requested, supplied or stored)
+
+**Resource position:** D: 419 GB free (checkpoint 18.85 GB + HF cache + tools).
+C: unchanged by this cycle. GPU returns to ~2.4 GB idle after each probe.
+
+**Two defects found by running things rather than reading them:** the path
+matcher accepted only backslash drive paths, so forward-slash and POSIX paths
+matched nothing and every path-derived metric under-counted silently — a score
+of 1.0 from seeing *no* paths is indistinguishable from a perfect one. And the
+Authorization redaction let `\S+` consume the word "Bearer" and stop,
+publishing the token while reporting that it had fired. Both regression-tested.
+
+**138 tests pass. No optimizer step has been taken.**
+
 ## 2026-12-03 14:0x — user initialisation, venv relocation, Phase 5 pipeline: PASS
 
 Sole write ownership retained throughout: state `ACTIVE`. Evidence:

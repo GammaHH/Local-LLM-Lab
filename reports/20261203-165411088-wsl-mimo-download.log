@@ -3,4 +3,25 @@ D:\                 660G  223G      438G  34% /mnt/d
 /home/lhh/.venvs/local-llm-lab/lib/python3.12/site-packages/huggingface_hub/constants.py:302: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
   warnings.warn(
 Fetching 17 files:   0%|          | 0/17 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Fetching 17 files:   6%|▌         | 1/17 [00:00<00:05,  2.77it/s]Fetching 17 files:  18%|█▊        | 3/17 [00:00<00:03,  4.61it/s]Fetching 17 files:  29%|██▉       | 5/17 [00:00<00:01,  6.22it/s]
+Fetching 17 files:   6%|▌         | 1/17 [00:00<00:05,  2.77it/s]Fetching 17 files:  18%|█▊        | 3/17 [00:00<00:03,  4.61it/s]Fetching 17 files:  29%|██▉       | 5/17 [00:00<00:01,  6.22it/s]Fetching 17 files:  41%|████      | 7/17 [18:33<39:16, 235.69s/it]Fetching 17 files:  47%|████▋     | 8/17 [18:34<27:09, 181.08s/it]Fetching 17 files:  53%|█████▎    | 9/17 [18:34<18:08, 136.03s/it]Fetching 17 files:  59%|█████▉    | 10/17 [18:34<11:42, 100.39s/it]Fetching 17 files:  65%|██████▍   | 11/17 [19:59<09:36, 96.15s/it] Fetching 17 files:  71%|███████   | 12/17 [20:01<05:49, 69.86s/it]Fetching 17 files:  76%|███████▋  | 13/17 [20:03<03:21, 50.47s/it]Fetching 17 files:  82%|████████▏ | 14/17 [20:15<01:57, 39.25s/it]Fetching 17 files:  88%|████████▊ | 15/17 [23:02<02:32, 76.49s/it]Fetching 17 files:  94%|█████████▍| 16/17 [24:35<01:21, 81.42s/it]Fetching 17 files: 100%|██████████| 17/17 [24:43<00:00, 59.76s/it]Fetching 17 files: 100%|██████████| 17/17 [24:43<00:00, 87.27s/it]
+downloaded_to=/mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f
+=== on-disk size ===
+18G	/mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f
+5276436216  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/model-00001-of-00004.safetensors
+5234499504  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/model-00003-of-00004.safetensors
+5033171280  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/model-00002-of-00004.safetensors
+3275613848  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/model-00004-of-00004.safetensors
+  19989325  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/tokenizer.json
+   6722759  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/vocab.json
+   3353259  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/merges.txt
+     69217  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/model.safetensors.index.json
+      4999  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/README.md
+      3916  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/chat_template.jinja
+      2784  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/config.json
+      1570  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/.gitattributes
+      1191  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/processor_config.json
+      1165  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/tokenizer_config.json
+       443  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/preprocessor_config.json
+       385  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/video_preprocessor_config.json
+       126  /mnt/d/LLM-Models/checkpoints/MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/generation_config.json
+DOWNLOAD_EXIT=0

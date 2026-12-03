@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "name": "qlora-pilot-001",
+  "status": "NOT RUN. Optimizer-driven weight training is unauthorized. This file is the configuration a run would use, pinned so that the run is reproducible when it is authorized.",
+  "updated": "2026-12-03",
+  "base_model": {
+    "repo": "XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B",
+    "revision": "1f09ddcc1a0ea45751ae0dfe2af20d533168c46f",
+    "local_path": "D:\\LLM-Models\\checkpoints\\MiMo-V2.6-Distill-Qwen-9B@1f09ddcc1a0ea45751ae0dfe2af20d533168c46f",
+    "license": "mit",
+    "architecture": "Qwen3_5ForConditionalGeneration",
+    "on_disk_GB": 18.85,
+    "integrity": "5 LFS-hashed files verified byte-exact against the Hub; 12 small files carry no recorded LFS oid and are reported unverified rather than assumed good",
+    "note": "Multimodal: a qwen3_5_text tower of 32 layers at hidden 4096 plus a qwen3_5_vision tower. The revision is the same commit the deployed Ollama model records, so the trainable weights and the inference model are provably the same."
+  },
+  "why_not_the_base_qwen": "Qwen/Qwen3.5-9B would have been ~6 GB smaller and is the wrong model. The distillation is the thing being adapted; training the base would measure something else entirely.",
+  "quantization": {
+    "load_in_4bit": true,
+    "bnb_4bit_quant_type": "nf4",
+    "bnb_4bit_use_double_quant": true,
+    "bnb_4bit_compute_dtype": "bfloat16",
+    "verified": "NF4 kernels execute on this GPU (sm_120): a quantised matmul correlates 0.9956 with its fp32 reference. Import alone was not accepted as evidence."
+  },
+  "lora": {
+    "r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "bias": "none",
+    "task_type": "CAUSAL_LM",
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "modules_to_save": [],
+    "vision_tower": "excluded",
+    "vision_tower_rationale": "The target capabilities are text-and-tool agent behaviours. Adapting the vision tower would spend VRAM on a modality no capability in configs/capabilities.json measures, and would make the adapter harder to convert."
+  },
+  "training": {
+    "per_device_train_batch_size": 1,
+    "gradient_accumulation_steps": 16,
+    "effective_batch_size": 16,
+    "num_train_epochs": 1,
+    "learning_rate": 0.0001,
+    "lr_scheduler_type": "cosine",
+    "warmup_ratio": 0.03,
+    "max_grad_norm": 1.0,
+    "optim": "paged_adamw_8bit",
+    "bf16": true,
+    "fp16": false,
+    "gradient_checkpointing": true,
+    "max_seq_length": 4096,
+    "seed": 20261203,
+    "data_seed": 20261203,
+    "logging_steps": 1,
+    "save_strategy": "epoch",
+    "report_to": "none",
+    "report_to_rationale": "Nothing leaves the machine. Loss goes to lab.training.TrainLog and GPU samples to lab.training.gpu_watch, both local JSONL."
+  },
+  "sequence_length_rationale": "The model supports 262144 positions. 4096 is chosen because attention memory grows with sequence length and 16 GB is the whole budget; the trajectories in the corpus are far shorter than 4096 anyway. Raising it is the first thing to try if VRAM turns out to have headroom, and the first thing to cut if it does not.",
+  "data": {
+    "corpus_builder": "python -m lab corpus-build",
+    "domain_policy": "abstract",
+    "derived_answers": "reject",
+    "derived_answers_rationale": "The four preserved V2 runs all carry values that are also the answer key for the V2 eval task, so under the safe policy they yield no training records. New data must come from Benchmark V3, whose answer key is derived from a fixture the agent cannot reach.",
+    "frozen_eval": "datasets/<name>/eval-frozen.json, frozen per dataset name so added training data cannot move the goalposts",
+    "answer_containment": "eval records are loaded through lab.training.eval_prompts_only for anything a model sees; LLMLAB_DATA_ROOT can move the whole eval set outside the agent's working root",
+    "status": "BLOCKED on data, not on configuration. The pipeline and the builder are built and tested; the corpus is empty because no admissible trajectories exist yet."
+  },
+  "acceptance": {
+    "pre_training": [
+      "python -m lab dataset-verify --name <ds> must print PASS",
+      "python -m lab corpus-rebuild-check must print deterministic: true",
+      "stage 3 round-trip of the UNTRAINED checkpoint must pass before any training run"
+    ],
+    "post_training": [
+      "loss log summarise() must report verdict PASS; a NaN fails the run even at exit 0",
+      "peak VRAM from lab.training.gpu_watch must be recorded, not estimated",
+      "python -m lab adapter-eval gates per capability: any drop beyond tolerance is FAIL even if the mean rises",
+      "activation is a separate deliberate step; a good score activates nothing"
+    ],
+    "rollback": "adapters are additive, so rollback is `python -m lab adapter-rollback`. Ollama tags of deployed models are never overwritten; the experimental tag is deleted. Nothing is ever removed from the registry."
+  },
+  "vram_budget": {
+    "device": "RTX 5060 Ti, 16311 MiB total as nvidia-smi reports it, 16284 MiB as torch sees it",
+    "measured_nf4_inference_load": {
+      "model_resident_MiB": 7739,
+      "peak_including_generation_MiB": 10394,
+      "free_at_peak_MiB": 5917,
+      "verdict": "9B QLoRA fits. The earlier first-principles estimate of ~8.5 GB peak was close; measured inference peak is 10.4 GB including 2.4 GB already in use by the desktop."
+    },
+    "headroom_policy": "If measured peak exceeds ~14 GB, cut max_seq_length first, then gradient_accumulation stays and batch size is already 1."
+  },
+  "unauthorized": [
+    "Any optimizer step. This configuration exists so that the first real run is reproducible, not so that it can be started."
+  ],
+  "measured_load": {
+    "source": "reports/20261203-172127074-wsl-mimo-load-probe.log and D:/LLM-Models/roundtrip/hf-side.json",
+    "loader": "AutoModelForImageTextToText (AutoModelForCausalLM is not the right class for this architecture)",
+    "load_seconds": 202.8,
+    "vram_before_MiB": 2365,
+    "vram_after_load_MiB": 10104,
+    "vram_model_cost_MiB": 7739,
+    "torch_allocated_after_load_MiB": 7525.3,
+    "vram_peak_during_greedy_generation_MiB": 10394,
+    "vram_total_MiB": 16311,
+    "headroom_at_inference_peak_MiB": 5917,
+    "host_ram_available_before_MB": 14714,
+    "host_ram_available_after_MB": 13788,
+    "host_ram_cost_MB": 926,
+    "note": "Host RAM barely moved, so the load is not RAM-bound. The 16 GB VRAM budget is the binding constraint and it has ~5.9 GB free at inference peak."
+  },
+  "freezing": {
+    "requirement": "prepare_model_for_kbit_training, then freeze everything except the LoRA adapters, and assert the trainable count before the first step.",
+    "why": "MEASURED, not assumed: a plain 4-bit from_pretrained reported 2,040,130,800 trainable elements. The NF4 base is frozen by quantisation, but the vision tower and the embedding/head layers came back trainable in bf16. Training those would blow the 16 GB budget and would also adapt a modality no capability in configs/capabilities.json measures.",
+    "acceptance": "trainable parameter count must be within the LoRA adapter's own size (r=16 over 7 projections, roughly tens of millions), and the run must refuse to start otherwise."
+  },
+  "param_counting_caveat": "sum(p.numel()) reported 5,724,972,272 on the 4-bit load. That is not the parameter count: bitsandbytes stores NF4 weights packed, so element counts understate a 9B model. Use the safetensors index total_size (18,819,627,488 bytes at bf16) for parameter accounting.",
+  "tokenizer_findings": {
+    "class_resolved": "Qwen3_5Tokenizer (tokenizer_config.json declares Qwen2Tokenizer; transformers resolves a subclass)",
+    "vocab_size": 248044,
+    "len_tokenizer": 248077,
+    "config_text_vocab_size": 248320,
+    "note": "Three different numbers, all real: the tokenizer's vocab, the tokenizer including added tokens, and the embedding table in config.text_config. The embedding table is padded larger than the vocab. An adapter export that assumes they are equal will silently mis-slice the head.",
+    "eos_token_id": 248046,
+    "bos_token_id": null,
+    "pad_token_id": 248044
+  },
+  "tool_call_format": {
+    "observed_generation": "<think></think><tool_call><function=read_file><parameter=path>/tmp/a.txt</parameter></function></tool_call><|im_end|>",
+    "shape": "function_xml",
+    "argument_style": "parameter_tags",
+    "note": "Measured from a real greedy generation, not read off the template. The template revealed <function=...>; the <parameter=NAME> nesting had to be observed. This is the single most likely thing to break in GGUF conversion, which is why stage 3 compares it explicitly."
+  }
+}

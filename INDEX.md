@@ -36,6 +36,19 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 | `scripts/wsl_cuda_verify.py` | **The CUDA acceptance test.** Checks the wheel's compiled arch list for `sm_120` *and* verifies fp32, integer and bf16 arithmetic against a CPU reference. `is_available()` alone is not evidence. Exit 0 only on `VERDICT=PASS` |
 | `scripts/wsl-default-user.sh` | Read-only check of the distro's user configuration; resolves the earlier BLOCKED default-user item |
 | `lab/training.py` | **The Phase 5 training pipeline.** Versioned datasets, eval sets frozen per dataset *name*, verified-trajectory admission, leak detection on normalised text, hashes, loss and GPU logging, adapter registry, regression gate and rollback. **Trains nothing** — no weights, no VRAM, no optimizer. `LLMLAB_DATA_ROOT` moves eval data outside any agent's working root |
+| `lab/dataset_builder.py` | **The dataset builder over real event streams.** Five record classes kept apart; capability metrics computed from the stream, not the run's self-report; credential redaction; answer-key policy; deterministic rebuild. Refuses more than it admits, on purpose |
+| `lab/benchmark_v3.py` | **Benchmark V3: hermetic fixture and per-capability scorer.** Generated from a seed so it rebuilds byte-identically — V2's fixture pointed at a worktree that was renamed, which is why its runs can never be re-run. Scoring reuses the builder's metrics so grading and training cannot drift |
+| `lab/roundtrip.py` | **The stage 3 verdict.** Compares tokenizer ids, special token ids, chat template, greedy generations and tool-call shape before and after GGUF conversion. No partial credit: one difference is FAIL, because each of them changes answers |
+| `configs/capabilities.json` | *(see above)* |
+| `configs/domain-terms.json` | Project terms that must not be trained in, with neutral placeholders. `--domain-policy reject` refuses records containing them; `abstract` substitutes |
+| `configs/qlora-pilot.json` | **The reproducible configuration for the first QLoRA run.** Pinned base revision, NF4 settings verified on this GPU, LoRA targets with the vision tower deliberately excluded, acceptance gates and rollback. **Not run:** training is unauthorized |
+| `scripts/wsl_qlora_prereq_verify.py` | Proves the QLoRA stack works rather than imports: NF4 quantised matmul correlated against fp32, adapter-only gradients, frozen base |
+| `scripts/wsl_verify_checkpoint.py` | Verifies a downloaded checkpoint against the Hub's LFS hashes. Files with no recorded hash are reported unverified, not passed |
+| `scripts/wsl_mimo_load_probe.py` | Stage 2 acceptance and the round-trip "before" side in one pass, so the measurements and the behaviour describe the same load |
+| `scripts/wsl-llamacpp-convert.sh` | GGUF conversion at **F16, not quantised** — stage 3 asks about conversion, and a quantised target would make a mismatch unattributable |
+| `tests/test_dataset_builder.py` | 48 tests, including validation against the four real preserved runs rather than fixtures alone |
+| `tests/test_benchmark_v3.py` | 16 tests: fixture reproducibility, and runs that got the right answers the wrong way |
+| `tests/test_roundtrip.py` | 16 tests built around dropped templates, renumbered EOS and a lost tool-call format — each produces a valid GGUF, which is why a file existing is not the verdict |
 | `tests/test_training.py` | 41 tests, and they test the **refusals**: unverified records, moved eval sets, leaks under a new id, a NaN loss, an unreachable `nvidia-smi`, a regression hidden by a rising mean, a reused adapter id |
 | `scripts/wsl-venv-prereqs.sh`, `scripts/wsl-torch-install.sh`, `scripts/wsl-numpy-install.sh`, `scripts/wsl-cuda-verify.sh` | The exact stage 0/1 steps as executed, re-runnable |
 | `scripts/check-wsl-gpu.py` | The concurrent session's driver diagnostic: `/dev/dxg`, `libcuda.so.1`, `cuInit`, device count |
@@ -90,6 +103,11 @@ Each run directory holds `events.jsonl`, `last-message.txt`, `metrics.json`,
 | `agent-env/evidence/20261202-231651999-skill-rollback.json` | Rollback record: 4 removed, 0 kept, `clean: true` |
 | `agent-env/evidence/20261202-env-policy-check.txt` | Credential containment check output |
 | `agent-env/evidence/*-skill-activation-state.HISTORICAL.json` | Activation state from when skills were active. Stale by design — skills are now deactivated |
+
+| `D:\LLM-Models\checkpoints\MiMo-V2.6-Distill-Qwen-9B@1f09ddcc…` | **The trainable checkpoint**, 18.85 GB, pinned to the same revision the deployed Ollama model records. 5 LFS-hashed files verified byte-exact |
+| `D:\LLM-Models\hf` | `HF_HOME`. On D: deliberately — the WSL disk is on C:, the fullest drive |
+| `D:\LLM-Tools\ollama-monitor` | Installed from commit `600b98d`, own venv, **launched via `uvicorn main:app --host 127.0.0.1`, never through `main.py`**, which binds `0.0.0.0`. Windows-side venv is the working one: inside WSL it found no Ollama logs and could not reach the API |
+| `D:\LLM-Tools\llama.cpp` | Conversion scripts only; no C++ build |
 
 ## External references (read-only; not ours to modify)
 

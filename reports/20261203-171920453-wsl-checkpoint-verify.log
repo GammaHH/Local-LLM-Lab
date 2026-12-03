@@ -1,0 +1,13 @@
+repo=XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B
+sha=1f09ddcc1a0ea45751ae0dfe2af20d533168c46f
+OK   model-00001-of-00004.safetensors  5.276 GB
+OK   model-00002-of-00004.safetensors  5.033 GB
+OK   model-00003-of-00004.safetensors  5.234 GB
+OK   model-00004-of-00004.safetensors  3.276 GB
+OK   tokenizer.json  0.020 GB
+hash_verified=5
+no_recorded_hash=12
+mismatched=0
+missing=0
+total_on_disk_GB=18.850
+VERDICT=PASS

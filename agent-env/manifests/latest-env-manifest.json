@@ -1,6 +1,6 @@
 {
   "schema": "obsf-local-agent-env/v2",
-  "generatedAt": "2026-12-03T06:06:14.3585142Z",
+  "generatedAt": "2026-12-03T09:32:13.7678709Z",
   "generatedBy": "scripts/New-EnvManifest.ps1",
   "hostName": "DESKTOP-36VJKJJ",
   "osVersion": "Microsoft Windows NT 10.0.26200.0",
@@ -310,7 +310,7 @@
       "ok": true,
       "value": {
         "totalGB": 31.7,
-        "freeGB": 9.6
+        "freeGB": 17.2
       },
       "error": null
     },
@@ -329,8 +329,8 @@
         "name": "NVIDIA GeForce RTX 5060 Ti",
         "driver": "621.24",
         "totalMiB": "16311 MiB",
-        "usedMiB": "2407 MiB",
-        "freeMiB": "13644 MiB"
+        "usedMiB": "2533 MiB",
+        "freeMiB": "13518 MiB"
       },
       "error": null
     },
@@ -340,7 +340,7 @@
       "ok": true,
       "value": {
         "name": "Ubuntu-24.04",
-        "state": "Running",
+        "state": "Stopped",
         "version": "2",
         "default": true
       },
@@ -377,7 +377,7 @@
         "kernel": "6.18.58.1-microsoft-standard-WSL2",
         "nproc": "28",
         "memTotalMB": "15838",
-        "rootAvailGB": "946",
+        "rootAvailGB": "945",
         "dxg": "yes",
         "libcuda": "yes",
         "ensurepip": "True",
@@ -391,7 +391,7 @@
         "venvCudaAvailable": "True",
         "venvArchList": "sm_75,sm_80,sm_86,sm_90,sm_100,sm_120",
         "venvNumpy": "2.5.5",
-        "venvSizeMB": "6800"
+        "venvSizeMB": "7420"
       },
       "error": null
     },
