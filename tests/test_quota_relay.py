@@ -179,3 +179,59 @@ class Plans(unittest.TestCase):
                           ("resume", "relay", "checkpoint", "continue", "hold", "done"))
             if p["execute"]:
                 self.assertIn(p["execute"]["kind"], ("argv", "mcp_tool"))
+
+
+class CreditsObservedLive(unittest.TestCase):
+    """The exact bridge output from 2026-12-04, when codex began paying.
+
+    Kept verbatim: a regex written for "credits 1 available" silently failed to
+    match "running on credits (1 left)", so the real wording is the test.
+    """
+
+    LIVE = """claude (highest: 81% used):
+  Current session: 58% used · resets Dec 4, 2:10am (Asia/Taipei)
+  Current week (all models): 81% used · resets Dec 5, 4pm (Asia/Taipei)
+
+codex (highest: 100% used):
+  codex [plus]: 5-hour window 100% used (resets 2:16am), weekly 19% used (resets 4:05pm), usable, plan limit reached, running on credits (1 left)
+"""
+
+    def setUp(self):
+        self.usage = quota_relay.parse_usage(self.LIVE)
+        self.detail = quota_relay.parse_usage_detail(self.LIVE)
+
+    def test_it_reads_the_percentages(self):
+        self.assertEqual(self.usage, {"claude": 81, "codex": 100})
+
+    def test_it_detects_that_codex_is_paying(self):
+        self.assertTrue(self.detail["codex"]["on_credits"])
+        self.assertEqual(self.detail["codex"]["credits"], 1)
+        self.assertFalse(self.detail["claude"]["on_credits"])
+
+    def test_this_reading_asks_for_a_checkpoint(self):
+        action, why, _ = quota_relay.decide(self.usage, "claude",
+                                            detail=self.detail)
+        self.assertEqual(action, "checkpoint")
+        self.assertIn("81%", why)
+
+    def test_a_paying_successor_is_refused_even_past_the_relay_line(self):
+        action, why, successor = quota_relay.decide(
+            {"claude": 95, "codex": 100}, "claude", detail=self.detail)
+        self.assertEqual(action, "hold")
+        self.assertIsNone(successor)
+        self.assertIn("running on credits", why)
+
+    def test_a_paying_successor_is_refused_even_when_its_percentage_looks_fine(self):
+        """Defence in depth: the guard must not depend on the number alone."""
+        detail = {"codex": {"highest_pct": 10, "on_credits": True, "credits": 1}}
+        action, why, successor = quota_relay.decide(
+            {"claude": 95, "codex": 10}, "claude", detail=detail)
+        self.assertEqual(action, "hold")
+        self.assertIsNone(successor)
+        self.assertIn("plan limit", why)
+
+    def test_the_plan_for_this_live_reading_runs_nothing(self):
+        p = quota_relay.plan(self.usage, "claude", session_id="s",
+                             workspace="/mnt/d/Local-LLM-Lab", detail=self.detail)
+        self.assertEqual(p["action"], "checkpoint")
+        self.assertIsNone(p["execute"])

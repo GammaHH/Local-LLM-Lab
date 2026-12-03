@@ -1,5 +1,66 @@
 # HANDOFF
 
+## 2026-12-04 00:0x — CHECKPOINT at 81%: relay built, handover to Codex deferred
+
+Written because the quota mechanism asked for it, not on a schedule: a live read
+returned `claude=81%`, `action: checkpoint`, exit 1. This is the safe checkpoint
+a handover would start from.
+
+### Why the handover to Codex is NOT happening right now
+
+Codex was the designated successor and is no longer eligible:
+
+```
+codex [plus]: 5-hour window 100% used (resets 2:16am), weekly 19% used,
+              usable, plan limit reached, running on credits (1 left)
+```
+
+Its weekly figure is still healthy at 19%, but its 5-hour window is spent and it
+is **running on credits**. Handing over would spend a paid credit, which is
+forbidden. The relay refuses this on its own: the successor ceiling excludes an
+agent at 100%, and an explicit guard now refuses any successor whose detail
+reports `plan limit reached` regardless of its percentage.
+
+**The handover is deferred, not cancelled.** Codex's 5-hour window resets about
+02:16 local. After that it is eligible again on plan quota, with its weekly
+budget almost untouched. Claude's own weekly does not reset until Dec 5, 4pm, so
+Claude is the constrained agent over the next day and the handover remains the
+right move — just after 02:16, not before.
+
+### State at this checkpoint
+
+- Branch `main`, working tree clean at commit `f1383d4`.
+- **253 tests pass.**
+- WSL2 mirrored networking live; Windows Ollama reachable from the distro at
+  `127.0.0.1:11434` and still bound to loopback only.
+- Linux-native Claude Code 2.1.335 and codex-cli 0.173.0, both authenticated,
+  both under session-handoff 0.7.6's managed launcher.
+- Bidirectional migration verified live in an isolated repo, both directions,
+  with conversation continuity confirmed by the migrated session itself.
+- tmux sessions `llmlab-claude` and `llmlab-codex` live in `/mnt/d/Local-LLM-Lab`.
+- Quantisation results unchanged and undisturbed: Q8_0 at 128K runs 100% on GPU.
+
+### What a successor picks up
+
+In priority order:
+
+1. **Nothing is blocked on code.** The relay decides correctly and refuses
+   correctly; what it waits for is Codex's window reset.
+2. The rollback verification for the managed launcher was mid-run at this
+   checkpoint — `scripts/wsl-rollback-verify.sh`, uninstall then reinstall of
+   the codex client only. Confirm `codex` is managed again and
+   `doctor --human` reports both clients ready.
+3. Optimizer-driven training remains **unauthorized**. `configs/qlora-pilot.json`
+   is reproducible and deliberately not run.
+
+### Deliberate non-actions
+
+- No credit spent, and none will be automatically.
+- No optimizer step.
+- Windows CLIs, sessions and credentials untouched; they remain the fallback.
+- OpenSSH still deferred.
+
+
 ## 2026-12-03 本地訓練環境
 
 Ubuntu 24.04.5 LTS 已由官方 SHA-256 驗證的本機映像離線安裝，發行版名稱 `Ubuntu-24.04`，WSL 版本 2。客體成功列舉 RTX 5060 Ti（16,311 MiB），CUDA Driver API 13.5 回報一張卡。Python 3.12.3 已可用，PyTorch 與 `python3-venv` 所需的 `ensurepip` 仍待安裝。預設 Linux 使用者確認因無人值守沙箱拒絕 WSL 存取而 BLOCKED。

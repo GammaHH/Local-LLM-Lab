@@ -47,7 +47,7 @@ def parse_usage(text):
 def decide(usage, self_agent, relays_this_window=0,
            checkpoint_pct=CHECKPOINT_PCT, relay_pct=RELAY_PCT,
            successor_max_pct=SUCCESSOR_MAX_PCT,
-           max_relays=MAX_RELAYS_PER_WINDOW):
+           max_relays=MAX_RELAYS_PER_WINDOW, detail=None):
     """Return (action, reason, successor).
 
     action is one of:
@@ -77,11 +77,25 @@ def decide(usage, self_agent, relays_this_window=0,
         return ("hold", f"already relayed {relays_this_window} times this window "
                         f"(limit {max_relays}); stopping rather than looping", None)
 
+    # Defence in depth on credits. The percentage ceiling below already
+    # excludes an exhausted agent, but an agent whose plan limit is reached is
+    # refused on its own evidence rather than inferred from a number, because
+    # spending credits is a cost and must never happen automatically.
+    # Observed live: "codex ... plan limit reached, running on credits (1 left)".
+    paying = {name for name, info in (detail or {}).items()
+              if isinstance(info, dict) and info.get("on_credits")}
+
     candidates = sorted(
         ((pct, name) for name, pct in usage.items()
-         if name != self_agent and pct <= successor_max_pct),
+         if name != self_agent and pct <= successor_max_pct
+         and name not in paying),
         key=lambda pair: pair[0],
     )
+    if not candidates and paying:
+        who = ", ".join(sorted(paying))
+        return ("hold", f"{self_agent} at {mine}% but {who} has reached its plan "
+                        "limit and is running on credits; handing over would "
+                        "spend them, which is never automatic", None)
     if not candidates:
         others = ", ".join(f"{n} {p}%" for n, p in sorted(usage.items())
                            if n != self_agent) or "none known"
@@ -112,7 +126,13 @@ def decide(usage, self_agent, relays_this_window=0,
 
 RESUME_MAX_PCT = 60
 
-_CREDITS = re.compile(r"credits?\s+(\d+)\s+available", re.I)
+# Two real wordings, both observed from the bridge:
+#   "credits 1 available"                       -- plan quota still fine
+#   "plan limit reached, running on credits (1 left)" -- quota spent, PAYING
+# The second was missed by a regex written only for the first, which is why
+# this is matched from observed output rather than an assumed format.
+_CREDITS = re.compile(r"credits?\s+(\d+)\s+available|credits?\s*\((\d+)\s*left\)", re.I)
+_ON_CREDITS = re.compile(r"plan limit reached|running on credits", re.I)
 _RESETS = re.compile(r"resets?\s+([^,()\n]+)", re.I)
 
 
@@ -130,13 +150,17 @@ def parse_usage_detail(text):
         if head:
             current = head.group(1)
             blocks[current] = {"highest_pct": int(head.group(2)),
-                               "credits": None, "resets": [], "lines": []}
+                               "credits": None, "on_credits": False,
+                               "resets": [], "lines": []}
             continue
         if current and line.strip():
             blocks[current]["lines"].append(line.strip())
             credits = _CREDITS.search(line)
             if credits:
-                blocks[current]["credits"] = int(credits.group(1))
+                blocks[current]["credits"] = int(credits.group(1)
+                                                 or credits.group(2))
+            if _ON_CREDITS.search(line):
+                blocks[current]["on_credits"] = True
             for reset in _RESETS.findall(line):
                 reset = reset.strip()
                 if reset and reset not in blocks[current]["resets"]:
@@ -317,7 +341,7 @@ def plan(usage, self_agent, session_id=None, workspace=None, *,
                 "execute": {"kind": "argv", "argv": argv}, "caveat": caveat}
 
     relay_action, relay_why, successor = decide(
-        usage, self_agent, relays_this_window=relays_this_window)
+        usage, self_agent, relays_this_window=relays_this_window, detail=detail)
 
     if relay_action == "relay" and successor:
         if lease_holder and lease_holder.get("agent") not in (None, self_agent):
