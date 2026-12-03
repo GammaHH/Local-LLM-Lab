@@ -158,7 +158,21 @@ Operational detail — install, thresholds, guards, diagnosis, rollback — is i
 - **Exit code 0 is not evidence of resumption** — `codex queue --resume` says so
   itself. Success requires an observed live session.
 - **Single writer is project-level**, via `lab/ownership.py`. A unique tmux
-  session is not ownership.
+  session is not ownership. A **live lease blocks everything, whoever holds
+  it** — the tmux check only sees inside WSL, so a native Windows session is
+  invisible to it and the lease is what covers that. Freshness decides: a
+  heartbeat inside the TTL means somebody is writing; a stale lease must never
+  freeze the project permanently. The lease belongs to the agent that will
+  **write**, which on a handover is the successor.
+- **Liveness is decided before quota.** `checkpoint` and `continue` mean
+  "persist state and keep working" and presume a running agent; for a stopped
+  one they are not valid outcomes. Deciding from the usage percentage alone let
+  the 80–90% band swallow a handover for 40 minutes while a qualified successor
+  sat idle — see [reports/20261204-auto-resume-rca.md](reports/20261204-auto-resume-rca.md).
+  A successor's eligibility is judged on **its own** quota, never gated on ours.
+- **A live session is not continuation.** A client can start and read nothing.
+  Continuation requires an artifact the resumed agent wrote itself, in
+  `reports/relay-continuation-receipt.jsonl`.
 - **The decision modules must stay inert.** `lab/quota_relay.py` and
   `lab/ownership.py` contain no `subprocess`, `Popen` or `os.exec`, and tests
   assert it. Starting an agent stays an ordinary, reviewable action.

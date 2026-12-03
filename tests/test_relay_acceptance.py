@@ -379,3 +379,296 @@ class HandoverWithoutALiveSession(unittest.TestCase):
             quota_relay.start_command("codex", "")
         with self.assertRaises(ValueError):
             quota_relay.start_command("nonesuch", "do the thing")
+
+
+# ---------------------------------------------------------------------------
+# The 2026-12-04 02:21 failure, kept as a permanent regression
+# ---------------------------------------------------------------------------
+# These are not hypothetical. The figures below are copied from the two
+# evidence records the scheduler actually wrote at 02:21 and 02:41, when
+# `tmux ls` reported "no server running" and the watcher logged `checkpoint`
+# twice while a qualified successor sat idle.
+
+STOPPED_AT_0221 = {"claude": win("claude", short=0, weekly=83),
+                   "codex": win("codex", short=0, weekly=19)}
+USAGE_AT_0221 = {"claude": 83, "codex": 19}
+
+
+def plan_at_0221(**kw):
+    kw.setdefault("workspace", "/mnt/d/Local-LLM-Lab")
+    kw.setdefault("task_complete", False)
+    kw.setdefault("interrupted", True)
+    kw.setdefault("resume_message", "Continue the task in HANDOFF.md")
+    return quota_relay.plan(USAGE_AT_0221, "claude",
+                            windows=STOPPED_AT_0221, detail=STOPPED_AT_0221,
+                            **kw)
+
+
+class StoppedAgentIsNotCheckpointed(unittest.TestCase):
+    """11. A stopped agent in the checkpoint band must not be left to rot.
+
+    The original defect, exactly as it happened: Claude's weekly budget at 83%
+    put it in the 80-90% checkpoint band, decide() returned `checkpoint` and
+    never looked for a successor, and Codex -- short 0%, weekly 19%, on plan
+    quota -- was never assessed. Forty minutes, two ticks, nothing done.
+    """
+
+    def test_a_running_agent_in_the_band_still_checkpoints(self):
+        # The old behaviour is CORRECT when an agent is actually working, so
+        # the fix must not change it. This is the control case.
+        decision = plan_at_0221(self_running=True)
+        self.assertEqual(decision["action"], "checkpoint")
+
+    def test_a_stopped_agent_hands_over_instead(self):
+        decision = plan_at_0221(self_running=False)
+        self.assertEqual(decision["action"], "relay")
+        self.assertEqual(decision["agent"], "codex")
+        self.assertIsNotNone(decision["execute"])
+
+    def test_the_handover_says_the_transcript_did_not_come_with_it(self):
+        decision = plan_at_0221(self_running=False)
+        self.assertIn("handoff-seeded", decision["fidelity"])
+        self.assertNotIn("native", decision["fidelity"].split(":")[0])
+
+    def test_the_reason_names_both_why_self_cannot_and_who_can(self):
+        reason = plan_at_0221(self_running=False)["reason"]
+        self.assertIn("stopped", reason)
+        self.assertIn("60% resume ceiling", reason)
+        self.assertIn("codex", reason)
+
+    def test_liveness_decides_before_quota(self):
+        # The same numbers, the same everything, two opposite actions. If this
+        # ever collapses to one answer again, the defect is back.
+        self.assertNotEqual(plan_at_0221(self_running=True)["action"],
+                            plan_at_0221(self_running=False)["action"])
+
+
+class StoppedAgentWaitingState(unittest.TestCase):
+    """12. can_continue() must not be asked about an agent that is not running."""
+
+    def test_a_stopped_agent_is_never_said_to_be_continuing(self):
+        state, why, _ = quota_relay.waiting_state(STOPPED_AT_0221, "claude",
+                                                  self_running=False)
+        self.assertNotIn("can continue its own work", why)
+
+    def test_a_running_agent_still_reports_that_it_can_continue(self):
+        state, why, _ = quota_relay.waiting_state(STOPPED_AT_0221, "claude",
+                                                  self_running=True)
+        self.assertIsNone(state)
+        self.assertIn("can continue its own work", why)
+
+    def test_a_stopped_but_eligible_agent_is_a_resume_not_a_wait(self):
+        w = {"claude": win("claude", short=0, weekly=19)}
+        state, why, _ = quota_relay.waiting_state(w, "claude", self_running=False)
+        self.assertIsNone(state)
+        self.assertIn("resume, not a wait", why)
+
+
+class StoppedAgentSuccessorSearch(unittest.TestCase):
+    """13. successor_for(): eligibility judged on the successor's own quota."""
+
+    def test_it_finds_the_eligible_agent_regardless_of_our_own_usage(self):
+        name, why, blockers = quota_relay.successor_for(STOPPED_AT_0221, "claude")
+        self.assertEqual(name, "codex")
+        self.assertIn("eligible", why)
+
+    def test_an_agent_on_credits_is_never_the_successor(self):
+        w = {"claude": win("claude", short=0, weekly=83),
+             "codex": win("codex", short=0, weekly=19, on_credits=True,
+                          credits=1)}
+        name, why, blockers = quota_relay.successor_for(w, "claude")
+        self.assertIsNone(name)
+        self.assertEqual(blockers["codex"]["blocker"], "credits")
+
+    def test_the_roomiest_eligible_agent_wins(self):
+        w = {"a": win("a", short=100, weekly=99),
+             "b": win("b", short=50, weekly=50),
+             "c": win("c", short=5, weekly=5)}
+        name, _, _ = quota_relay.successor_for(w, "a")
+        self.assertEqual(name, "c")
+
+    def test_no_eligible_successor_means_waiting_not_acting(self):
+        w = {"claude": win("claude", short=0, weekly=83),
+             "codex": win("codex", short=0, weekly=95)}
+        decision = quota_relay.plan({"claude": 83, "codex": 95}, "claude",
+                                    windows=w, detail=w, interrupted=True,
+                                    self_running=False,
+                                    workspace="/mnt/d/Local-LLM-Lab")
+        self.assertEqual(decision["action"], "WAITING_FOR_RESET")
+        self.assertIsNone(decision["execute"])
+
+
+class StoppedAgentGuardsStillHold(unittest.TestCase):
+    """14. The stopped path relaxes nothing. Every guard is retested on it."""
+
+    def test_a_completed_task_is_not_relayed_to_a_fresh_agent(self):
+        # Requirement 4: a finished task must never start a new cycle, and
+        # being stopped with a willing successor must not change that.
+        decision = plan_at_0221(self_running=False, task_complete=True)
+        self.assertEqual(decision["action"], "done")
+        self.assertIsNone(decision["execute"])
+
+    def test_another_agents_lease_blocks_the_handover(self):
+        decision = plan_at_0221(self_running=False,
+                                lease_holder={"agent": "someone-else"})
+        self.assertEqual(decision["action"], "hold")
+        self.assertIn("single writer", decision["reason"])
+
+    def test_a_stale_reading_is_still_refused(self):
+        decision = plan_at_0221(self_running=False, read_at=1000.0, now=99999.0)
+        self.assertEqual(decision["action"], "hold")
+        self.assertIn("refusing to act", decision["reason"])
+
+    def test_the_relay_limit_still_stops_a_loop(self):
+        decision = plan_at_0221(self_running=False,
+                                relays_this_window=quota_relay.MAX_RELAYS_PER_WINDOW)
+        self.assertEqual(decision["action"], "hold")
+        self.assertIn("rather than looping", decision["reason"])
+
+    def test_the_resume_ceiling_is_not_quietly_raised(self):
+        # The fix must work at the DEFAULT ceiling. If this only passes with a
+        # raised ceiling, the fix is a safety relaxation wearing a fix's name.
+        decision = plan_at_0221(self_running=False)
+        self.assertEqual(quota_relay.RESUME_MAX_PCT, 60)
+        self.assertEqual(decision["action"], "relay")
+
+
+class ContinuationIsNotLiveness(unittest.TestCase):
+    """15. A live session is not proof the work resumed.
+
+    Requirement 8. The watcher's own launch verdict may not claim continuation,
+    because a client that started and read nothing looks identical at that
+    moment. Continuation is judged later, from an artifact the resumed agent
+    wrote itself.
+    """
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location(
+            "relay_watch_rca", ROOT / "scripts" / "relay_watch.py")
+        self.watch = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.watch)
+
+    def test_nothing_pending_means_no_verdict(self):
+        self.assertIsNone(self.watch.verify_pending({}))
+
+    def test_the_seeded_message_asks_for_a_receipt(self):
+        msg = self.watch.continuation_message("finish the thing")
+        self.assertIn("relay-continuation-receipt.jsonl", msg)
+        self.assertIn("HANDOFF.md", msg)
+        self.assertIn("finish the thing", msg)
+
+    def test_the_seeded_message_forbids_starting_a_new_cycle(self):
+        msg = self.watch.continuation_message("x")
+        self.assertIn("not start a new development cycle", msg)
+        self.assertIn("optimizer-driven", msg)
+
+    def test_a_live_session_without_a_receipt_is_not_confirmed(self):
+        self.watch.running_agents = lambda names: ({"codex": True}, [])
+        self.watch.pane_tail = lambda agent, lines=40: "working..."
+        self.watch.receipt_count = lambda: 7
+        verdict = self.watch.verify_pending(
+            {"pending_verification": {"agent": "codex",
+                                      "receipt_count_before": 7}})
+        self.assertFalse(verdict["continuation_confirmed"])
+        self.assertTrue(verdict["session_still_live"])
+        self.assertIn("NOT yet established", verdict["reason"])
+
+    def test_a_receipt_written_by_the_agent_confirms_it(self):
+        self.watch.running_agents = lambda names: ({"codex": True}, [])
+        self.watch.pane_tail = lambda agent, lines=40: "working..."
+        self.watch.receipt_count = lambda: 8
+        verdict = self.watch.verify_pending(
+            {"pending_verification": {"agent": "codex",
+                                      "receipt_count_before": 7}})
+        self.assertTrue(verdict["continuation_confirmed"])
+
+    def test_a_dead_session_with_no_receipt_is_a_failure(self):
+        self.watch.running_agents = lambda names: ({"codex": False}, [])
+        self.watch.pane_tail = lambda agent, lines=40: None
+        self.watch.receipt_count = lambda: 7
+        verdict = self.watch.verify_pending(
+            {"pending_verification": {"agent": "codex",
+                                      "receipt_count_before": 7}})
+        self.assertFalse(verdict["continuation_confirmed"])
+        self.assertIn("did not result in continued work", verdict["reason"])
+
+    def test_uncertain_liveness_does_not_count_as_a_dead_session(self):
+        # An inability to check must never be read as "it failed", which would
+        # release the lease while an agent might still be writing.
+        self.watch.running_agents = lambda names: ({"codex": True}, ["codex"])
+        self.watch.pane_tail = lambda agent, lines=40: None
+        self.watch.receipt_count = lambda: 7
+        verdict = self.watch.verify_pending(
+            {"pending_verification": {"agent": "codex",
+                                      "receipt_count_before": 7}})
+        self.assertTrue(verdict["liveness_uncertain"])
+        self.assertNotIn("no longer running", verdict["reason"])
+
+
+class ProjectLevelLivenessCheck(unittest.TestCase):
+    """16. Requirement 1 and 6: any live agent in the project stops everything."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location(
+            "relay_watch_live", ROOT / "scripts" / "relay_watch.py")
+        self.watch = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.watch)
+
+    def test_it_checks_every_known_agent_not_just_our_own(self):
+        self.assertIn("claude", self.watch.KNOWN_AGENTS)
+        self.assertIn("codex", self.watch.KNOWN_AGENTS)
+
+    def test_an_unreachable_check_counts_as_running(self):
+        src = (ROOT / "scripts" / "relay_watch.py").read_text(encoding="utf-8")
+        self.assertIn("live[name] = True", src)
+        self.assertIn("unsure.append(name)", src)
+
+    def test_the_lease_is_taken_for_the_agent_that_will_write(self):
+        src = (ROOT / "scripts" / "relay_watch.py").read_text(encoding="utf-8")
+        self.assertIn("lease.acquire(target_agent", src)
+        self.assertNotIn("lease.acquire(self_agent", src)
+
+    def test_a_live_lease_stops_the_watcher_whoever_holds_it(self):
+        # The tmux check only sees WSL. A native Windows session -- the
+        # documented fallback -- is invisible to it, and one was in fact
+        # editing this repository while the 02:21 records were written. The
+        # lease is what covers that, judged on its freshness.
+        src = (ROOT / "scripts" / "relay_watch.py").read_text(encoding="utf-8")
+        self.assertIn("not lease.is_stale(record)", src)
+        self.assertIn("single writer is project-level", src)
+
+
+class LiveLeaseBlocksEverything(unittest.TestCase):
+    """17. A fresh lease means somebody is writing, even if no tmux shows it."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.path = Path(self.dir.name) / "repo-owner.json"
+        self.clock = [1000.0]
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def lease(self):
+        return ownership.Lease(self.path, ttl=1800, now=lambda: self.clock[0])
+
+    def test_a_fresh_lease_is_not_stale(self):
+        self.lease().acquire("claude-windows", "/mnt/d/Local-LLM-Lab",
+                             branch="main")
+        self.clock[0] += 60
+        record = self.lease().read()
+        self.assertFalse(self.lease().is_stale(record))
+        self.assertEqual(record["agent"], "claude-windows")
+
+    def test_it_goes_stale_once_the_heartbeat_stops(self):
+        self.lease().acquire("claude-windows", "/mnt/d/Local-LLM-Lab")
+        self.clock[0] += 1801
+        self.assertTrue(self.lease().is_stale())
+
+    def test_a_stale_lease_does_not_block_a_later_handover(self):
+        # Otherwise one abandoned lease would freeze the project permanently,
+        # which is the failure mode this whole mechanism exists to avoid.
+        self.lease().acquire("claude", "/mnt/d/Local-LLM-Lab")
+        self.clock[0] += 1801
+        self.lease().acquire("codex", "/mnt/d/Local-LLM-Lab")
+        self.assertEqual(self.lease().read()["agent"], "codex")

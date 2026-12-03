@@ -40,6 +40,14 @@ EVIDENCE = ROOT / "reports" / "relay-watch-evidence.jsonl"
 LEASE = ROOT / ".claude" / "repo-owner.json"
 MAX_ACTIONS_PER_WINDOW = 1
 
+# Written by the RESUMED agent, not by this watcher, and that is the whole
+# point. A live tmux session proves a client started; it does not prove a model
+# read the handoff and picked the work up. The seeded message asks the successor
+# to append one line here as its first act, so continuation is evidenced by
+# something only the successor could have produced.
+RECEIPT = ROOT / "reports" / "relay-continuation-receipt.jsonl"
+KNOWN_AGENTS = ("claude", "codex")
+
 
 def log(record):
     record["ts"] = time.strftime("%Y-%m-%dT%H:%M:%S")
@@ -108,6 +116,71 @@ def agent_is_running(agent):
         return True
 
 
+def running_agents(names):
+    """Which of these agents currently has a live session? (dict, unsure)
+
+    Project-level, not per-agent: if ANY agent is working in this repository,
+    nothing may be started, whoever it is. A per-agent check would have let a
+    handover start Codex while Claude was still writing.
+
+    `unsure` lists agents whose liveness could not be determined. An inability
+    to check counts as "might be running", because a false "no" starts a second
+    writer.
+    """
+    live, unsure = {}, []
+    for name in names:
+        try:
+            r = subprocess.run(
+                ["wsl.exe", "-d", os.environ.get("WSL_DISTRO", "Ubuntu-24.04"),
+                 "--", "tmux", "has-session", "-t", f"llmlab-{name}"],
+                capture_output=True, text=True, timeout=60)
+            live[name] = (r.returncode == 0)
+        except (OSError, subprocess.TimeoutExpired):
+            live[name] = True
+            unsure.append(name)
+    return (live, unsure)
+
+
+def pane_tail(agent, lines=40):
+    """What the agent's session is actually showing, for the evidence record."""
+    try:
+        r = subprocess.run(
+            ["wsl.exe", "-d", os.environ.get("WSL_DISTRO", "Ubuntu-24.04"), "--",
+             "tmux", "capture-pane", "-p", "-t", f"llmlab-{agent}"],
+            capture_output=True, text=True, timeout=60, encoding="utf-8",
+            errors="replace")
+        if r.returncode != 0:
+            return None
+        return "\n".join((r.stdout or "").strip().splitlines()[-lines:])
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def receipt_count():
+    try:
+        with open(RECEIPT, encoding="utf-8") as fh:
+            return sum(1 for line in fh if line.strip())
+    except (FileNotFoundError, OSError):
+        return 0
+
+
+def continuation_message(task):
+    """The seeded instruction, including how the successor proves it continued.
+
+    Exit code 0 is not evidence and a live session is not evidence. This asks
+    for an artifact the successor alone can write.
+    """
+    return (
+        "Quota relay: the previous agent stopped before finishing this work. "
+        "Read HANDOFF.md in this repository for the checkpoint, then continue "
+        f"the registered task: {task}\n"
+        "First, as proof of continuation, append one JSON line to "
+        "reports/relay-continuation-receipt.jsonl containing the keys agent, "
+        "ts, task_understood (one sentence in your own words) and next_step. "
+        "Do not start a new development cycle and do not begin optimizer-driven "
+        "model training; both need separate authorization.")
+
+
 def resume_ceiling():
     """The usage ceiling below which a resume is allowed.
 
@@ -126,8 +199,83 @@ def resume_ceiling():
         return quota_relay.RESUME_MAX_PCT
 
 
+def verify_pending(state):
+    """Second phase of acceptance: did the agent we started actually continue?
+
+    Phase one, at launch, can only show that a session came up. Continuation
+    takes time, so it is judged on the NEXT scheduled tick against two
+    independent signals: a receipt line the successor wrote itself, and the
+    session still being alive. Returns a record, or None when nothing is
+    pending.
+    """
+    pending = state.get("pending_verification")
+    if not pending:
+        return None
+
+    agent = pending.get("agent", "claude")
+    live, unsure = running_agents([agent])
+    grew = receipt_count() > pending.get("receipt_count_before", 0)
+    tail = pane_tail(agent)
+
+    record = {"outcome": "verification",
+              "target_agent": agent,
+              "launched_at": pending.get("launched_at"),
+              "receipt_before": pending.get("receipt_count_before", 0),
+              "receipt_now": receipt_count(),
+              "receipt_written": grew,
+              "session_still_live": live.get(agent),
+              "liveness_uncertain": bool(unsure),
+              "pane_tail": tail}
+
+    if grew:
+        record["continuation_confirmed"] = True
+        record["reason"] = (f"{agent} wrote a continuation receipt; the task was "
+                            "actually picked up, which neither exit code 0 nor a "
+                            "live tmux session would have shown")
+    elif live.get(agent):
+        # Uncertain liveness lands here too, and deliberately: `live` is already
+        # True when the check failed. Reading an unreachable check as "it died"
+        # would release the lease while an agent might still be writing, which
+        # is the one mistake single-writer exists to prevent.
+        record["continuation_confirmed"] = False
+        record["reason"] = (
+            f"{agent}'s session is alive but no receipt has been written yet; "
+            "continuation is NOT yet established, so this stays pending rather "
+            "than counting as a pass"
+            + (" (liveness could not be confirmed, which counts as alive)"
+               if unsure else ""))
+    else:
+        record["continuation_confirmed"] = False
+        record["reason"] = (f"{agent} is no longer running and wrote no receipt: "
+                            "the launch did not result in continued work. "
+                            "Progress is preserved; the lease is released so a "
+                            "later tick can try again.")
+    return record
+
+
 def main():
     state = read_state()
+
+    # 0. Judge any launch we already made, BEFORE deciding anything new. A pass
+    #    here is the real end-to-end acceptance; everything else is a rehearsal.
+    verdict = verify_pending(state)
+    if verdict is not None:
+        log(verdict)
+        if verdict["continuation_confirmed"]:
+            state["continuation_verified"] = verdict["ts"]
+            state.pop("pending_verification", None)
+            write_state(state)
+            return 0
+        if verdict["session_still_live"]:
+            return 0  # still working on it; leave the pending record in place
+        # Dead with nothing to show: clear the lease and let a later tick retry.
+        state.pop("pending_verification", None)
+        write_state(state)
+        try:
+            ownership.Lease(LEASE).release(verdict["target_agent"])
+        except Exception:  # noqa: BLE001 - the lease is advisory; never fatal
+            pass
+        return 3
 
     # 2. Finished work is never restarted.
     if state.get("task_complete"):
@@ -166,16 +314,46 @@ def main():
     expected_branch = state.get("branch")
     workdir_ok = (expected_branch is None or branch == expected_branch)
 
-    # 9. Never resume an agent that is already working.
-    if agent_is_running(self_agent):
-        log({"outcome": "skip", "reason": f"{self_agent} already has a live "
-             f"session; a running agent is never resumed",
-             "quota": usage})
+    # 9. Never disturb a working agent -- and the check is project-level, over
+    #    every known agent, not just this one. Liveness is established here and
+    #    passed into the decision, because "stopped with unfinished work" and
+    #    "running at 83%" call for opposite actions and the percentage alone
+    #    cannot tell them apart. That conflation is what produced two
+    #    do-nothing `checkpoint` records at 02:21 and 02:41 while nothing at all
+    #    was running and Codex had room.
+    candidates = sorted(set(KNOWN_AGENTS) | set(usage) | {self_agent})
+    live, unsure = running_agents(candidates)
+    busy = [name for name, alive in live.items() if alive]
+    if busy:
+        log({"outcome": "skip",
+             "reason": f"{', '.join(busy)} already has a live session in this "
+                       "project; a running agent is never resumed and a second "
+                       "writer is never started"
+                       + (f" (liveness uncertain for {', '.join(unsure)}, which "
+                          "counts as running)" if unsure else ""),
+             "quota": usage, "live": live})
         return 0
 
     # 4. Project-level single writer.
+    #
+    # A LIVE lease stops everything, whoever holds it. The tmux check above
+    # only sees sessions inside WSL, so a Claude or Codex session running
+    # natively on Windows -- the documented fallback, and the session that was
+    # editing this repository while the 02:21 records were being written -- is
+    # invisible to it. The lease is the mechanism that covers that, and the
+    # distinguishing fact is its freshness: a heartbeat within the TTL means
+    # somebody is actively writing, and a stale one means they stopped.
     lease = ownership.Lease(LEASE)
     holder = lease.holder()
+    record = lease.read()
+    if record and not lease.is_stale(record):
+        log({"outcome": "skip",
+             "reason": f"{record.get('agent')} holds a live lease on this "
+                       f"project (last heartbeat {int(lease.age(record))}s ago, "
+                       f"TTL {lease.ttl}s); single writer is project-level, so "
+                       "nothing is started while it is held",
+             "quota": usage, "live": live, "lease": record})
+        return 0
 
     # 5. Decide, with both windows and a timestamped reading.
     decision = quota_relay.plan(
@@ -188,15 +366,17 @@ def main():
         relays_this_window=state.get("relays_this_window", 0),
         detail=windows, windows=windows, read_at=read_at,
         resume_max_pct=resume_ceiling(),
-        resume_message=(
-            "Quota has reset and this work was interrupted. Read HANDOFF.md in "
-            "this repository for the checkpoint, then continue the registered "
-            f"task: {state.get('task', '(none recorded)')}"))
+        # Reaching here means no agent is live, so the decision is made for a
+        # STOPPED agent: checkpoint and continue are not available outcomes.
+        self_running=False,
+        resume_message=continuation_message(state.get("task", "(none recorded)")))
 
     ceiling = resume_ceiling()
     base = {"quota": usage,
             "resume_ceiling": ceiling,
             "ceiling_overridden": ceiling != quota_relay.RESUME_MAX_PCT,
+            "self_running": False,
+            "live": live,
             "windows": {k: {"short": v["short"], "weekly": v["weekly"],
                             "on_credits": v["on_credits"]}
                         for k, v in windows.items()},
@@ -219,8 +399,13 @@ def main():
         log(base)
         return 3
 
+    # The lease belongs to whoever will actually write, which on a handover is
+    # the successor, not this agent. Taking it as `self_agent` would have left
+    # Claude recorded as owner while Codex did the work -- a single-writer
+    # record that named the wrong writer.
+    target_agent = decision.get("agent", self_agent)
     try:
-        lease.acquire(self_agent, str(ROOT), branch=branch,
+        lease.acquire(target_agent, str(ROOT), branch=branch,
                       session=state.get("session_id"))
     except ownership.LeaseHeld as exc:
         base["outcome"] = "no-action"
@@ -251,7 +436,6 @@ def main():
     # The agent being launched may be the successor, not this one: a handover
     # starts the other agent's session, and its lease and tmux name must be the
     # successor's or the duplicate guard would protect the wrong agent.
-    target_agent = decision.get("agent", self_agent)
     session_name = f"llmlab-{target_agent}"
     # nvm must be sourced INSIDE the tmux command, not only around it: tmux
     # gives a new session the server's environment, not the calling client's,
@@ -267,6 +451,8 @@ def main():
     base["command"] = " ".join(argv)
     base["launched_in"] = session_name
     base["target_agent"] = target_agent
+    receipts_before = receipt_count()
+    base["receipt_count_before"] = receipts_before
     if decision.get("fidelity"):
         base["fidelity"] = decision["fidelity"]
 
@@ -279,7 +465,7 @@ def main():
         base["outcome"] = "blocked"
         base["reason"] = "the resume command timed out; progress is preserved"
         log(base)
-        lease.release(self_agent)
+        lease.release(target_agent)
         return 3
 
     # The caveat that matters: exit 0 is not evidence of resumption. Both
@@ -290,15 +476,30 @@ def main():
     time.sleep(8)  # give the client a moment to come up before judging it
     running = agent_is_running(target_agent)
     base["agent_running_after"] = running
-    base["outcome"] = "acted" if running else "unproven"
+    base["pane_tail"] = pane_tail(target_agent)
     if not running:
+        base["outcome"] = "unproven"
         base["reason"] = ("the command exited but no live session is visible, so "
                           "resumption is NOT established; progress is preserved "
                           "and the lease released for a retry")
         log(base)
-        lease.release(self_agent)
+        lease.release(target_agent)
         return 3
 
+    # `acted` means a session came up -- NOT that the work resumed. Continuation
+    # is a separate verdict, decided on the next tick against a receipt the
+    # agent writes itself, because a started client that read nothing would look
+    # identical here.
+    base["outcome"] = "acted"
+    base["continuation_confirmed"] = None
+    base["reason"] = (f"{target_agent}'s session is live. Continuation is NOT "
+                      "yet established: that is judged on the next tick from "
+                      "the receipt file, since a client can start without "
+                      "picking the work up.")
+    state["pending_verification"] = {
+        "agent": target_agent,
+        "receipt_count_before": receipts_before,
+        "launched_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
     state["resumes_done"] = state.get("resumes_done", 0) + 1
     state["actions_this_window"] = state.get("actions_this_window", 0) + 1
     state["last_action"] = base["ts"] = time.strftime("%Y-%m-%dT%H:%M:%S")

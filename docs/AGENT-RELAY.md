@@ -51,12 +51,37 @@ Both windows are checked, never one alone. The distinction matters: a spent
 short window means *wait about an hour*; a spent weekly budget means *wait
 days*, and no amount of short-term patience helps.
 
+**Liveness is decided before quota.** `continue` and `checkpoint` mean
+"persist state and keep working" and presume an agent that *is* working. For a
+stopped agent they are not valid outcomes, and treating them as though they were
+is exactly how a handover was lost for 40 minutes on 2026-12-04 — see
+[the RCA](../reports/20261204-auto-resume-rca.md).
+
+### A RUNNING agent
+
 | Reading | Outcome |
 | --- | --- |
 | below 80% | `continue` |
 | 80–89% | `checkpoint` — persist state, keep working |
 | 90%+, eligible successor | `relay` |
 | 90%+, no eligible successor | **`WAITING_FOR_RESET`** |
+
+### A STOPPED agent with unfinished work
+
+Its own percentage decides only whether it can resume *itself*. Whether somebody
+else can pick the work up is judged on that other agent's quota alone.
+
+| Situation | Outcome |
+| --- | --- |
+| own quota back under the resume ceiling | `resume` — once |
+| own quota still spent, another agent eligible | `relay`, at any own percentage |
+| own quota still spent, nobody eligible | **`WAITING_FOR_RESET`** |
+| task recorded complete | `done` — a finished task never starts a cycle |
+
+### Both
+
+| Reading | Outcome |
+| --- | --- |
 | short spent, weekly fine | wait, reported as the **short** cycle |
 | weekly spent, short fine | wait, reported as **days** |
 | `plan limit reached` / `running on credits` | **refused** — credits are never spent automatically |
@@ -77,18 +102,25 @@ re-read before anything acts.
 ## Guards
 
 - **Finished work is never restarted** — checked before anything else.
-- **A running agent is never resumed** — verified against its live tmux session;
-  an inability to check counts as "might be running".
+- **No agent is disturbed while it works** — checked over *every* known agent,
+  not only the one the watcher is acting for, because starting a second writer
+  is as bad as resuming a live one. An inability to check counts as "might be
+  running".
 - **One action per window**, then it is a human decision.
 - **Project-level single writer** — a lease keyed by repository, not by agent or
   terminal, because tmux uniqueness says nothing about two *different* agents
-  editing one checkout.
+  editing one checkout. **A live lease stops everything, whoever holds it.**
+  This is also the only thing that sees a native **Windows** session: the tmux
+  check looks inside WSL and a Windows CLI is invisible to it. Freshness
+  decides, and the lease is taken for the agent that will *write* — the
+  successor, on a handover.
 - **Stale leases are reclaimable**, so a killed agent cannot wedge the
   repository forever.
 - **Exit code 0 proves nothing.** `codex queue --resume` documents that a failed
   resume still exits successfully, and `tmux new-session -d` exits fine whether
-  or not a model does anything. Success requires an observed live session;
-  otherwise the outcome is recorded as `unproven` and progress is preserved.
+  or not a model does anything. A live session is required before the launch is
+  even called `acted`; otherwise the outcome is `unproven` and progress is
+  preserved. And a live session is still not continuation — see below.
 
 ## Migration fidelity, stated honestly
 
@@ -151,6 +183,26 @@ del C:\Users\Owner\.wslconfig   &&   wsl --shutdown
 
 Backups and hashes are in `reports/wsl-config-backup/`. The **Windows CLIs are
 untouched throughout** and are themselves the fallback.
+
+## A live session is not continuation
+
+`agent_running_after: true` proves a client started. It does not prove the work
+resumed: a client can start, read nothing and sit there. Acceptance is therefore
+two-phase, and the first phase never claims the second.
+
+| Phase | When | Signal | Records |
+| --- | --- | --- | --- |
+| launch | immediately | a live tmux session | `outcome: acted`, `continuation_confirmed: null` |
+| continuation | next tick | a line in `reports/relay-continuation-receipt.jsonl`, written by the resumed agent itself | `outcome: verification`, `continuation_confirmed: true` |
+
+The seeded message asks the successor to append that line — agent, timestamp,
+the task in its own words, and its next step — as its first act. It is an
+artifact only the successor could produce. The pane tail is recorded beside it.
+
+A session that is alive without a receipt stays **pending**, not passed. A dead
+session with no receipt is a recorded failure. An unreachable liveness check
+counts as *alive*, so an unverifiable session never causes the lease to be
+released from under a writer.
 
 ## Simulation is not acceptance
 

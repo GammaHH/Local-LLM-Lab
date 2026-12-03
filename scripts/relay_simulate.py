@@ -37,6 +37,16 @@ SCENARIOS = [
      {"lease_holder": {"agent": "opencode"}}),
     ("credits left but window spent",{"claude": 95, "codex": 5},
      {"detail": {"claude": {"highest_pct": 95, "credits": 2}}}),
+    # The 2026-12-04 02:21 failure, as a rehearsal line. Both of these ran
+    # as `checkpoint` and did nothing while a qualified successor was idle.
+    ("STOPPED, 83% weekly, codex free", {"claude": 83, "codex": 19},
+     {"self_running": False, "interrupted": True}),
+    ("RUNNING, 83% weekly, codex free", {"claude": 83, "codex": 19},
+     {"self_running": True, "interrupted": True}),
+    ("STOPPED, nobody has room",     {"claude": 83, "codex": 95},
+     {"self_running": False, "interrupted": True}),
+    ("STOPPED, task already done",   {"claude": 83, "codex": 19},
+     {"self_running": False, "interrupted": True, "task_complete": True}),
 ]
 
 

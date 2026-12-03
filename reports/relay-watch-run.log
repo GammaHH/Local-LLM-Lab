@@ -1,2 +1,10 @@
 skip: claude already has a live session; a running agent is never resumed
 skip: claude already has a live session; a running agent is never resumed
+no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 90% relay threshold
+no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 90% relay threshold
+no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 90% relay threshold
+no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 90% relay threshold
+no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 90% relay threshold
+no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 90% relay threshold
+no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 90% relay threshold
+no-action: claude at 83%, at or past the 80% checkpoint threshold but below the 90% relay threshold

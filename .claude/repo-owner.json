@@ -1,0 +1,10 @@
+{
+  "acquired": 1796325058.4633179,
+  "agent": "claude-windows",
+  "branch": "main",
+  "heartbeat": 1796325058.4633179,
+  "pid": 26536,
+  "reclaimed_stale": false,
+  "session": "012EfLEXjarvVjJptFSyf1U1",
+  "workdir": "D:/Local-LLM-Lab"
+}

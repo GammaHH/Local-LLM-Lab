@@ -353,12 +353,63 @@ def migrate_request(source_agent, target_agent, session_id, workspace):
     }
 
 
+def _handover(self_agent, successor, session_id, workspace, resume_message,
+              reason, lease_holder):
+    """Build a handover: native migration when possible, handoff-seeded when not.
+
+    One implementation, shared by the running-agent relay path and the
+    stopped-agent path, so the two can never drift apart on fidelity or on the
+    single-writer check.
+    """
+    if lease_holder and lease_holder.get("agent") not in (None, self_agent,
+                                                          successor):
+        return {"action": "hold",
+                "reason": f"{lease_holder.get('agent')} owns this repository; "
+                          "single writer forbids handing over into it",
+                "execute": None}
+    # Native migration first: it carries the transcript. It needs a live source
+    # session, so when there is none -- the normal case for an autonomous
+    # watcher, because by then the source agent has stopped -- fall back to
+    # seeding the successor from the handoff rather than refusing to hand over
+    # at all. Refusing was the earlier behaviour and it meant nothing happened
+    # autonomously, which defeated the point.
+    try:
+        request = migrate_request(self_agent, successor, session_id, workspace)
+        return {"action": "relay", "reason": reason, "agent": successor,
+                "execute": {"kind": "mcp_tool", "server": "session-handoff",
+                            "call": request},
+                "fidelity": "native: transcript carried across",
+                "handover": {"from": self_agent, "to": successor}}
+    except ValueError as exc:
+        try:
+            argv, caveat = start_command(
+                successor,
+                resume_message or ("Continue the task recorded in HANDOFF.md; "
+                                   "the previous agent ran out of quota."),
+                workspace)
+        except ValueError as inner:
+            return {"action": "hold",
+                    "reason": f"cannot hand over: {inner}", "execute": None}
+        return {"action": "relay", "reason": reason, "agent": successor,
+                "execute": {"kind": "argv", "argv": argv},
+                "fidelity": "handoff-seeded: task carried, transcript not",
+                "caveat": caveat,
+                "why_not_native": f"native migration unavailable ({exc})",
+                "handover": {"from": self_agent, "to": successor}}
+
+
 def plan(usage, self_agent, session_id=None, workspace=None, *,
          task_complete=False, workdir_ok=True, lease_holder=None,
          relays_this_window=0, resumes_done=0, detail=None,
          interrupted=False, windows=None, read_at=None, now=None,
-         resume_max_pct=RESUME_MAX_PCT, resume_message=None):
+         resume_max_pct=RESUME_MAX_PCT, resume_message=None,
+         self_running=True):
     """One entry point: measurement in, a concrete plan out.
+
+    LIVENESS IS DECIDED BEFORE QUOTA. `self_running` says whether this agent is
+    actually working. It defaults to True, which is what every caller before it
+    existed implicitly assumed -- and that assumption was the defect: see the
+    stopped-agent branch below for the real failure it caused.
 
     Resume is considered before relay, because the original agent finishing its
     own work with its own history is better than any handover. Relay is the
@@ -380,7 +431,8 @@ def plan(usage, self_agent, session_id=None, workspace=None, *,
     # Both windows, when available. This is the check that distinguishes "wait
     # an hour" from "wait days", and a single summary figure cannot.
     if windows:
-        state, why, blockers = waiting_state(windows, self_agent)
+        state, why, blockers = waiting_state(windows, self_agent,
+                                             self_running=self_running)
         if state == "WAITING_FOR_RESET":
             return {"action": "WAITING_FOR_RESET", "reason": why,
                     "blockers": blockers, "execute": None}
@@ -397,6 +449,51 @@ def plan(usage, self_agent, session_id=None, workspace=None, *,
         return {"action": "resume", "reason": resume_why, "agent": self_agent,
                 "execute": {"kind": "argv", "argv": argv}, "caveat": caveat}
 
+    # ---- A STOPPED agent with unfinished work is a different question ----
+    #
+    # Found by a real failure, not by rehearsal. On 2026-12-04 at 02:21 and
+    # again at 02:41 nothing was running at all -- `tmux ls` reported "no server
+    # running" -- Claude's weekly budget sat at 83%, and Codex was at short 0% /
+    # weekly 19% on plan quota, a fully qualified successor. The watcher logged
+    # `checkpoint` both times and did nothing, for 40 minutes, with a willing
+    # successor sitting there.
+    #
+    # `checkpoint` means "persist state and keep working". It PRESUMES someone
+    # is working. Because the choice was made from the usage percentage alone,
+    # the 80-90% band swallowed the handover: decide() returns `checkpoint`
+    # there and never looks for a successor, since it only searches for one past
+    # the relay threshold. The same presumption sat in can_continue(), which
+    # cheerfully reported that Claude "can continue its own work" when Claude
+    # was not running.
+    #
+    # So liveness is now decided first and quota second. When nobody is working,
+    # neither `checkpoint` nor `continue` is a legitimate outcome: there is
+    # nothing to checkpoint and nothing continuing, and returning either throws
+    # away the window in which a successor was available. The successor's
+    # eligibility is judged on its own quota by assess(); this agent's own
+    # percentage is irrelevant to whether somebody else can pick the work up.
+    if not self_running:
+        if relays_this_window >= MAX_RELAYS_PER_WINDOW:
+            return {"action": "hold",
+                    "reason": f"already relayed {relays_this_window} times this "
+                              f"window (limit {MAX_RELAYS_PER_WINDOW}); stopping "
+                              "rather than looping",
+                    "execute": None}
+        successor, why, blockers = successor_for(windows or {}, self_agent,
+                                                 usage=usage, detail=detail)
+        if successor:
+            return _handover(
+                self_agent, successor, session_id, workspace, resume_message,
+                f"{self_agent} is stopped with unfinished work and cannot "
+                f"resume ({resume_why}); {why}", lease_holder)
+        return {"action": "WAITING_FOR_RESET",
+                "reason": f"{self_agent} is stopped and cannot resume "
+                          f"({resume_why}), and {why}. The checkpoint is "
+                          "preserved, and the ACTUAL quota is re-read before "
+                          "anything acts -- a scheduled reset time is never "
+                          "taken as proof of recovery.",
+                "blockers": blockers, "execute": None}
+
     relay_action, relay_why, successor = decide(
         usage, self_agent, relays_this_window=relays_this_window, detail=detail)
 
@@ -408,41 +505,8 @@ def plan(usage, self_agent, session_id=None, workspace=None, *,
                     "blocker": blocker, "execute": None}
 
     if relay_action == "relay" and successor:
-        if lease_holder and lease_holder.get("agent") not in (None, self_agent):
-            return {"action": "hold",
-                    "reason": f"{lease_holder.get('agent')} owns this repository; "
-                              "single writer forbids handing over into it",
-                    "execute": None}
-        # Native migration first: it carries the transcript. It needs a live
-        # source session, so when there is none -- the normal case for an
-        # autonomous watcher, because by then the source agent has stopped --
-        # fall back to seeding the successor from the handoff rather than
-        # refusing to hand over at all. Refusing was the earlier behaviour and
-        # it meant nothing happened autonomously, which defeated the point.
-        try:
-            request = migrate_request(self_agent, successor, session_id, workspace)
-            return {"action": "relay", "reason": relay_why, "agent": successor,
-                    "execute": {"kind": "mcp_tool", "server": "session-handoff",
-                                "call": request},
-                    "fidelity": "native: transcript carried across",
-                    "handover": {"from": self_agent, "to": successor}}
-        except ValueError as exc:
-            try:
-                argv, caveat = start_command(
-                    successor,
-                    resume_message or ("Continue the task recorded in "
-                                       "HANDOFF.md; the previous agent ran out "
-                                       "of quota."),
-                    workspace)
-            except ValueError as inner:
-                return {"action": "hold",
-                        "reason": f"cannot hand over: {inner}", "execute": None}
-            return {"action": "relay", "reason": relay_why, "agent": successor,
-                    "execute": {"kind": "argv", "argv": argv},
-                    "fidelity": "handoff-seeded: task carried, transcript not",
-                    "caveat": caveat,
-                    "why_not_native": f"native migration unavailable ({exc})",
-                    "handover": {"from": self_agent, "to": successor}}
+        return _handover(self_agent, successor, session_id, workspace,
+                         resume_message, relay_why, lease_holder)
 
     # checkpoint / continue / wait / hold all mean "do not hand over now".
     if relay_action == "checkpoint":
@@ -601,7 +665,52 @@ def can_continue(info, relay_pct=RELAY_PCT):
     return (True, f"binding window at {pct}%, below {relay_pct}%", None)
 
 
-def waiting_state(windows, self_agent, relay_pct=RELAY_PCT):
+def successor_for(windows, self_agent, usage=None, detail=None, exclude=()):
+    """Who is fit to take this work over? (name, reason, blockers).
+
+    Used when the current agent is STOPPED. Successor choice then has nothing to
+    do with the current agent's own percentage -- the only question is who can
+    pick the work up -- which is precisely what the relay-threshold search in
+    decide() cannot express, because it never runs below 90%.
+
+    Eligibility is assess(): both windows, with the credits refusal first, so an
+    agent that would have to spend credits is never named a successor. Of the
+    eligible, the one with the most room wins.
+    """
+    windows = dict(windows or {})
+    # An agent that appears in the summary reading but has no window block would
+    # otherwise be invisible here. Fall back to its summary figure, which
+    # assess() labels as such rather than treating as a full reading.
+    for name, pct in (usage or {}).items():
+        if name not in windows:
+            info = dict((detail or {}).get(name) or {})
+            info.setdefault("agent", name)
+            info.setdefault("highest", pct)
+            windows[name] = info
+
+    blockers, candidates = {}, []
+    for name, info in windows.items():
+        if name == self_agent or name in exclude:
+            continue
+        ok, why, blocker = assess(info)
+        if ok:
+            candidates.append((binding_pct(info) or 0, name, why))
+        else:
+            blockers[name] = {"blocker": blocker, "reason": why,
+                              "resets": (info or {}).get("resets", [])}
+
+    if not candidates:
+        detail_text = "; ".join(f"{n}: {b['reason']}"
+                                for n, b in sorted(blockers.items()))
+        return (None, "no other agent is eligible to take the work"
+                      + (f" ({detail_text})" if detail_text else ""), blockers)
+
+    candidates.sort()
+    _, name, why = candidates[0]
+    return (name, f"{name} is eligible to take it over: {why}", blockers)
+
+
+def waiting_state(windows, self_agent, relay_pct=RELAY_PCT, self_running=True):
     """Should everything stop and wait? (state, reason, blockers)
 
     WAITING_FOR_RESET only when the current agent cannot continue AND no other
@@ -617,10 +726,21 @@ def waiting_state(windows, self_agent, relay_pct=RELAY_PCT):
                               "resets": info.get("resets", [])}
 
     mine = windows.get(self_agent)
-    keep_going, why_continue, _ = can_continue(mine, relay_pct=relay_pct)
-    if keep_going:
-        return (None, f"{self_agent} can continue its own work ({why_continue})",
-                blockers)
+    if self_running:
+        keep_going, why_continue, _ = can_continue(mine, relay_pct=relay_pct)
+        if keep_going:
+            return (None,
+                    f"{self_agent} can continue its own work ({why_continue})",
+                    blockers)
+    elif self_agent not in blockers:
+        # Stopped, but its own quota is fit to receive work again: that is a
+        # resume, not a wait. can_continue() is deliberately NOT consulted on
+        # this branch -- it asks whether a RUNNING agent may keep going, and
+        # there is no running agent to ask about. Asking it anyway is what
+        # reported "claude can continue its own work" about an agent that had
+        # already stopped.
+        return (None, f"{self_agent} is stopped but its own quota is eligible; "
+                      "this is a resume, not a wait", blockers)
 
     eligible = [n for n in windows if n != self_agent and n not in blockers]
     if eligible:
