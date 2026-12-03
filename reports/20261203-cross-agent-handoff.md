@@ -85,7 +85,7 @@ use was not treated as a proxy for subscription quota.
 | Git branch | `main` |
 | Git commit | `f85a0fd45ac117a43c9538ac7afea222c3c750f1` — the state this payload describes. The commit that adds this file is `80e0671`, so after it HEAD is `80e0671` and `f85a0fd` is its parent |
 | Working tree | clean, 0 modified lines, at the time of writing |
-| Environment manifest | `agent-env/manifests/latest-env-manifest.json`, 12,951 B, SHA-256 `F06CEC6221A2C05CD11B8E01094362433CCC8081619DF305D6DF8F26E6D6D850`. 51 probes, 1 failed (`codex.skillRoots`, correct while skills are deactivated) |
+| Environment manifest | `agent-env/manifests/latest-env-manifest.json`, 13,483 B, SHA-256 `01BAEC156A9DE785803E41305886D2366C55685396901B3D4922184117C9B2C1` (regenerated 2026-12-03 14:06; the value when this payload was first written was `F06CEC6221A2C05CD11B8E01094362433CCC8081619DF305D6DF8F26E6D6D850` at 12,951 B). 51 probes, 1 failed (`codex.skillRoots`, correct while skills are deactivated). The probe now also reports `invokingUser`, `wslConfDefaultUser`, `inSudoGroup` and `sudoNonInteractive`, and the venv moved to `/home/lhh/.venvs/local-llm-lab` |
 
 ### Completed milestones
 
@@ -215,9 +215,11 @@ These bind any agent that resumes, and delegation may not relax them.
 1. Read `HANDOFF.md`, then this file. Do **not** re-probe the environment —
    read `agent-env/manifests/latest-env-manifest.json` and check its SHA-256
    against the value above. If it differs, something changed; find out what.
-2. Confirm `git -C D:\Local-LLM-Lab rev-parse HEAD` is `80e0671…`, the commit
-   that adds this file. If it is anything later, read the log forward from
-   `80e0671` to see what changed after this handoff was written.
+2. Confirm `git -C D:\Local-LLM-Lab rev-parse HEAD` is `0e66124…`, the latest
+   commit as of this revision. If it is anything later, read the log forward
+   from `0e66124` to see what changed after that. This file is committed with
+   the work it describes, so its own commit is always one ahead of the hash
+   recorded here; expect that and do not treat it as drift.
 3. Confirm exclusive write ownership before editing anything — see below.
 4. Dot-source `agent-env/lib/Preamble.ps1` first in any automated run; the
    system code page is 950.
@@ -271,6 +273,13 @@ Three independent reasons, each sufficient on its own:
    acceptance criteria require verification.
 2. No remaining task is both unblocked and delegable — items 1–4 are human
    approvals and item 7 is a user-only permission change.
+   **Superseded 14:1x: reason 2 no longer holds.** Phase 5's pipeline is built
+   and committed, and the dataset builder over `agent-env/runs/*/events.jsonl`
+   is now unblocked work that needs no approval, so it is delegable in
+   principle. Reasons 1 and 3 still stand on their own and nothing was
+   delegated. This is recorded rather than quietly dropped because a stale
+   "nothing was delegable" would read as a stronger justification than the
+   facts now support.
 3. Spawning an agent anyway would add a second writer to a worktree that has
    already been damaged by exactly that this session, and it could not be given
    authority this session does not hold.
