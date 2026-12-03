@@ -6,6 +6,19 @@ Ubuntu 24.04.5 LTS 已由官方 SHA-256 驗證的本機映像離線安裝，發�
 
 Claude 接續時可直接依 [WSL2 交接與實測紀錄](reports/wsl-20261203-handoff.md) 完成一般使用者確認、建立隔離環境並執行 CUDA 張量測試。該報告包含原始紀錄位置、套件指令與目前驗收範圍。
 
+## Planned next milestone — Quota-aware Agent Relay (not started)
+
+Design recorded in [docs/MILESTONE-agent-relay.md](docs/MILESTONE-agent-relay.md).
+Every layer already exists except a lightweight orchestrator: Agent Bridge
+`usage_limits` is the quota source and is **already proven** in this project,
+the local CLIs do the starting and resuming, `HANDOFF.md` plus a checkpoint
+carries context, and the migrated stop gate supplies the completion condition.
+Direct CLI invocation is to be tried before any Bridge messaging or peer
+discovery — the latter has already been BLOCKED here once. Checkpoint at 80%,
+evaluate relay at 90%, relay again after a reset only at a safe point. Guard
+against double start, infinite relay and lost work; never violate single
+writer; never bypass a permission prompt or a service's usage limits.
+
 ## 2026-12-03 17:xx — dataset builder, stage 2, Benchmark V3, observability
 
 Sole write ownership retained: `ACTIVE`. Detail: [TRAINING.md](TRAINING.md)
