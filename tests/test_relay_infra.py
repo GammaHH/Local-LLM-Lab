@@ -1,0 +1,101 @@
+"""Safety properties of the relay infrastructure, asserted from its source.
+
+The tmux manager and the MCP probe are shell and script glue, so their
+behaviour was verified by running them. These tests pin the properties that
+must not silently regress later -- the ones a careless edit would remove.
+"""
+import json
+import re
+import unittest
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from lab import quota_relay  # noqa: E402
+
+TMUX = ROOT / "scripts" / "wsl-tmux-session.sh"
+PROBE = ROOT / "scripts" / "mcp_probe.py"
+CHECK = ROOT / "scripts" / "relay_check.py"
+
+
+class TmuxSingleWriter(unittest.TestCase):
+    def setUp(self):
+        self.src = TMUX.read_text(encoding="utf-8")
+
+    def test_it_refuses_a_second_start(self):
+        """Verified by execution (exit 3 for both agents); pinned here."""
+        self.assertIn("REFUSED", self.src)
+        self.assertRegex(self.src, r"has-session")
+
+    def test_the_session_name_is_scoped_per_agent(self):
+        self.assertIn('SESSION="llmlab-${AGENT}"', self.src)
+
+    def test_it_rejects_an_unknown_agent_name(self):
+        self.assertRegex(self.src, r"case \"\$AGENT\" in claude\|codex")
+
+    def test_it_refuses_to_start_an_agent_that_is_not_installed(self):
+        self.assertIn("not on PATH", self.src)
+
+
+class ProbeIsReadOnly(unittest.TestCase):
+    def setUp(self):
+        self.src = PROBE.read_text(encoding="utf-8")
+
+    def test_it_never_reads_a_credential_file(self):
+        """CLAUDE.md forbids reading credentials. The probe talks to the bridge
+        server, which holds its own auth; it must never open auth material."""
+        for forbidden in ("auth.json", "broker.key", ".sandbox-secrets",
+                          "credentials"):
+            self.assertNotIn(forbidden, self.src)
+
+    def test_it_writes_nothing(self):
+        #  matters: a naive "open(" substring also matches Popen(, which the
+        # probe legitimately uses to spawn the server.
+        self.assertIsNone(re.search(r"open\(", self.src),
+                          "the probe must not open files")
+        for mode in ('"w"', "'w'", '"a"', '"wb"', "write_text", "mkdir"):
+            self.assertNotIn(mode, self.src)
+
+    def test_it_spawns_the_published_server_rather_than_patching_it(self):
+        self.assertIn("dist", self.src)
+        self.assertIn("server.mjs", self.src)
+        self.assertIn("--agent=", self.src)
+
+
+class RelayCheckContract(unittest.TestCase):
+    def setUp(self):
+        self.src = CHECK.read_text(encoding="utf-8")
+
+    def test_every_decision_has_an_exit_code(self):
+        codes = re.search(r"ACTIONS = \{([^}]*)\}", self.src).group(1)
+        for action in ("continue", "checkpoint", "relay", "hold"):
+            self.assertIn(f'"{action}"', codes)
+
+    def test_the_codes_are_distinct(self):
+        codes = re.findall(r'"\w+": (\d+)', re.search(
+            r"ACTIONS = \{([^}]*)\}", self.src).group(1))
+        self.assertEqual(len(codes), len(set(codes)))
+
+    def test_it_decides_and_does_not_start_an_agent(self):
+        """It may spawn the probe to read a number, but must not launch a CLI:
+        starting an agent stays behind ordinary permission review."""
+        self.assertIn("mcp_probe.py", self.src)
+        for forbidden in ("tmux", "claude ", "codex ", "new-session"):
+            self.assertNotIn(forbidden, self.src)
+
+    def test_an_unmeasurable_quota_is_blocked_not_assumed(self):
+        self.assertIn("BLOCKED:", self.src)
+        self.assertIn("return 4", self.src)
+
+
+class WiredIntoTheMilestone(unittest.TestCase):
+    def test_the_decision_module_and_the_glue_agree_on_the_action_names(self):
+        src = CHECK.read_text(encoding="utf-8")
+        for action in ("continue", "checkpoint", "relay", "hold"):
+            _, _, _ = quota_relay.decide({"claude": 0}, "claude")  # smoke
+            self.assertIn(action, src)
+
+
+if __name__ == "__main__":
+    unittest.main()

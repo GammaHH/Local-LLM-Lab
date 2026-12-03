@@ -152,7 +152,13 @@ def answers_present(record_text, values):
 
 def read_events(path):
     rows, unparsed = [], 0
-    for line in io.open(path, encoding="utf-8", errors="replace"):
+    with io.open(path, encoding="utf-8", errors="replace") as handle:
+        return _read_events_from(handle)
+
+
+def _read_events_from(handle):
+    rows, unparsed = [], 0
+    for line in handle:
         line = line.strip()
         if not line:
             continue

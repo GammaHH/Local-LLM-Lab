@@ -258,10 +258,27 @@ class InstalledConfiguration(unittest.TestCase):
             handlers = [h for entry in hooks[event] for h in entry.get("hooks", [])]
             self.assertTrue(handlers, f"{event} has no handler")
             joined = json.dumps(handlers)
-            self.assertIn("stop_gate.py", joined)
+            # The handler invokes a node launcher rather than python directly,
+            # because no python command name works on both hosts: Windows has
+            # `python` and a broken `python3` Store stub, WSL has only
+            # `python3`. Node is guaranteed wherever Claude Code runs.
+            self.assertIn("stop_gate_launch.mjs", joined)
+            self.assertIn('"node"', joined)
 
     def test_the_referenced_script_exists(self):
+        self.assertTrue((ROOT / "scripts" / "stop_gate_launch.mjs").exists())
         self.assertTrue((ROOT / "scripts" / "stop_gate.py").exists())
+
+    def test_the_launcher_points_at_the_gate_and_fails_open(self):
+        """The launcher is the only thing the hook runs, so its two
+        properties -- it finds the gate, and it never wedges a session -- are
+        asserted from its source rather than trusted."""
+        src = (ROOT / "scripts" / "stop_gate_launch.mjs").read_text(encoding="utf-8")
+        self.assertIn("stop_gate.py", src)
+        self.assertIn("process.exit(0)", src)
+        # Every failure path must allow rather than block.
+        self.assertNotIn('"decision"', src,
+                         "the launcher must never author a block decision itself")
 
     def test_the_gate_answers_the_protocol_when_invoked_as_configured(self):
         """Executes the real entry point, with the checks stubbed out."""
