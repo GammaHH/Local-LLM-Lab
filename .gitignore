@@ -19,3 +19,13 @@ adapters/*/
 
 # Versioned datasets are committed, but any eval set deliberately kept outside
 # the repo lives under LLMLAB_DATA_ROOT and never appears here.
+
+# Private account and client configuration must never be tracked. A backup of
+# ~/.claude.json carries oauthAccount (email, account/organisation UUIDs),
+# userID, machineID and the local project list. One was tracked once and had to
+# be removed from history before publication; these patterns stop a repeat.
+# The local copies are deliberately kept on disk, just never in git.
+**/.claude.json
+**/*claude-json*.bak
+**/*claude.json*.bak
+.claude/settings.local.json
