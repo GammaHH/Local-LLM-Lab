@@ -1,0 +1,59 @@
+# Q4D — Qwen4-35B-A3B deployment workstream
+
+Opened 2026-12-11 on `feature/qwen4-deployment`. Independent of M0–M8. Rules are
+[CLAUDE.md](../../CLAUDE.md); pinned models, runtime and hardware are in
+[REGISTRY.md](REGISTRY.md); the checkpoint is the top of
+[HANDOFF.md](../../HANDOFF.md).
+
+## Task queue
+
+| Id | Task | State |
+| --- | --- | --- |
+| Q4D-00 | Environment and preflight | DONE |
+| Q4D-01 | llama.cpp CUDA runtime, pinned | DONE: CUDA0 detected |
+| Q4D-02 | UD-Q4_K_XL download with hash verification | IN PROGRESS |
+| Q4D-03 | Reproducible inference: load, CUDA, zh-TW, JSON, tool calls, template, OpenAI API | TODO |
+| Q4D-04 | Engram placement, lazy loading, offload, KV quantisation, MTP, batch, threads, context | TODO |
+| Q4D-05 | Backend adapter in the harness; Ollama stays supported | PARTIAL: `lab/llamacpp_client.py`, not yet run against a real server |
+| Q4D-06 | Alternative runtimes with credible Qwen4 support | TODO, only after Q4D-04 |
+| Q4D-07 | Quantisation comparison, Pareto set | TODO |
+| Q4D-08 | Long context 8K/32K/64K/128K, actually filled | TODO |
+| Q4D-09 | Agent capability vs Qwen3.8-Coder, ground truth isolated | TODO |
+| Q4D-10 | Migration recommendation | TODO, evidence-gated |
+| RELAY | Repair the three known relay defects, then prove real continuation | PARTIAL |
+
+## Decision log
+
+- 2026-12-11 — Runtime is the official prebuilt llama.cpp `b13171`, CUDA 13.5,
+  not a source build: it postdates the Qwen4 merge (PR #33626, 2026-12-03), and
+  the publisher's SHA-256 can be checked. The existing converter clone is untouched.
+- 2026-12-11 — First quant is `UD-Q4_K_XL` (24.7 GB weights plus 11.5 GB engram).
+  It is a candidate; Q4D-04 decides whether it fits this machine usefully.
+- 2026-12-11 — Engram stays on CPU/SSD
+  (`--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`), the
+  publisher's documented setting, to be verified from the startup log.
+- 2026-12-11 — DUNE is not configured in this repository (no `.dune-hook.json`).
+  The project stop gate remains the governance check. Nothing was installed.
+
+## Known issues
+
+- **Relay, fixed:** `wsl.exe --` expanded `$HOME`/`$NVM_DIR` early, so `codex`
+  resolved to the Windows shim and died while tmux exited 0.
+  Evidence: `reports/relay-launch-fix-20261211-230747/`.
+- **Relay, fixed:** failed launches were not counted. Three consecutive failures
+  now open a circuit, with 20/40/80-minute backoff.
+- **Relay, open:** `actions_this_window` is never reset by any code, so after one
+  successful relay nothing further is automatic.
+- **Relay, open:** no real agent has produced a continuation receipt.
+  `LocalLLMLab-RelayWatch` stays disabled until one has.
+- **Relay, note:** the daemon false positive was the `pgrep` guard in the
+  untracked one-off `reports/relay-repair-bootstrap.sh`. The watcher itself
+  decides liveness from tmux and the lease. Do not reuse that script's guard.
+
+## Evidence index
+
+| Evidence | What it shows |
+| --- | --- |
+| `reports/relay-launch-fix-20261211-230747/` | Real WSL launch with a stand-in, after the fix |
+| `configs/q4d-artifacts.json` | Pinned URLs, revisions, sizes and SHA-256 |
+| `reports/q4d-fetch-*/result.json` | Per-file download verification |

@@ -1,5 +1,16 @@
 # HANDOFF
 
+## 2026-12-11 — Q4D opened; relay launch repaired; model downloading
+
+- **Task:** Q4D workstream, [docs/q4d/ROADMAP.md](docs/q4d/ROADMAP.md). Registries in [docs/q4d/REGISTRY.md](docs/q4d/REGISTRY.md).
+- **Branch:** `feature/qwen4-deployment` (after `f149254`). Not to be merged without independent acceptance.
+- **Verified:** relay launch boundary fixed and checked with a stand-in; failed launches now have a retry budget; llama.cpp b13171 sees CUDA0; 335 tests pass.
+- **In progress:** `python scripts/q4d_fetch.py runtime model-q4kxl mtp-q8` (resumable; rerun it if interrupted).
+- **Unproven:** no real agent has written a continuation receipt. `LocalLLMLab-RelayWatch` is still Disabled.
+- **Exact next action:** when the fetch reports `VERDICT=PASS`, start `llama-server` on UD-Q4_K_XL with the engram on CPU (Q4D-03).
+- **Lease:** claude, `.claude/repo-owner.json`.
+- **Resources:** about 38 GB of downloads to D:, 700 MB runtime. No paid credits.
+
 ## 2026-12-04 03:20 — Auto Resume RCA: liveness now decides before quota
 
 The autonomous resume failed for real, was diagnosed, fixed and re-validated.

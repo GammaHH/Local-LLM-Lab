@@ -41,6 +41,8 @@ def cmd_check_env(cfg, args):
         report["ollama_version"] = client.version()
         models = {}
         for name, s in cfg["students"].items():
+            if s.get("backend", "ollama") != "ollama":
+                continue  # a llama-server is started per run, not part of doctor
             models[name] = {"model": s["model"], "digest": client.model_digest(s["model"])}
             if models[name]["digest"] is None:
                 ok = False

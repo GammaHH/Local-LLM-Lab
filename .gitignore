@@ -29,3 +29,6 @@ adapters/*/
 **/*claude-json*.bak
 **/*claude.json*.bak
 .claude/settings.local.json
+
+# live lease, machine state
+.claude/repo-owner.json

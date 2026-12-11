@@ -12,6 +12,7 @@ import time
 from . import __version__
 from .evaluator import ERROR, FAIL, NO_CODE, PASS, TIMEOUT, evaluate
 from .extract import extract_code
+from .llamacpp_client import LlamaCppClient
 from .ollama_client import OllamaClient, OllamaError
 from .runlog import RunLog, base_env, now_iso
 from .sandbox import docker_image_id, run_tests
@@ -28,6 +29,17 @@ def _sha(text):
     return hashlib.sha256((text or "").encode("utf-8")).hexdigest()[:16]
 
 
+def make_client(cfg, student_cfg):
+    """The backend a student names. Ollama unless it says otherwise."""
+    backend = student_cfg.get("backend", "ollama")
+    timeout = cfg.get("request_timeout_s", 1800)
+    if backend == "ollama":
+        return OllamaClient(cfg["ollama_url"], timeout)
+    if backend == "llamacpp":
+        return LlamaCppClient(student_cfg["base_url"], timeout)
+    raise InfraError(f"unknown backend '{backend}'")
+
+
 def collect_env(cfg, client, student_cfg, sandbox_mode):
     env = base_env()
     env["harness_version"] = __version__
@@ -36,11 +48,15 @@ def collect_env(cfg, client, student_cfg, sandbox_mode):
     if sandbox_mode == "docker":
         env["sandbox_image_id"] = docker_image_id(cfg["sandbox"]["image"])
     model = student_cfg["model"]
-    env["ollama_version"] = client.version()
+    backend = student_cfg.get("backend", "ollama")
+    env["backend"] = backend
+    env["runtime_version"] = client.version()
+    env["ollama_version"] = env["runtime_version"] if backend == "ollama" else None
     env["model"] = model
     env["model_digest"] = client.model_digest(model)
     if env["model_digest"] is None:
-        raise InfraError(f"model '{model}' is not installed in Ollama")
+        where = "installed in Ollama" if backend == "ollama" else "a verified file loaded by llama-server"
+        raise InfraError(f"model '{model}' is not {where}")
     show = client.show(model)
     env["model_parameters"] = show.get("parameters")
     env["model_details"] = show.get("details")
@@ -198,7 +214,7 @@ def write_report(run, env, summary, status, note=""):
 
 def run_experiment(cfg, student_name, tasks, k, sandbox_mode, kind, levels=(), from_records=None):
     student_cfg = cfg["students"][student_name]
-    client = OllamaClient(cfg["ollama_url"], cfg.get("request_timeout_s", 1800))
+    client = make_client(cfg, student_cfg)
     run = RunLog(kind, student_name)
     env = {"harness_version": __version__, "git": {"commit": None, "dirty": None}}
     records, status, note = [], "INCOMPLETE", ""
