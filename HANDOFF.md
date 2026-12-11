@@ -1,5 +1,12 @@
 # HANDOFF
 
+## 2026-12-12 00:05 — Codex 0.177.1 accepted; trust cleared; permissions proposal waiting
+
+- **Verified:** `/mnt/d/Local-LLM-Lab` is trusted by WSL Codex; start, resume and handover pass on 0.177.1; the app-server daemons are not counted as writers.
+- **Waiting on the user:** the choice in [docs/q4d/ALLOWLIST-PROPOSAL.md](docs/q4d/ALLOWLIST-PROPOSAL.md), and whether to enable `LocalLLMLab-RelayWatch` (still Disabled).
+- **In progress:** second model shard downloading; the first is verified.
+- **Exact next action:** unchanged, first Qwen4 inference with memory, paging, I/O and TTFT measurements.
+
 ## 2026-12-11 23:30 — Relay accepted in isolation; production schedule still Disabled
 
 - **Verified with real agents** (`reports/relay-accept-*/`): Claude and Codex fresh start, self-resume, and handover both ways, each solving a task checked independently; failed launches back off and open the circuit; a finished task is not restarted. 344 tests.

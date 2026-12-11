@@ -50,11 +50,12 @@ Opened 2026-12-11 on `feature/qwen4-deployment`. Independent of M0–M8. Rules a
 - **Relay, fixed:** a Codex app-server daemon is not counted as a writer.
 - **Relay, fixed:** interactive Windows sessions are now seen from their own
   transcript activity; before, only a hand-renewed lease protected them.
-- **Relay, blocks enabling:** WSL Codex does not trust `/mnt/d/Local-LLM-Lab`.
-  Only the user may accept that prompt.
-- **Relay, blocks enabling:** an unattended agent can edit files but every shell
-  command waits for approval, so it cannot run tests or servers. The permission
-  policy is the user's decision.
+- **Relay, cleared 2026-12-12:** the user's WSL Codex now trusts the repository.
+  Codex auto-updated to 0.177.1; start, resume and handover re-accepted.
+- **Relay, open decision:** unattended Claude stalls at shell commands; Codex
+  runs them in its sandbox. See [ALLOWLIST-PROPOSAL.md](ALLOWLIST-PROPOSAL.md).
+- **Relay, open:** CLIs update themselves, so an accepted version can change
+  under the schedule.
 - **Relay, PARTIAL:** "wait when quota is insufficient" rests on unit tests and
   the 2026-12-04 observation, not on this acceptance round.
 
