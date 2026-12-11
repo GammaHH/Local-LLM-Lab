@@ -1,0 +1,1 @@
+INVALID: stopped by Claude Code on 2026-12-12 because the system was critically low on memory while the session was idle. Samples cover load and part of the first request only; no result.json. Kept as evidence, not usable for comparison.

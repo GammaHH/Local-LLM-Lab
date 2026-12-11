@@ -1,5 +1,13 @@
 # HANDOFF
 
+## 2026-12-12 00:45 — Qwen4 runs, but not well; placement sweep stopped for low memory
+
+- **Verified** (`reports/q4d-infer-20261212-003359-first-load/`): UD-Q4_K_XL loads in 43 s at 8K context; Traditional Chinese, JSON and a tool call pass; OpenAI-compatible API works.
+- **Rejected configuration:** all 42 layers on GPU. TTFT 3.7 s cold and 3.4 s warm, 3.9–4.4 tok/s, 113 s to first token on 5217 tokens, commit at the limit, paging.
+- **Invalid:** `…-ncmoe24/` (interrupted). It showed 11.3 GiB model buffer on GPU and a 51 GB commit peak before stopping.
+- **Exact next action, only when the user asks:** `python scripts/q4d_probe.py ncmoe24 -- --n-cpu-moe 24 -lv 4`, then 28 and 41, one at a time with memory checked first.
+- **Waiting on the user:** that rerun; enabling `LocalLLMLab-RelayWatch` (Disabled); the permissions choice.
+
 ## 2026-12-12 00:05 — Codex 0.177.1 accepted; trust cleared; permissions proposal waiting
 
 - **Verified:** `/mnt/d/Local-LLM-Lab` is trusted by WSL Codex; start, resume and handover pass on 0.177.1; the app-server daemons are not counted as writers.

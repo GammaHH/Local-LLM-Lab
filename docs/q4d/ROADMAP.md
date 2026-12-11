@@ -11,9 +11,9 @@ Opened 2026-12-11 on `feature/qwen4-deployment`. Independent of M0–M8. Rules a
 | --- | --- | --- |
 | Q4D-00 | Environment and preflight | DONE |
 | Q4D-01 | llama.cpp CUDA runtime, pinned | DONE: CUDA0 detected |
-| Q4D-02 | UD-Q4_K_XL download with hash verification | IN PROGRESS |
-| Q4D-03 | Reproducible inference: load, CUDA, zh-TW, JSON, tool calls, template, OpenAI API | TODO |
-| Q4D-04 | Engram placement, lazy loading, offload, KV quantisation, MTP, batch, threads, context | TODO |
+| Q4D-02 | UD-Q4_K_XL download with hash verification | DONE: 5/5 files verified |
+| Q4D-03 | Reproducible inference: load, CUDA, zh-TW, JSON, tool calls, template, OpenAI API | PASS for load, CUDA, zh-TW, JSON, one tool call, API (8K context); performance not acceptable |
+| Q4D-04 | Engram placement, lazy loading, offload, KV quantisation, MTP, batch, threads, context | IN PROGRESS: placement sweep interrupted by low memory |
 | Q4D-05 | Backend adapter in the harness; Ollama stays supported | PARTIAL: `lab/llamacpp_client.py`, not yet run against a real server |
 | Q4D-06 | Alternative runtimes with credible Qwen4 support | TODO, only after Q4D-04 |
 | Q4D-07 | Quantisation comparison, Pareto set | TODO |
@@ -35,7 +35,16 @@ Opened 2026-12-11 on `feature/qwen4-deployment`. Independent of M0–M8. Rules a
 - 2026-12-11 — DUNE is not configured in this repository (no `.dune-hook.json`).
   The project stop gate remains the governance check. Nothing was installed.
 
+- 2026-12-12 — The engram `-ot` override makes llama.cpp's automatic fit abort,
+  so every layer goes to the GPU. Measured result is rejected as a deployment:
+  about 4 tok/s, commit 61–63 GB against a 63–65 GB limit, no RAM available.
+  Next candidate is explicit expert offload with `--n-cpu-moe`.
+
 ## Known issues
+
+- **Q4D, open:** the placement sweep was stopped for critically low memory.
+  Free memory before rerunning (the WSL VM and other applications compete);
+  rerun only when the user asks.
 
 - **Relay, fixed:** `wsl.exe --` expanded `$HOME`/`$NVM_DIR` early, so `codex`
   resolved to the Windows shim and died while tmux exited 0.

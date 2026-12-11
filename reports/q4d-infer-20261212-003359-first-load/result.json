@@ -1,0 +1,227 @@
+{
+  "command": [
+    "D:\\LLM-Tools\\llama.cpp-bin\\b13171-cuda13.5\\llama-server.exe",
+    "-m",
+    "D:\\LLM-Models\\gguf\\Qwen4-35B-A3B@3260a77d\\UD-Q4_K_XL\\Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8091",
+    "-c",
+    "8192",
+    "--jinja",
+    "--parallel",
+    "1",
+    "--load-mode",
+    "mmap",
+    "--lazy-mode",
+    "on",
+    "-ot",
+    "per_layer_token_embd=CPU"
+  ],
+  "ctx": 8192,
+  "verdict": "PASS",
+  "model_sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+  "git": "668b5fd8b079d27cd1cd46226297f6d295aa1d16",
+  "load_s": 42.7,
+  "build_info": "b13171-88405c1af",
+  "cold": {
+    "ttft_s": 3.695,
+    "wall_s": 54.139,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 34,
+      "prompt_ms": 3653.963,
+      "prompt_per_token_ms": 107.46950000000001,
+      "prompt_per_second": 9.304965594889712,
+      "predicted_n": 200,
+      "predicted_ms": 50444.348,
+      "predicted_per_token_ms": 253.48918592964824,
+      "predicted_per_second": 3.944941463015837
+    },
+    "text": "# Mixture-of-Experts (MoE)\n\n## Core Idea\n\nA **Mixture-of-Experts** is an architecture where a model contains many specialized sub-networks (\"experts\") and uses a **gating mechanism** to route each input to only a small subset of those experts, rather than activating the entire network.\n\n## How It Works\n\n1. **Multiple Expert Networks** — The model has many parallel feed-forward networks (experts), each potentially learning to specialize in different patterns or domains.\n\n2. **Gating/Router Network** — A smaller network evaluates each input and decides *which* experts should process it. Typicall"
+  },
+  "warm": {
+    "ttft_s": 3.39,
+    "wall_s": 50.924,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 34,
+      "prompt_ms": 3340.793,
+      "prompt_per_token_ms": 98.25861764705883,
+      "prompt_per_second": 10.177224389538651,
+      "predicted_n": 200,
+      "predicted_ms": 47534.092,
+      "predicted_per_token_ms": 238.86478391959798,
+      "predicted_per_second": 4.186468945278265
+    },
+    "text": "# Mixture-of-Experts (MoE)\n\n## Core Idea\n\nA **Mixture-of-Experts** is an architecture where a model contains many specialized sub-networks (\"experts\") and uses a **gating mechanism** to route each input to only a small subset of those experts, rather than activating the entire network.\n\n## How It Works\n\n1. **Multiple Expert Networks** — The model has many parallel feed-forward networks (experts), each potentially learning to specialize in different patterns or domains.\n\n2. **Gating/Router Network** — A smaller network evaluates each input and decides *which* experts should process it. Typicall"
+  },
+  "warm_new": {
+    "ttft_s": 2.623,
+    "wall_s": 52.424,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 31,
+      "prompt_ms": 2599.611,
+      "prompt_per_token_ms": 83.8584193548387,
+      "prompt_per_second": 11.924861065751761,
+      "predicted_n": 200,
+      "predicted_ms": 49800.696,
+      "predicted_per_token_ms": 250.25475376884424,
+      "predicted_per_second": 3.995928089037149
+    },
+    "text": "# Hash Table Collision Resolution\n\nA **collision** occurs when two different keys produce the same hash index in a hash table. There are two primary strategies to resolve this:\n\n---\n\n## 1. Chaining (Separate Chaining)\n\nEach bucket in the hash table holds a **linked list** (or another container) of entries.\n\n```\nIndex 0 → [null]\nIndex 1 → [key:A] → [key:B] → [null]\nIndex 2 → [null]\nIndex 3 → [key:C] → [null]\n```\n\n- **Insertion:** Append the new key-value pair to the list at that bucket.\n- **Lookup:** Traverse the list at the bucket, comparing keys until a match is found.\n- **Deletion:** Remove "
+  },
+  "long_prompt": {
+    "ttft_s": 113.185,
+    "wall_s": 117.778,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 5217,
+      "prompt_ms": 113116.873,
+      "prompt_per_token_ms": 21.68236016867932,
+      "prompt_per_second": 46.120440405031346,
+      "predicted_n": 21,
+      "predicted_ms": 4593.41,
+      "predicted_per_token_ms": 229.6705,
+      "predicted_per_second": 4.354063756555587
+    },
+    "text": "總共有 **300** 項（編號 0 至 299）。"
+  },
+  "behaviour": {
+    "traditional_chinese": {
+      "pass": true,
+      "simplified_chars": [],
+      "text": "記憶體分頁（Paging）是一種虛擬記憶體管理技術，它將程式的邏輯記憶體空間劃分成固定大小的「頁面」（page），並將作業系統的實體記憶體劃分成對應的「頁框」（page frame），程式執行時只需將所需的頁面載入到頁框中即可運行，無需佔用連續的實體記憶體空間。這種機制能有效減少記憶體碎片化的問題，並讓多個程式共享有限的實體記憶體資源，從而提升整體的記憶體使用效率。"
+    },
+    "json": {
+      "pass": true,
+      "text": "{\n  \"city\": \"Taipei\",\n  \"population\": 2503797\n}"
+    },
+    "tool_call": {
+      "pass": true,
+      "finish": "tool_calls",
+      "calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\":\"src/main.py\"}"
+          },
+          "id": "UbowLBcbvdY4C6IbBM8rMP2Ef4SSH3Zw"
+        }
+      ]
+    }
+  },
+  "baseline": {
+    "committed_bytes": 38934470656.0,
+    "commit_limit_bytes": 59809648640.0,
+    "available_bytes": 11275079680.0,
+    "pages_input_per_s": 0.0,
+    "pages_output_per_s": 0.0,
+    "pagefile_used_pct": 7.1,
+    "disk_read_bytes_per_s": 0.0,
+    "vram_mib": 2219,
+    "gpu_util": 4,
+    "gpu_c": 38
+  },
+  "resources": {
+    "load": {
+      "seconds": 41.7,
+      "committed_bytes": 65563471872.0,
+      "commit_limit_bytes": 66659639296.0,
+      "available_bytes": 4218880.0,
+      "pages_input_per_s": 1220382.3,
+      "pages_input_per_s_mean": 191994.9,
+      "pages_output_per_s": 241297.7,
+      "pages_output_per_s_mean": 27052.3,
+      "pagefile_used_pct": 22.7,
+      "disk_read_bytes_per_s": 4969394600.6,
+      "disk_read_bytes_per_s_mean": 851570974.6,
+      "vram_mib": 15113,
+      "gpu_util": 97,
+      "gpu_c": 42
+    },
+    "cold": {
+      "seconds": 53.7,
+      "committed_bytes": 66793795584.0,
+      "commit_limit_bytes": 67925467136.0,
+      "available_bytes": 94441472.0,
+      "pages_input_per_s": 99823.8,
+      "pages_input_per_s_mean": 19231.2,
+      "pages_output_per_s": 159490.7,
+      "pages_output_per_s_mean": 3264.6,
+      "pagefile_used_pct": 23.7,
+      "disk_read_bytes_per_s": 408469398.1,
+      "disk_read_bytes_per_s_mean": 78720693.8,
+      "vram_mib": 15123,
+      "gpu_util": 100,
+      "gpu_c": 49
+    },
+    "warm": {
+      "seconds": 49.4,
+      "committed_bytes": 67090567168.0,
+      "commit_limit_bytes": 67925467136.0,
+      "available_bytes": 396132352.0,
+      "pages_input_per_s": 27704.9,
+      "pages_input_per_s_mean": 5326.2,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 22.3,
+      "disk_read_bytes_per_s": 113384237.3,
+      "disk_read_bytes_per_s_mean": 22026194.5,
+      "vram_mib": 15123,
+      "gpu_util": 100,
+      "gpu_c": 53
+    },
+    "warm_new": {
+      "seconds": 51.6,
+      "committed_bytes": 67066105856.0,
+      "commit_limit_bytes": 67925467136.0,
+      "available_bytes": 673779712.0,
+      "pages_input_per_s": 19552.7,
+      "pages_input_per_s_mean": 3082.8,
+      "pages_output_per_s": 4918.9,
+      "pages_output_per_s_mean": 98.4,
+      "pagefile_used_pct": 21.5,
+      "disk_read_bytes_per_s": 80244084.4,
+      "disk_read_bytes_per_s_mean": 12871580.8,
+      "vram_mib": 15119,
+      "gpu_util": 100,
+      "gpu_c": 57
+    },
+    "long_prompt": {
+      "seconds": 116.8,
+      "committed_bytes": 67199234048.0,
+      "commit_limit_bytes": 67925467136.0,
+      "available_bytes": 421130240.0,
+      "pages_input_per_s": 60339.0,
+      "pages_input_per_s_mean": 3259.4,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 21.3,
+      "disk_read_bytes_per_s": 252043101.7,
+      "disk_read_bytes_per_s_mean": 13307223.5,
+      "vram_mib": 15125,
+      "gpu_util": 100,
+      "gpu_c": 62
+    },
+    "behaviour": {
+      "seconds": 43.0,
+      "committed_bytes": 68234731520.0,
+      "commit_limit_bytes": 70086324224.0,
+      "available_bytes": 480538624.0,
+      "pages_input_per_s": 16367.7,
+      "pages_input_per_s_mean": 2109.2,
+      "pages_output_per_s": 1070.8,
+      "pages_output_per_s_mean": 25.5,
+      "pagefile_used_pct": 20.4,
+      "disk_read_bytes_per_s": 66433923.3,
+      "disk_read_bytes_per_s_mean": 8565225.5,
+      "vram_mib": 15114,
+      "gpu_util": 100,
+      "gpu_c": 51
+    }
+  }
+}

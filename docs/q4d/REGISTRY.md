@@ -36,3 +36,5 @@ Files live under `D:\LLM-Models\gguf\Qwen4-35B-A3B@3260a77d\`.
 | Q4D-E002 | 2026-12-11 | Do real agents start, resume and hand over (isolated workspace)? | PASS 6/6 after two permission stalls were fixed |
 | Q4D-E003 | 2026-12-11 | Failed launches and completed task | PASS: backoff, circuit open, no restart; backoff clock skipped by the test |
 | Q4D-E004 | 2026-12-12 | Is Codex 0.177.1 still compatible? | PASS: start, resume, handover |
+| Q4D-E005 | 2026-12-12 | Does UD-Q4_K_XL run on the desktop with all layers on GPU? | PARTIAL: behaviour PASS, 3.9–4.4 tok/s with heavy paging |
+| Q4D-E006 | 2026-12-12 | Which `--n-cpu-moe` (24/28/41) avoids paging? | BLOCKED: stopped for low memory; ncmoe24 run marked INVALID |
