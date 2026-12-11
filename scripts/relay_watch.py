@@ -25,6 +25,7 @@ Standard library only.
 """
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -114,6 +115,73 @@ def agent_is_running(agent):
         return r.returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return True
+
+
+def writers_in(workspace):
+    """Agents with a live process under `workspace`, tmux or not. None = unknown."""
+    script = ("for p in $(pgrep -f 'claude|codex'); do printf '%s\\t%s\\n' "
+              "\"$(readlink /proc/$p/cwd)\" \"$(tr '\\0' ' ' < /proc/$p/cmdline)\"; done")
+    try:
+        r = subprocess.run(wsl_argv(script), capture_output=True, text=True,
+                           timeout=60, encoding="utf-8", errors="replace")
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode != 0:
+        return None
+    found = set()
+    for line in (r.stdout or "").splitlines():
+        cwd, _, cmdline = line.partition("\t")
+        agent = quota_relay.writer_agent(cmdline)
+        if agent and (cwd == workspace or cwd.startswith(workspace + "/")):
+            found.add(agent)
+    return found
+
+
+def native_writers(root, home=None, within=ownership.DEFAULT_TTL):
+    """Windows-native sessions on this project that wrote recently.
+
+    Nothing heartbeats the lease for an interactive Windows session, but each
+    one keeps appending to its own transcript. Claude's folder names the
+    project; Codex records its cwd on the first line. Only that is read.
+    """
+    home = Path(home or Path.home())
+    recent = lambda p: time.time() - p.stat().st_mtime < within
+    found = set()
+    slug = re.sub(r"[^A-Za-z0-9]", "-", str(root))
+    if any(recent(p) for p in (home / ".claude" / "projects" / slug).glob("*.jsonl")):
+        found.add("claude")
+    wanted = os.path.normcase(str(root))
+    for path in (home / ".codex" / "sessions").rglob("rollout-*.jsonl"):
+        try:
+            if not recent(path):
+                continue
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                first = json.loads(fh.readline())
+            cwd = (first.get("payload") or first).get("cwd") or ""
+        except (OSError, ValueError, AttributeError):
+            continue
+        if os.path.normcase(cwd).startswith(wanted):
+            found.add("codex")
+    return found
+
+
+def paid_credentials():
+    """Names of API-key variables that would bill instead of using the plan."""
+    script = ("for v in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN OPENAI_API_KEY; "
+              "do [ -n \"${!v+x}\" ] && echo $v; done; true")
+    r = subprocess.run(wsl_argv(NVM_PREFIX + script), capture_output=True,
+                       text=True, timeout=60)
+    return (r.stdout or "").split()
+
+
+def last_receipt():
+    try:
+        with open(RECEIPT, encoding="utf-8") as fh:
+            lines = [line for line in fh if line.strip()]
+        record = json.loads(lines[-1])
+        return record if isinstance(record, dict) else {}
+    except (OSError, ValueError, IndexError):
+        return {}
 
 
 def running_agents(names):
@@ -222,7 +290,11 @@ def continuation_message(task):
         f"the registered task: {task}\n"
         "First, as proof of continuation, append one JSON line to "
         "reports/relay-continuation-receipt.jsonl containing the keys agent, "
-        "ts, task_understood (one sentence in your own words) and next_step. "
+        "ts, task_understood (one sentence in your own words) and next_step; "
+        "add task_complete: true only if the task is finished and checked. "
+        "Write that line with your file editing tool, without running any "
+        "command; \"unknown\" is an acceptable ts. Nobody is present to approve "
+        "a prompt. "
         "Do not start a new development cycle and do not begin optimizer-driven "
         "model training; both need separate authorization.")
 
@@ -307,7 +379,17 @@ def main():
     verdict = verify_pending(state)
     if verdict is not None:
         log(verdict)
+        if verdict["session_still_live"]:
+            try:
+                ownership.Lease(LEASE).renew(
+                    verdict["target_agent"],
+                    state.get("workspace", str(ROOT)), state.get("branch"))
+            except Exception:  # noqa: BLE001 - tmux still guards the session
+                pass
         if verdict["continuation_confirmed"]:
+            receipt = last_receipt()
+            if receipt.get("task_complete") is True:
+                state["task_complete"] = True
             state["continuation_verified"] = verdict["ts"]
             state.pop("pending_verification", None)
             state.pop("launch_failures", None)
@@ -336,12 +418,6 @@ def main():
              "nothing to do"})
         return 0
 
-    if state.get("actions_this_window", 0) >= MAX_ACTIONS_PER_WINDOW:
-        log({"outcome": "skip", "reason": f"already acted "
-             f"{state['actions_this_window']} time(s) since the last reset; "
-             "further continuation is a human decision"})
-        return 0
-
     allowed, why = quota_relay.retry_gate(state, time.time())
     if not allowed:
         log({"outcome": "skip", "reason": why})
@@ -362,6 +438,15 @@ def main():
 
     self_agent = state.get("agent", "claude")
 
+    short_pct = {k: v["short"] for k, v in windows.items() if v.get("short") is not None}
+    if quota_relay.roll_window(state, short_pct, time.time()):
+        write_state(state)
+    if state.get("actions_this_window", 0) >= MAX_ACTIONS_PER_WINDOW:
+        log({"outcome": "skip", "reason": f"already acted "
+             f"{state['actions_this_window']} time(s) in this quota window; "
+             "waiting for the window to roll over"})
+        return 0
+
     # 3. Right repository, right branch.
     branch = git("rev-parse", "--abbrev-ref", "HEAD")
     expected_branch = state.get("branch")
@@ -376,6 +461,15 @@ def main():
     #    was running and Codex had room.
     candidates = sorted(set(KNOWN_AGENTS) | set(usage) | {self_agent})
     live, unsure = running_agents(candidates)
+    writers = writers_in(state.get("workspace", "/mnt/d/Local-LLM-Lab"))
+    if writers is None:
+        unsure = sorted(set(unsure) | set(candidates))
+        live = {name: True for name in candidates}
+    else:
+        for name in writers:
+            live[name] = True
+    for name in native_writers(ROOT):
+        live[name] = True
     busy = [name for name, alive in live.items() if alive]
     if busy:
         log({"outcome": "skip",
@@ -490,9 +584,13 @@ def main():
     # starts the other agent's session, and its lease and tmux name must be the
     # successor's or the duplicate guard would protect the wrong agent.
     session_name = f"llmlab-{target_agent}"
-    base["command"] = " ".join(argv)
     base["target_agent"] = target_agent
-    problem = cli_problem(argv[0])
+    keys = paid_credentials()
+    problem = (f"{', '.join(keys)} is set; refusing to start a billed session"
+               if keys else cli_problem(argv[0]))
+    if argv[0] == "claude":
+        # File edits inside the workspace only; every other prompt still applies.
+        argv[1:1] = ["--permission-mode", "acceptEdits"]
     if problem:
         count_failure(state)
         base["outcome"] = "blocked"
@@ -500,6 +598,7 @@ def main():
         log(base)
         lease.release(target_agent)
         return 3
+    base["command"] = " ".join(argv)
     command = wsl_argv(launch_script(argv, workspace, session_name))
     base["launched_in"] = session_name
     receipts_before = receipt_count()
@@ -553,8 +652,8 @@ def main():
         "agent": target_agent,
         "receipt_count_before": receipts_before,
         "launched_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
-    state["resumes_done"] = state.get("resumes_done", 0) + 1
-    state["actions_this_window"] = state.get("actions_this_window", 0) + 1
+    quota_relay.record_action(state, short_pct, time.time(),
+                              handover=target_agent != self_agent)
     state["last_action"] = base["ts"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     write_state(state)
     log(base)

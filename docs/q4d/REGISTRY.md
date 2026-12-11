@@ -33,3 +33,5 @@ Files live under `D:\LLM-Models\gguf\Qwen4-35B-A3B@3260a77d\`.
 | Id | Date | Question | Verdict |
 | --- | --- | --- | --- |
 | Q4D-E001 | 2026-12-11 | Does the relay launch leave a live session? | PASS with a stand-in; real-agent continuation unproven |
+| Q4D-E002 | 2026-12-11 | Do real agents start, resume and hand over (isolated workspace)? | PASS 6/6 after two permission stalls were fixed |
+| Q4D-E003 | 2026-12-11 | Failed launches and completed task | PASS: backoff, circuit open, no restart; backoff clock skipped by the test |

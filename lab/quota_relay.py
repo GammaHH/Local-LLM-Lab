@@ -281,8 +281,9 @@ def resume_command(agent, session, message=None, workdir=None):
         if not message:
             raise ValueError("codex queue needs --message; an empty resume would "
                              "wake a session with no instruction")
-        return (["codex", "queue", "--thread", session,
-                 "--message", message, "--resume"],
+        # `queue --resume` only enqueues and exits, leaving no live session;
+        # `resume <id> <prompt>` is the interactive form (codex-cli 0.173.0).
+        return (["codex", "resume", session, message],
                 RESUME_EXIT_CODE_IS_NOT_EVIDENCE)
 
     if agent == "claude":
@@ -290,7 +291,9 @@ def resume_command(agent, session, message=None, workdir=None):
         # picks "the most recent conversation", which is not necessarily the
         # task's own session if anything else ran in between.
         if session:
-            return (["claude", "--resume", session], None)
+            # Without a prompt the resumed session sits idle and reads nothing.
+            argv = ["claude", "--resume", session]
+            return (argv + [message] if message else argv, None)
         # With no session id, a session is started SEEDED FROM THE HANDOFF
         # rather than with --continue. Two reasons, the second learned by
         # trying it: --continue resumes whatever ran last, which is not
@@ -457,10 +460,13 @@ def plan(usage, self_agent, session_id=None, workspace=None, *,
         resume_max_pct=resume_max_pct,
         window=(windows or {}).get(self_agent))
     if resume_action == "resume":
-        argv, caveat = resume_command(
-            self_agent, session_id,
-            message=resume_message or ("Continue the task recorded in the "
-                                       "handoff; quota has reset."))
+        message = resume_message or ("Continue the task recorded in the "
+                                     "handoff; quota has reset.")
+        if session_id:
+            argv, caveat = resume_command(self_agent, session_id, message=message)
+        else:
+            # No thread to resume is not a reason to guess one, or to give up.
+            argv, caveat = start_command(self_agent, message, workspace)
         return {"action": "resume", "reason": resume_why, "agent": self_agent,
                 "execute": {"kind": "argv", "argv": argv}, "caveat": caveat}
 
@@ -776,6 +782,67 @@ def waiting_state(windows, self_agent, relay_pct=RELAY_PCT, self_running=True):
             "be re-read before anything resumes -- a scheduled reset time is "
             "never taken as proof of recovery.",
             blockers)
+
+
+# Two budgets, deliberately separate. The WINDOW budget limits successful
+# launches per quota window and refills when the window rolls over. The FAILURE
+# budget (retry_gate) counts consecutive broken launches and never refills on
+# its own, because a new quota window does not repair a broken launcher.
+WINDOW_SECONDS = 5 * 3600
+_WINDOW_COUNTERS = ("actions_this_window", "resumes_done", "relays_this_window")
+
+
+def roll_window(state, short_pct, now):
+    """Refill the window budget once the window has measurably rolled over.
+
+    `short_pct` is {agent: short-window percentage} from this reading. Usage
+    only falls when a window resets, so a drop is a measured recovery. Mutates
+    state and returns whether it refilled.
+    """
+    if not any(state.get(k, 0) for k in _WINDOW_COUNTERS):
+        return False
+    opened = state.get("window_opened")
+    if opened is None:
+        # Counters from before windows were tracked: start the clock now.
+        state["window_opened"], state["window_short"] = now, dict(short_pct)
+        return False
+    before = state.get("window_short", {})
+    dropped = any(pct < before[a] for a, pct in short_pct.items() if a in before)
+    if not dropped and now - opened < WINDOW_SECONDS:
+        return False
+    for key in _WINDOW_COUNTERS:
+        state[key] = 0
+    state.pop("window_opened", None)
+    state.pop("window_short", None)
+    return True
+
+
+def record_action(state, short_pct, now, handover=False):
+    """Charge one successful launch to the window budget. Mutates state."""
+    if state.get("window_opened") is None:
+        state["window_opened"], state["window_short"] = now, dict(short_pct)
+    state["actions_this_window"] = state.get("actions_this_window", 0) + 1
+    key = "relays_this_window" if handover else "resumes_done"
+    state[key] = state.get(key, 0) + 1
+    return state
+
+
+_NOT_WRITERS = ("app-server", "exec-server", "mcp-server", "remote-control")
+
+
+def writer_agent(cmdline):
+    """Which agent this process line is writing as, or None.
+
+    A Codex app-server daemon is plumbing that outlives every session; counting
+    it as a writer blocked all recovery.
+    """
+    tokens = str(cmdline).split()
+    for index, token in enumerate(tokens[:2]):
+        name = token.rsplit("/", 1)[-1]
+        if name in ("claude", "codex"):
+            rest = tokens[index + 1:index + 4]
+            return None if any(t in _NOT_WRITERS for t in rest) else name
+    return None
 
 
 # A launch that fails costs budget exactly like one that succeeds. Without this,

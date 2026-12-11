@@ -1,5 +1,13 @@
 # HANDOFF
 
+## 2026-12-11 23:30 — Relay accepted in isolation; production schedule still Disabled
+
+- **Verified with real agents** (`reports/relay-accept-*/`): Claude and Codex fresh start, self-resume, and handover both ways, each solving a task checked independently; failed launches back off and open the circuit; a finished task is not restarted. 344 tests.
+- **Not enabled, because:** WSL Codex does not trust this repository, and unattended agents stall at the first shell command. Both are the user's decisions; see Known issues in [docs/q4d/ROADMAP.md](docs/q4d/ROADMAP.md).
+- **Persisted task** now points at Q4D on `feature/qwen4-deployment`.
+- **In progress:** model download (`scripts/q4d_fetch.py`, resumable).
+- **Exact next action:** on `VERDICT=PASS`, start `llama-server` on UD-Q4_K_XL with the engram on CPU, and record committed memory, page file, SSD I/O, RAM, VRAM, and cold and warm TTFT. A load that works only by paging is not a good deployment.
+
 ## 2026-12-11 — Q4D opened; relay launch repaired; model downloading
 
 - **Task:** Q4D workstream, [docs/q4d/ROADMAP.md](docs/q4d/ROADMAP.md). Registries in [docs/q4d/REGISTRY.md](docs/q4d/REGISTRY.md).

@@ -1,0 +1,181 @@
+{
+  "verdict": "PASS",
+  "checks": {
+    "completed_task_not_restarted": true,
+    "failures_counted": true,
+    "backoff_seen": true,
+    "circuit_opened": true
+  },
+  "steps": [
+    {
+      "step": "completed task",
+      "record": {
+        "outcome": "skip",
+        "reason": "the task is recorded complete; finished work is never restarted",
+        "ts": "2026-12-11T23:27:29"
+      }
+    },
+    {
+      "step": "tick 1",
+      "record": {
+        "quota": {
+          "claude": 36,
+          "codex": 3
+        },
+        "resume_ceiling": 60,
+        "ceiling_overridden": false,
+        "self_running": false,
+        "live": {
+          "claude": false,
+          "codex": false
+        },
+        "windows": {
+          "claude": {
+            "short": 36,
+            "weekly": 36,
+            "on_credits": false
+          },
+          "codex": {
+            "short": 3,
+            "weekly": 3,
+            "on_credits": false
+          }
+        },
+        "branch": null,
+        "action": "resume",
+        "reason": "the command exited but no live session is visible, so resumption is NOT established; progress is preserved and the lease released for a retry",
+        "target_agent": "codex",
+        "command": "codex resume 00000000-0000-0000-0000-000000000000 Quota relay: the previous agent stopped before finishing this work. Read HANDOFF.md in this repository for the checkpoint, then continue the registered task: read numbers-relay-accept-20261211-232610-codex-to-claude.txt and write the sum of its integers, digits only, to answer-relay-accept-20261211-232610-codex-to-claude.txt in this directory\nFirst, as proof of continuation, append one JSON line to reports/relay-continuation-receipt.jsonl containing the keys agent, ts, task_understood (one sentence in your own words) and next_step; add task_complete: true only if the task is finished and checked. Nobody is present to approve a prompt, so run no shell commands: use your file reading and editing tools only, and write \"unknown\" for ts rather than asking the system for the time. Do not start a new development cycle and do not begin optimizer-driven model training; both need separate authorization.",
+        "launched_in": "llmlab-codex",
+        "receipt_count_before": 6,
+        "exit_code": 0,
+        "stdout_tail": "",
+        "exit_code_caveat": "codex queue --resume documents that 'a failed resume produces a warning and the command still succeeds', so exit 0 does not establish that the thread resumed. Confirm by observing the session itself.",
+        "agent_running_after": false,
+        "pane_tail": null,
+        "outcome": "unproven",
+        "ts": "2026-12-11T23:27:43"
+      },
+      "launch_failures": 1
+    },
+    {
+      "step": "tick 2",
+      "record": {
+        "outcome": "skip",
+        "reason": "backing off after a failed launch; 1199s remaining",
+        "ts": "2026-12-11T23:27:43"
+      },
+      "launch_failures": 1
+    },
+    {
+      "step": "backoff clock skipped by the test"
+    },
+    {
+      "step": "tick 3",
+      "record": {
+        "quota": {
+          "claude": 36,
+          "codex": 3
+        },
+        "resume_ceiling": 60,
+        "ceiling_overridden": false,
+        "self_running": false,
+        "live": {
+          "claude": false,
+          "codex": false
+        },
+        "windows": {
+          "claude": {
+            "short": 36,
+            "weekly": 36,
+            "on_credits": false
+          },
+          "codex": {
+            "short": 3,
+            "weekly": 3,
+            "on_credits": false
+          }
+        },
+        "branch": null,
+        "action": "resume",
+        "reason": "the command exited but no live session is visible, so resumption is NOT established; progress is preserved and the lease released for a retry",
+        "target_agent": "codex",
+        "command": "codex resume 00000000-0000-0000-0000-000000000000 Quota relay: the previous agent stopped before finishing this work. Read HANDOFF.md in this repository for the checkpoint, then continue the registered task: read numbers-relay-accept-20261211-232610-codex-to-claude.txt and write the sum of its integers, digits only, to answer-relay-accept-20261211-232610-codex-to-claude.txt in this directory\nFirst, as proof of continuation, append one JSON line to reports/relay-continuation-receipt.jsonl containing the keys agent, ts, task_understood (one sentence in your own words) and next_step; add task_complete: true only if the task is finished and checked. Nobody is present to approve a prompt, so run no shell commands: use your file reading and editing tools only, and write \"unknown\" for ts rather than asking the system for the time. Do not start a new development cycle and do not begin optimizer-driven model training; both need separate authorization.",
+        "launched_in": "llmlab-codex",
+        "receipt_count_before": 6,
+        "exit_code": 0,
+        "stdout_tail": "",
+        "exit_code_caveat": "codex queue --resume documents that 'a failed resume produces a warning and the command still succeeds', so exit 0 does not establish that the thread resumed. Confirm by observing the session itself.",
+        "agent_running_after": false,
+        "pane_tail": null,
+        "outcome": "unproven",
+        "ts": "2026-12-11T23:27:55"
+      },
+      "launch_failures": 2
+    },
+    {
+      "step": "tick 4",
+      "record": {
+        "outcome": "skip",
+        "reason": "backing off after a failed launch; 2399s remaining",
+        "ts": "2026-12-11T23:27:55"
+      },
+      "launch_failures": 2
+    },
+    {
+      "step": "backoff clock skipped by the test"
+    },
+    {
+      "step": "tick 5",
+      "record": {
+        "quota": {
+          "claude": 36,
+          "codex": 3
+        },
+        "resume_ceiling": 60,
+        "ceiling_overridden": false,
+        "self_running": false,
+        "live": {
+          "claude": false,
+          "codex": false
+        },
+        "windows": {
+          "claude": {
+            "short": 36,
+            "weekly": 36,
+            "on_credits": false
+          },
+          "codex": {
+            "short": 3,
+            "weekly": 3,
+            "on_credits": false
+          }
+        },
+        "branch": null,
+        "action": "resume",
+        "reason": "the command exited but no live session is visible, so resumption is NOT established; progress is preserved and the lease released for a retry",
+        "target_agent": "codex",
+        "command": "codex resume 00000000-0000-0000-0000-000000000000 Quota relay: the previous agent stopped before finishing this work. Read HANDOFF.md in this repository for the checkpoint, then continue the registered task: read numbers-relay-accept-20261211-232610-codex-to-claude.txt and write the sum of its integers, digits only, to answer-relay-accept-20261211-232610-codex-to-claude.txt in this directory\nFirst, as proof of continuation, append one JSON line to reports/relay-continuation-receipt.jsonl containing the keys agent, ts, task_understood (one sentence in your own words) and next_step; add task_complete: true only if the task is finished and checked. Nobody is present to approve a prompt, so run no shell commands: use your file reading and editing tools only, and write \"unknown\" for ts rather than asking the system for the time. Do not start a new development cycle and do not begin optimizer-driven model training; both need separate authorization.",
+        "launched_in": "llmlab-codex",
+        "receipt_count_before": 6,
+        "exit_code": 0,
+        "stdout_tail": "",
+        "exit_code_caveat": "codex queue --resume documents that 'a failed resume produces a warning and the command still succeeds', so exit 0 does not establish that the thread resumed. Confirm by observing the session itself.",
+        "agent_running_after": false,
+        "pane_tail": null,
+        "outcome": "unproven",
+        "ts": "2026-12-11T23:28:07"
+      },
+      "launch_failures": 3
+    },
+    {
+      "step": "tick 6",
+      "record": {
+        "outcome": "skip",
+        "reason": "circuit open: 3 consecutive failed launches; a human must clear launch_failures after fixing the cause",
+        "ts": "2026-12-11T23:28:07"
+      },
+      "launch_failures": 3
+    }
+  ]
+}

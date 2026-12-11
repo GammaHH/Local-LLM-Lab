@@ -221,13 +221,11 @@ class NothingToResume(unittest.TestCase):
 
 
 class ResumeCommands(unittest.TestCase):
-    def test_codex_uses_its_official_queue_interface(self):
+    def test_codex_resumes_interactively_rather_than_queueing(self):
         argv, caveat = quota_relay.resume_command(
             "codex", "abc-123", message="continue the migration")
-        self.assertEqual(argv[:2], ["codex", "queue"])
-        self.assertIn("--thread", argv)
-        self.assertIn("--resume", argv)
-        self.assertIn("abc-123", argv)
+        self.assertEqual(argv, ["codex", "resume", "abc-123",
+                                "continue the migration"])
         self.assertIn("still succeeds", caveat)
 
     def test_codex_refuses_to_guess_a_thread_or_message(self):

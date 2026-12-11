@@ -20,7 +20,7 @@ Opened 2026-12-11 on `feature/qwen4-deployment`. Independent of M0–M8. Rules a
 | Q4D-08 | Long context 8K/32K/64K/128K, actually filled | TODO |
 | Q4D-09 | Agent capability vs Qwen3.8-Coder, ground truth isolated | TODO |
 | Q4D-10 | Migration recommendation | TODO, evidence-gated |
-| RELAY | Repair the three known relay defects, then prove real continuation | PARTIAL |
+| RELAY | Repair and prove real continuation | Isolated acceptance PASS; production schedule stays Disabled, see Known issues |
 
 ## Decision log
 
@@ -42,18 +42,27 @@ Opened 2026-12-11 on `feature/qwen4-deployment`. Independent of M0–M8. Rules a
   Evidence: `reports/relay-launch-fix-20261211-230747/`.
 - **Relay, fixed:** failed launches were not counted. Three consecutive failures
   now open a circuit, with 20/40/80-minute backoff.
-- **Relay, open:** `actions_this_window` is never reset by any code, so after one
-  successful relay nothing further is automatic.
-- **Relay, open:** no real agent has produced a continuation receipt.
-  `LocalLLMLab-RelayWatch` stays disabled until one has.
-- **Relay, note:** the daemon false positive was the `pgrep` guard in the
-  untracked one-off `reports/relay-repair-bootstrap.sh`. The watcher itself
-  decides liveness from tmux and the lease. Do not reuse that script's guard.
+- **Relay P0, fixed:** the window budget never refilled. It now refills when
+  measured short-window usage falls or after 5 hours, separately from the
+  consecutive-failure circuit.
+- **Relay, fixed:** resume commands for both CLIs left no usable session
+  (`codex queue` exits; `claude --resume` had no prompt).
+- **Relay, fixed:** a Codex app-server daemon is not counted as a writer.
+- **Relay, fixed:** interactive Windows sessions are now seen from their own
+  transcript activity; before, only a hand-renewed lease protected them.
+- **Relay, blocks enabling:** WSL Codex does not trust `/mnt/d/Local-LLM-Lab`.
+  Only the user may accept that prompt.
+- **Relay, blocks enabling:** an unattended agent can edit files but every shell
+  command waits for approval, so it cannot run tests or servers. The permission
+  policy is the user's decision.
+- **Relay, PARTIAL:** "wait when quota is insufficient" rests on unit tests and
+  the 2026-12-04 observation, not on this acceptance round.
 
 ## Evidence index
 
 | Evidence | What it shows |
 | --- | --- |
+| `reports/relay-accept-*/` | Real-agent runs, including the three early FAILs |
 | `reports/relay-launch-fix-20261211-230747/` | Real WSL launch with a stand-in, after the fix |
 | `configs/q4d-artifacts.json` | Pinned URLs, revisions, sizes and SHA-256 |
 | `reports/q4d-fetch-*/result.json` | Per-file download verification |

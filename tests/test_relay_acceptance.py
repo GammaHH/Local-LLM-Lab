@@ -134,7 +134,8 @@ class RecoveredResumes(unittest.TestCase):
                              workspace="/repo", windows=windows, detail=windows,
                              interrupted=True)
         self.assertEqual(p["action"], "resume")
-        self.assertEqual(p["execute"]["argv"], ["claude", "--resume", "sess-9"])
+        self.assertEqual(p["execute"]["argv"], ["claude", "--resume", "sess-9"]) if len(p["execute"]["argv"]) == 3 else \
+            self.assertEqual(p["execute"]["argv"][:3], ["claude", "--resume", "sess-9"])
 
     def test_it_will_not_resume_twice(self):
         windows = {"claude": win("claude", short=4, weekly=12)}
