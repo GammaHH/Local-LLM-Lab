@@ -164,6 +164,52 @@ def receipt_count():
         return 0
 
 
+def wsl_argv(script):
+    """Run a bash script in the distro with no intermediate shell.
+
+    `wsl.exe -- cmd` hands the line to the distro's default shell first, which
+    expanded $HOME and $NVM_DIR to nothing before bash ever saw them. nvm was
+    then never sourced, `codex` resolved to the Windows npm shim, which died
+    with "node: not found" while tmux still exited 0. `-e` execs directly.
+    """
+    return ["wsl.exe", "-d", os.environ.get("WSL_DISTRO", "Ubuntu-24.04"),
+            "-e", "bash", "-lc", script]
+
+
+NVM_PREFIX = ('export NVM_DIR="$HOME/.nvm"; '
+              '. "$NVM_DIR/nvm.sh" >/dev/null 2>&1; ')
+
+
+def launch_script(argv, workspace, session_name):
+    """The tmux command that starts the successor."""
+    # nvm is sourced INSIDE the tmux command: a new session gets the tmux
+    # server's environment, not the calling client's.
+    inner = NVM_PREFIX + "exec " + " ".join(shlex.quote(a) for a in argv)
+    return (f"tmux new-session -d -s {session_name} -c {shlex.quote(workspace)} "
+            + shlex.quote(f"bash -lc {shlex.quote(inner)}"))
+
+
+def cli_problem(name):
+    """None when `name` resolves to a runnable Linux CLI, else why not."""
+    probe = NVM_PREFIX + f"command -v {shlex.quote(name)} && {shlex.quote(name)} --version"
+    try:
+        r = subprocess.run(wsl_argv(probe), capture_output=True, text=True,
+                           timeout=120, encoding="utf-8", errors="replace")
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"could not probe {name} in WSL: {exc}"
+    lines = (r.stdout or "").split()
+    if r.returncode != 0 or not lines:
+        return f"{name} does not run inside WSL: {(r.stderr or '').strip()[-200:]}"
+    if lines[0].startswith("/mnt/"):
+        return f"{name} resolves to a Windows shim ({lines[0]}), not a Linux CLI"
+    return None
+
+
+def count_failure(state):
+    quota_relay.record_launch_failure(state, time.time())
+    write_state(state)
+
+
 def continuation_message(task):
     """The seeded instruction, including how the successor proves it continued.
 
@@ -264,13 +310,15 @@ def main():
         if verdict["continuation_confirmed"]:
             state["continuation_verified"] = verdict["ts"]
             state.pop("pending_verification", None)
+            state.pop("launch_failures", None)
+            state.pop("retry_not_before", None)
             write_state(state)
             return 0
         if verdict["session_still_live"]:
             return 0  # still working on it; leave the pending record in place
         # Dead with nothing to show: clear the lease and let a later tick retry.
         state.pop("pending_verification", None)
-        write_state(state)
+        count_failure(state)
         try:
             ownership.Lease(LEASE).release(verdict["target_agent"])
         except Exception:  # noqa: BLE001 - the lease is advisory; never fatal
@@ -292,6 +340,11 @@ def main():
         log({"outcome": "skip", "reason": f"already acted "
              f"{state['actions_this_window']} time(s) since the last reset; "
              "further continuation is a human decision"})
+        return 0
+
+    allowed, why = quota_relay.retry_gate(state, time.time())
+    if not allowed:
+        log({"outcome": "skip", "reason": why})
         return 0
 
     # 1. Actual quota, freshly read.
@@ -437,33 +490,32 @@ def main():
     # starts the other agent's session, and its lease and tmux name must be the
     # successor's or the duplicate guard would protect the wrong agent.
     session_name = f"llmlab-{target_agent}"
-    # nvm must be sourced INSIDE the tmux command, not only around it: tmux
-    # gives a new session the server's environment, not the calling client's,
-    # so a PATH set outside is not reliably visible to the command it runs.
-    quoted = " ".join(shlex.quote(a) for a in argv)
-    inner = ("export NVM_DIR=\"$HOME/.nvm\"; "
-             ". \"$NVM_DIR/nvm.sh\" >/dev/null 2>&1; "
-             f"exec {quoted}")
-    remote = (f"tmux new-session -d -s {session_name} -c {shlex.quote(workspace)} "
-              + shlex.quote(f"bash -lc {shlex.quote(inner)}"))
-    wsl_argv = ["wsl.exe", "-d", os.environ.get("WSL_DISTRO", "Ubuntu-24.04"),
-                "--", "bash", "-lc", remote]
     base["command"] = " ".join(argv)
-    base["launched_in"] = session_name
     base["target_agent"] = target_agent
+    problem = cli_problem(argv[0])
+    if problem:
+        count_failure(state)
+        base["outcome"] = "blocked"
+        base["reason"] = f"BLOCKED: {argv[0]} - {problem}"
+        log(base)
+        lease.release(target_agent)
+        return 3
+    command = wsl_argv(launch_script(argv, workspace, session_name))
+    base["launched_in"] = session_name
     receipts_before = receipt_count()
     base["receipt_count_before"] = receipts_before
     if decision.get("fidelity"):
         base["fidelity"] = decision["fidelity"]
 
     try:
-        r = subprocess.run(wsl_argv, capture_output=True, text=True, timeout=300,
+        r = subprocess.run(command, capture_output=True, text=True, timeout=300,
                            encoding="utf-8", errors="replace")
         base["exit_code"] = r.returncode
         base["stdout_tail"] = (r.stdout or "")[-400:]
     except subprocess.TimeoutExpired:
         base["outcome"] = "blocked"
         base["reason"] = "the resume command timed out; progress is preserved"
+        count_failure(state)
         log(base)
         lease.release(target_agent)
         return 3
@@ -482,6 +534,7 @@ def main():
         base["reason"] = ("the command exited but no live session is visible, so "
                           "resumption is NOT established; progress is preserved "
                           "and the lease released for a retry")
+        count_failure(state)
         log(base)
         lease.release(target_agent)
         return 3

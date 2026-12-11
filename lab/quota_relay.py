@@ -778,6 +778,32 @@ def waiting_state(windows, self_agent, relay_pct=RELAY_PCT, self_running=True):
             blockers)
 
 
+# A launch that fails costs budget exactly like one that succeeds. Without this,
+# the `unproven` path retried on every tick for as long as quota allowed.
+MAX_LAUNCH_FAILURES = 3
+BACKOFF_BASE_SECONDS = 20 * 60
+
+
+def retry_gate(state, now):
+    """(allowed, reason) for another launch, given the failures recorded so far."""
+    failures = state.get("launch_failures", 0)
+    if failures >= MAX_LAUNCH_FAILURES:
+        return False, (f"circuit open: {failures} consecutive failed launches; "
+                       "a human must clear launch_failures after fixing the cause")
+    wait = state.get("retry_not_before", 0) - now
+    if wait > 0:
+        return False, f"backing off after a failed launch; {int(wait)}s remaining"
+    return True, "within the retry budget"
+
+
+def record_launch_failure(state, now):
+    """Count a failed launch and push the next attempt further out. Mutates state."""
+    failures = state.get("launch_failures", 0) + 1
+    state["launch_failures"] = failures
+    state["retry_not_before"] = now + BACKOFF_BASE_SECONDS * 2 ** (failures - 1)
+    return state
+
+
 def reading_is_fresh(read_at, now, max_age=MAX_READING_AGE_SECONDS):
     """A stale reading is refused rather than trusted.
 

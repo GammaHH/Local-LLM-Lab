@@ -63,6 +63,38 @@ class ProbeIsReadOnly(unittest.TestCase):
         self.assertIn("--agent=", self.src)
 
 
+class LaunchBoundary(unittest.TestCase):
+    """Regression: the launch that exited 0 and left no session behind."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import relay_watch
+        self.watch = relay_watch
+
+    def test_no_intermediate_shell_between_wsl_and_bash(self):
+        argv = self.watch.wsl_argv("true")
+        self.assertNotIn("--", argv)
+        self.assertEqual(argv[argv.index("-e") + 1], "bash")
+
+    def test_nvm_is_loaded_inside_the_new_session(self):
+        script = self.watch.launch_script(["codex", "hi there"], "/mnt/d/x", "s")
+        self.assertIn("nvm.sh", script)
+        self.assertIn("tmux new-session -d -s s", script)
+
+
+class LaunchRetryBudget(unittest.TestCase):
+    def test_a_failed_launch_backs_off_and_then_opens_the_circuit(self):
+        state, now = {}, 1000.0
+        for n in range(quota_relay.MAX_LAUNCH_FAILURES):
+            self.assertTrue(quota_relay.retry_gate(state, now)[0], n)
+            quota_relay.record_launch_failure(state, now)
+            self.assertFalse(quota_relay.retry_gate(state, now + 1)[0])
+            now = state["retry_not_before"]
+        allowed, why = quota_relay.retry_gate(state, now + 10**6)
+        self.assertFalse(allowed)
+        self.assertIn("circuit open", why)
+
+
 class RelayCheckContract(unittest.TestCase):
     def setUp(self):
         self.src = CHECK.read_text(encoding="utf-8")
