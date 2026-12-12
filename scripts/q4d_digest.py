@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "q4d" / "evidence"
-TOP = ("verdict", "ctx", "load_s", "git", "model_sha256", "guard_abort", "error", "limits")
+TOP = ("verdict", "ctx", "load_s", "trim_load", "git", "model_sha256", "guard_abort", "error", "limits")
 TIMED = ("cold", "warm", "warm_new", "long_prompt")
 TIMING_KEYS = ("prompt_n", "prompt_per_second", "predicted_n", "predicted_per_second")
 RES_KEYS = ("seconds", "vram_mib", "gpu_c", "committed_bytes", "commit_limit_bytes",

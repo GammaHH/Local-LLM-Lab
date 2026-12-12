@@ -43,4 +43,14 @@ Files live under `D:\LLM-Models\gguf\Qwen4-35B-A3B@3260a77d\`.
 | Q4D-E009 | 2026-12-12 | `--n-cpu-moe 22 --fit off`, ctx 2048 | ABORTED: available RAM 2.2 GiB. VRAM 14.4 GB, commit 49 GB; RAM fell 17.6 to 2.2 GB during load |
 | Q4D-E010 | 2026-12-12 | `--n-cpu-moe 19`, ctx 1024, ub/b 128 | ABORTED: available RAM 2.6 GiB. VRAM 15.4 GB. Same pattern; page-outs stayed low |
 
+| Q4D-E011 | 2026-12-12 | UD-Q2_K_XL, `--n-cpu-moe 6` | ABORTED: Available RAM 2.98 GiB at load (no trim) |
+| Q4D-E012 | 2026-12-12 | same with `--trim-load` | ABORTED: commit 92.3% (VRAM 14.3 GB counts as commit). Trim kept Available RAM at 14-15 GB |
+| Q4D-E013 | 2026-12-12 | Q2_K_XL `--n-cpu-moe 14`, ctx 4096 | FAIL (harness): 5217-token prompt exceeds ctx 4096. Short runs 37-42 tok/s |
+| Q4D-E014 | 2026-12-12 | Q2_K_XL `--n-cpu-moe 14`, ctx 8192 | ABORTED: commit 90.3% during behaviour checks (not a sustained figure) |
+| Q4D-E015 | 2026-12-12 | **Q2_K_XL `--n-cpu-moe 18`, ctx 8192** | **PASS**: 33-35 tok/s, TTFT 0.41-0.81 s, 5217-token prompt 8.2 s, zh-TW/JSON/tool call pass, commit max 88.4%, page-outs 0 |
+| Q4D-E016 | 2026-12-12 | **Q3_K_XL `--n-cpu-moe 22`, ctx 8192** | **PASS**: 25-28 tok/s, TTFT 0.50-1.2 s, long prompt 11.6 s, behaviour pass, commit max 89.8% (tight) |
+| Q4D-E017 | 2026-12-12 | Q4_K_XL `--n-cpu-moe 28`, ctx 8192 | ABORTED at the long prompt: page-ins with 4.9 GiB RAM free. Short-prompt 17-21 tok/s is not sustainable performance |
+
+Same runtime (b13171), prompts, temperature 0, ctx 8192 and probe for E015-E017; `--n-cpu-moe` differs only to keep VRAM near 11 GB, which the commit limit forces (VRAM allocations count toward Windows commit; baseline commit is 66% of a 55.7 GB limit with nothing of ours running). `--trim-load` empties the server's working set while loading so uploaded weights do not look like RAM pressure; clean file pages cost nothing to drop.
+
 Reading of E008-E010: the 24.7 GB main shard needs about 25 GB between VRAM (about 14.5 GB usable) and RAM, and this machine offers about 16 GB RAM free with its other load. Mapped file pages stay in the working set, so Available RAM falls even though pages are clean. The engram shard (11.5 GB) is not the cause: reads are lazy. Not a fit for the guard's 3 GiB floor; the quant is too large for this machine at its current background load.

@@ -1,5 +1,12 @@
 # HANDOFF
 
+## 2026-12-12 15:00 — Qwen4 is usable on this machine at Q2_K_XL and Q3_K_XL
+
+- **Result (E015-E017, local evidence, digests in `docs/q4d/evidence/`):** UD-Q2_K_XL with `--n-cpu-moe 18 --fit off --trim-load`, ctx 8192: PASS, 33-35 tok/s, TTFT under 1 s, 5217-token prompt in 8.2 s (UD-Q4_K_XL all on GPU: 4 tok/s, 113 s), zh-TW, JSON, tool call pass, no paging. UD-Q3_K_XL `--n-cpu-moe 22`: PASS, 25-28 tok/s, commit max 89.8% (tight). UD-Q4_K_XL `--n-cpu-moe 28`: ABORTED by the guard on the long prompt; not feasible.
+- **Why placement works:** VRAM allocations count toward Windows commit (limit 55.7 GB, baseline 66%), so VRAM use is capped near 11-12 GB by the 90% stop; the rest of the experts stay file-mapped on the CPU. `--trim-load` (probe flag) keeps Available RAM honest during loading.
+- **Not yet known:** answer quality of the lower quants (speed alone is not success). IQ3_XXS still downloading. Next: quality comparison on identical prompts, then ctx 16K/32K, then MTP A/B last.
+- **Exact next action:** when `UD-IQ3_XXS` shows a `.verified` stamp, `python scripts/q4d_probe.py iq3xxs-ncmoe20-8k --ctx 8192 --trim-load --model <IQ3 shard 1> --limit preflight_max_commit_pct=75 -- --n-cpu-moe 20 --fit off`. Then design a fixed quality set (same prompts/sampling for every quant) before any quant is recommended.
+
 ## 2026-12-12 14:30 — PR #1 was merged by the owner; work continues on feature/qwen4-quant-tests (Draft PR #2)
 
 - **PR #1 is MERGED** (owner, 06:30Z, merge commit cc70398). I did not merge it. A merged PR cannot go back to draft; new work is on `feature/qwen4-quant-tests` with Draft PR #2. Never merge either from here.

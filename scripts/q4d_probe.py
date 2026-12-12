@@ -83,6 +83,25 @@ def gpu():
         return {}
 
 
+def trim_working_set(pid):
+    """Ask Windows to move the server's clean mapped pages to the standby list.
+
+    Weights uploaded to the GPU stay mapped in the process, so Available RAM
+    falls by the size of the upload although the pages are clean file cache and
+    cost nothing to drop. Only used while loading (--trim-load); the effect on
+    RAM is recorded in the samples, and the same flag is used for every quant.
+    """
+    k32, psapi = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("psapi")
+    k32.OpenProcess.restype = wintypes.HANDLE
+    handle = k32.OpenProcess(0x0400 | 0x0100, False, pid)  # QUERY_INFORMATION | SET_QUOTA
+    if not handle:
+        return False
+    try:
+        return bool(psapi.EmptyWorkingSet(handle))
+    finally:
+        k32.CloseHandle(handle)
+
+
 def kill_tree(pid):
     """Stop the server this run started, and its children, by pid only."""
     subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True)
@@ -232,6 +251,8 @@ def main():
     ap.add_argument("name")
     ap.add_argument("--ctx", type=int, default=8192)
     ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--trim-load", action="store_true",
+                    help="trim the server's working set once a second until it is healthy")
     ap.add_argument("--quick", action="store_true",
                     help="two short requests only: no long prompt, no behaviour checks")
     ap.add_argument("--limit", action="append", default=[], metavar="KEY=VALUE",
@@ -253,6 +274,7 @@ def main():
         setattr(limits, key, type(getattr(limits, key))(value))
     guard = Guard(limits)
     result["limits"] = limits.as_dict()
+    result["trim_load"] = args.trim_load
     baseline = {**Pdh().read(), **gpu()}
     result["baseline"] = baseline
     refusal = guard.preflight(baseline)
@@ -285,6 +307,8 @@ def main():
         while True:
             if sampler.abort:
                 raise RuntimeError(f"guard abort: {sampler.abort}")
+            if args.trim_load:
+                trim_working_set(server.pid)
             if server.poll() is not None:
                 raise RuntimeError(f"llama-server exited {server.returncode} during load")
             if time.time() - start > 900:
@@ -293,7 +317,7 @@ def main():
                 urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=5)
                 break
             except OSError:
-                time.sleep(2)
+                time.sleep(0.5 if args.trim_load else 2)
         result["load_s"] = round(time.time() - start, 1)
         with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/props", timeout=10) as r:
             result["build_info"] = json.loads(r.read()).get("build_info")
