@@ -1,0 +1,84 @@
+{
+  "experiment": "q4d-infer-20261212-144214-q2kxl-ncmoe6-trim",
+  "verdict": "ABORTED",
+  "ctx": 4096,
+  "load_s": 11.2,
+  "trim_load": true,
+  "git": "f629ccc0b7762803c2b3a37a26945a1c9e129a2b",
+  "model_sha256": "f24fad17c2c44302e95b501338790ab60b71da283e91460c4222a420cf01d406",
+  "guard_abort": "commit 92.3% above 90.0%",
+  "error": "ConnectionResetError(10054, '遠端主機已強制關閉一個現存的連線。', None, 10054, None)",
+  "limits": {
+    "min_available_gb": 3.0,
+    "max_commit_pct": 90.0,
+    "max_gpu_c": 85.0,
+    "page_out_per_s": 1000.0,
+    "page_out_window_s": 10,
+    "page_in_per_s": 20000.0,
+    "page_in_window_s": 20,
+    "page_in_low_ram_gb": 5.0,
+    "max_missing_samples": 3,
+    "max_sample_age_s": 10.0,
+    "max_runtime_s": 900.0,
+    "preflight_min_available_gb": 8.0,
+    "preflight_max_commit_pct": 75.0
+  },
+  "server_flags": [
+    "-m",
+    "--host",
+    "--port",
+    "8091",
+    "-c",
+    "4096",
+    "--jinja",
+    "--parallel",
+    "1",
+    "--load-mode",
+    "--lazy-mode",
+    "-ot",
+    "--n-cpu-moe",
+    "6",
+    "--fit"
+  ],
+  "build": "b13171-88405c1af",
+  "resources": {
+    "load": {
+      "seconds": 10.5,
+      "committed_bytes": 53629009920.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 15027032064.0,
+      "pages_input_per_s": 626450.5,
+      "pages_input_per_s_mean": 209733.4,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 17.6,
+      "disk_read_bytes_per_s": 1383294176.0,
+      "vram_mib": 14278,
+      "gpu_c": 40
+    },
+    "cold": {
+      "seconds": 0.0,
+      "committed_bytes": 55182368768.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 15469838336.0,
+      "pages_input_per_s": 128315.6,
+      "pages_input_per_s_mean": 128315.6,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 17.6,
+      "disk_read_bytes_per_s": 525295931.5,
+      "vram_mib": 14768,
+      "gpu_c": 40
+    }
+  },
+  "cleanup": {
+    "server_gone": true,
+    "port_free": true,
+    "no_server_left": true
+  },
+  "local_files_sha256": {
+    "result.json": "8b2732828f66a600a5046c2aabc51690064dc880177a29b1f151ddebb04da6e0",
+    "samples.jsonl": "aa3a3a7a27dc5e78fdc028073b431ec8a651656bc370fb20d37e02f4e3afa86e",
+    "server.log": "97322460786c97901ee719bd860e9a6d9249b4840f35bc878983f3c03afb5598"
+  }
+}

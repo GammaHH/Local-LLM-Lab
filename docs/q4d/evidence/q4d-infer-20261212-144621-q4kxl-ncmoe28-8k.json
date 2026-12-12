@@ -1,0 +1,147 @@
+{
+  "experiment": "q4d-infer-20261212-144621-q4kxl-ncmoe28-8k",
+  "verdict": "ABORTED",
+  "ctx": 8192,
+  "load_s": 9.8,
+  "trim_load": true,
+  "git": "f629ccc0b7762803c2b3a37a26945a1c9e129a2b",
+  "model_sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+  "guard_abort": "page-ins median 21414/s for 20s with 4.9 GiB RAM free",
+  "error": "ConnectionResetError(10054, '遠端主機已強制關閉一個現存的連線。', None, 10054, None)",
+  "limits": {
+    "min_available_gb": 3.0,
+    "max_commit_pct": 90.0,
+    "max_gpu_c": 85.0,
+    "page_out_per_s": 1000.0,
+    "page_out_window_s": 10,
+    "page_in_per_s": 20000.0,
+    "page_in_window_s": 20,
+    "page_in_low_ram_gb": 5.0,
+    "max_missing_samples": 3,
+    "max_sample_age_s": 10.0,
+    "max_runtime_s": 900.0,
+    "preflight_min_available_gb": 8.0,
+    "preflight_max_commit_pct": 75.0
+  },
+  "server_flags": [
+    "-m",
+    "--host",
+    "--port",
+    "8091",
+    "-c",
+    "8192",
+    "--jinja",
+    "--parallel",
+    "1",
+    "--load-mode",
+    "--lazy-mode",
+    "-ot",
+    "--n-cpu-moe",
+    "28",
+    "--fit"
+  ],
+  "build": "b13171-88405c1af",
+  "cold": {
+    "ttft_s": 2.021,
+    "prompt_n": 34,
+    "prompt_per_second": 16.88539041257465,
+    "predicted_n": 200,
+    "predicted_per_second": 17.338160253914307
+  },
+  "warm": {
+    "ttft_s": 0.669,
+    "prompt_n": 34,
+    "prompt_per_second": 55.323414170604394,
+    "predicted_n": 200,
+    "predicted_per_second": 20.6597906592207
+  },
+  "warm_new": {
+    "ttft_s": 0.716,
+    "prompt_n": 31,
+    "prompt_per_second": 44.3010930937454,
+    "predicted_n": 200,
+    "predicted_per_second": 18.67461122790824
+  },
+  "resources": {
+    "load": {
+      "seconds": 8.9,
+      "committed_bytes": 50879016960.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 5943037952.0,
+      "pages_input_per_s": 1637794.9,
+      "pages_input_per_s_mean": 325644.5,
+      "pages_output_per_s": 1672.7,
+      "pages_output_per_s_mean": 209.1,
+      "pagefile_used_pct": 17.8,
+      "disk_read_bytes_per_s": 4855218902.8,
+      "vram_mib": 11075,
+      "gpu_c": 45
+    },
+    "cold": {
+      "seconds": 12.7,
+      "committed_bytes": 51716079616.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 7529066496.0,
+      "pages_input_per_s": 351510.6,
+      "pages_input_per_s_mean": 138106.5,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 17.8,
+      "disk_read_bytes_per_s": 1439672023.4,
+      "vram_mib": 11213,
+      "gpu_c": 45
+    },
+    "warm": {
+      "seconds": 9.6,
+      "committed_bytes": 51768250368.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 7286140928.0,
+      "pages_input_per_s": 16131.6,
+      "pages_input_per_s_mean": 1790.6,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 17.7,
+      "disk_read_bytes_per_s": 66106102.2,
+      "vram_mib": 11209,
+      "gpu_c": 44
+    },
+    "warm_new": {
+      "seconds": 9.6,
+      "committed_bytes": 51844239360.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 5401387008.0,
+      "pages_input_per_s": 74343.7,
+      "pages_input_per_s_mean": 41787.0,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 17.7,
+      "disk_read_bytes_per_s": 304500484.3,
+      "vram_mib": 11211,
+      "gpu_c": 42
+    },
+    "long_prompt": {
+      "seconds": 0.0,
+      "committed_bytes": 51818627072.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 5264969728.0,
+      "pages_input_per_s": 15764.2,
+      "pages_input_per_s_mean": 15764.2,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 17.7,
+      "disk_read_bytes_per_s": 64566695.1,
+      "vram_mib": 11210,
+      "gpu_c": 41
+    }
+  },
+  "cleanup": {
+    "server_gone": true,
+    "port_free": true,
+    "no_server_left": true
+  },
+  "local_files_sha256": {
+    "result.json": "99f8472afac693ec7dc46e5c2317f4dc4167daede0d04d89febf8f62ac5244f8",
+    "samples.jsonl": "dffecb714f7dd082714f3cf28975163c7031ddf82bedf56d57d253f814029a91",
+    "server.log": "bf03dc54786013b41c31fbf2e046c4c46540a8e9658f9dc868bf9af38d69fae9"
+  }
+}
