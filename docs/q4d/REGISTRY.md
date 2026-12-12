@@ -1,0 +1,46 @@
+# Q4D registries
+
+## Hardware profiles
+
+| Id | GPU | VRAM | RAM | CPU | Model disk | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| desktop-5060ti | RTX 5060 Ti, driver 621.24 | 16311 MiB | 31.7 GB | i7-14700 | NVMe ADATA LEGEND 900, 376 GB free | measured 2026-12-11 |
+| laptop-4050 | RTX 4050 Laptop | 6 GB | 48 GB | — | — | stated by the user, not measured |
+
+At preflight the desktop had 8.7 GB RAM free and 2.2 GB VRAM in use by other
+programs, so measurements must record both.
+
+## Model registry
+
+| Id | Source | Revision | Licence | Role |
+| --- | --- | --- | --- | --- |
+| Qwen4-35B-A3B UD-Q4_K_XL | `unsloth/Qwen4-35B-A3B-GGUF` | `3260a77d` | apache-2.0 | primary research candidate |
+| Qwen4 MTP Q8_0 | same | same | apache-2.0 | speculative decoding trial |
+| `awakenedsniper78/qwen3.8-coder` | Ollama | `7b0f9578a2b0` | see TRAINING.md | current Developer, comparison and fallback |
+| `mimo-v2.6:9b-q4_K_M` | Ollama | `cc58eacf0e3e` | see TRAINING.md | current QC |
+
+Files live under `D:\LLM-Models\gguf\Qwen4-35B-A3B@3260a77d\`.
+
+## Runtime registry
+
+| Id | Version | Path | Role |
+| --- | --- | --- | --- |
+| llama.cpp CUDA 13.5 | `b13171` | `D:\LLM-Tools\llama.cpp-bin\` | Q4D primary |
+| Ollama | 0.40.21 | system | existing models, fallback; unchanged |
+
+## Experiment registry
+
+| Id | Date | Question | Verdict |
+| --- | --- | --- | --- |
+| Q4D-E001 | 2026-12-11 | Does the relay launch leave a live session? | PASS with a stand-in; real-agent continuation unproven |
+| Q4D-E002 | 2026-12-11 | Do real agents start, resume and hand over (isolated workspace)? | PASS 6/6 after two permission stalls were fixed |
+| Q4D-E003 | 2026-12-11 | Failed launches and completed task | PASS: backoff, circuit open, no restart; backoff clock skipped by the test |
+| Q4D-E004 | 2026-12-12 | Is Codex 0.177.1 still compatible? | PASS: start, resume, handover |
+| Q4D-E005 | 2026-12-12 | Does UD-Q4_K_XL run on the desktop with all layers on GPU? | PARTIAL: behaviour PASS, 3.9–4.4 tok/s with heavy paging |
+| Q4D-E006 | 2026-12-12 | Which `--n-cpu-moe` (24/28/41) avoids paging? | BLOCKED: stopped for low memory; ncmoe24 run marked INVALID |
+| Q4D-E007 | 2026-12-12 | Does the resource guard stop a run and clean up? | PASS: RAM trip and commit trip (98.5% within 4 s of start) both ABORTED, server pid gone, port free, none left |
+| Q4D-E008 | 2026-12-12 | `--cpu-moe --fit off`, ctx 2048 | ABORTED by guard (page-file writes). Before that: load 6.6 s, 12.6 tok/s, VRAM 4.9 GB, commit 74%. Available RAM fell 15.8 to 3.1 GB as mapped experts were read |
+| Q4D-E009 | 2026-12-12 | `--n-cpu-moe 22 --fit off`, ctx 2048 | ABORTED: available RAM 2.2 GiB. VRAM 14.4 GB, commit 49 GB; RAM fell 17.6 to 2.2 GB during load |
+| Q4D-E010 | 2026-12-12 | `--n-cpu-moe 19`, ctx 1024, ub/b 128 | ABORTED: available RAM 2.6 GiB. VRAM 15.4 GB. Same pattern; page-outs stayed low |
+
+Reading of E008-E010: the 24.7 GB main shard needs about 25 GB between VRAM (about 14.5 GB usable) and RAM, and this machine offers about 16 GB RAM free with its other load. Mapped file pages stay in the working set, so Available RAM falls even though pages are clean. The engram shard (11.5 GB) is not the cause: reads are lazy. Not a fit for the guard's 3 GiB floor; the quant is too large for this machine at its current background load.

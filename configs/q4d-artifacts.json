@@ -1,0 +1,98 @@
+{
+ "groups": {
+  "runtime": {
+   "source": "github.com/ggml-org/llama.cpp",
+   "tag": "b13171",
+   "commit": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+   "license": "MIT",
+   "files": [
+    {
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/cudart-llama-bin-win-cuda-13.5-x64.zip",
+     "dest": "D:/LLM-Tools/llama.cpp-bin/dist/cudart-llama-bin-win-cuda-13.5-x64.zip",
+     "size": 426314199,
+     "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
+    },
+    {
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-cuda-13.5-x64.zip",
+     "dest": "D:/LLM-Tools/llama.cpp-bin/dist/llama-b13171-bin-win-cuda-13.5-x64.zip",
+     "size": 236039904,
+     "sha256": "a3dda258640781774c571ad944708a854f8058970c5a64494c8e9af7d13b106a"
+    }
+   ]
+  },
+  "model-q4kxl": {
+   "source": "huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+   "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+   "license": "apache-2.0",
+   "files": [
+    {
+     "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+     "dest": "D:/LLM-Models/gguf/Qwen4-35B-A3B@3260a77d/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+     "size": 24719106144,
+     "sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6"
+    },
+    {
+     "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+     "dest": "D:/LLM-Models/gguf/Qwen4-35B-A3B@3260a77d/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+     "size": 11520258240,
+     "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    }
+   ]
+  },
+  "mtp-q8": {
+   "source": "huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+   "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+   "license": "apache-2.0",
+   "files": [
+    {
+     "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf",
+     "dest": "D:/LLM-Models/gguf/Qwen4-35B-A3B@3260a77d/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf",
+     "size": 2006805984,
+     "sha256": "09ee7bbed8eb6e8108c4d5eadbfb34f24e899a74ebae65a6675e7b0d660d7cf6"
+    }
+   ]
+  },
+  "model-q2kxl": {
+   "source": "huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+   "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+   "license": "apache-2.0",
+   "note": "shard 2 (engram table) is byte-identical to the UD-Q4_K_XL one (same SHA-256); copied locally, not downloaded again",
+   "files": [
+    {
+     "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q2_K_XL/Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf",
+     "dest": "D:/LLM-Models/gguf/Qwen4-35B-A3B@3260a77d/UD-Q2_K_XL/Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf",
+     "size": 16161538144,
+     "sha256": "f24fad17c2c44302e95b501338790ab60b71da283e91460c4222a420cf01d406"
+    }
+   ]
+  },
+  "model-iq3xxs": {
+   "source": "huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+   "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+   "license": "apache-2.0",
+   "note": "shard 2 (engram table) is byte-identical to the UD-Q4_K_XL one (same SHA-256); copied locally, not downloaded again",
+   "files": [
+    {
+     "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+     "dest": "D:/LLM-Models/gguf/Qwen4-35B-A3B@3260a77d/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+     "size": 17214963808,
+     "sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30"
+    }
+   ]
+  },
+  "model-q3kxl": {
+   "source": "huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+   "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+   "license": "apache-2.0",
+   "note": "shard 2 (engram table) is byte-identical to the UD-Q4_K_XL one (same SHA-256); copied locally, not downloaded again",
+   "files": [
+    {
+     "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf",
+     "dest": "D:/LLM-Models/gguf/Qwen4-35B-A3B@3260a77d/UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf",
+     "size": 19360743520,
+     "sha256": "8f74f0d5a9dda914c5dc2046249002d529cdbb84155559514921779d68b61810"
+    }
+   ]
+  }
+ }
+}

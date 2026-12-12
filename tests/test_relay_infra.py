@@ -63,6 +63,113 @@ class ProbeIsReadOnly(unittest.TestCase):
         self.assertIn("--agent=", self.src)
 
 
+class LaunchBoundary(unittest.TestCase):
+    """Regression: the launch that exited 0 and left no session behind."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import relay_watch
+        self.watch = relay_watch
+
+    def test_no_intermediate_shell_between_wsl_and_bash(self):
+        argv = self.watch.wsl_argv("true")
+        self.assertNotIn("--", argv)
+        self.assertEqual(argv[argv.index("-e") + 1], "bash")
+
+    def test_nvm_is_loaded_inside_the_new_session(self):
+        script = self.watch.launch_script(["codex", "hi there"], "/mnt/d/x", "s")
+        self.assertIn("nvm.sh", script)
+        self.assertIn("tmux new-session -d -s s", script)
+
+
+class WriterDetection(unittest.TestCase):
+    def test_the_app_server_daemon_is_not_a_writer(self):
+        self.assertIsNone(quota_relay.writer_agent("/usr/bin/codex app-server --listen x"))
+        self.assertIsNone(quota_relay.writer_agent("node /h/bin/codex app-server"))
+
+    def test_real_sessions_are_writers(self):
+        self.assertEqual(quota_relay.writer_agent("node /h/bin/codex resume abc go"), "codex")
+        self.assertEqual(quota_relay.writer_agent("claude --resume abc"), "claude")
+        self.assertIsNone(quota_relay.writer_agent("bash -lc pgrep -f claude"))
+
+
+class ResumeIsInteractive(unittest.TestCase):
+    def test_both_clis_receive_the_session_and_the_instruction(self):
+        self.assertEqual(quota_relay.resume_command("codex", "t1", "go")[0],
+                         ["codex", "resume", "t1", "go"])
+        self.assertEqual(quota_relay.resume_command("claude", "s1", "go")[0],
+                         ["claude", "--resume", "s1", "go"])
+
+
+class NativeSessionHeartbeat(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import relay_watch
+        self.watch = relay_watch
+
+    def test_a_fresh_transcript_counts_and_an_old_one_does_not(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as home:
+            project = Path(home) / ".claude" / "projects" / "D--x-y"
+            project.mkdir(parents=True)
+            (project / "s.jsonl").write_text("{}")
+            rollout = Path(home) / ".codex" / "sessions" / "rollout-a.jsonl"
+            rollout.parent.mkdir(parents=True)
+            rollout.write_text(json.dumps({"payload": {"cwd": r"D:\x-y"}}) + "\n")
+            self.assertEqual(self.watch.native_writers(r"D:\x-y", home), {"claude", "codex"})
+            for path in (project / "s.jsonl", rollout):
+                os.utime(path, (0, 0))
+            self.assertEqual(self.watch.native_writers(r"D:\x-y", home), set())
+
+
+class WindowBudget(unittest.TestCase):
+    def charged(self, **short):
+        state = {}
+        quota_relay.record_action(state, short, 1000.0)
+        return state
+
+    def test_it_holds_within_the_window_and_across_a_restart(self):
+        state = json.loads(json.dumps(self.charged(claude=20)))
+        self.assertFalse(quota_relay.roll_window(state, {"claude": 25}, 1000.0 + 60))
+        self.assertEqual(state["actions_this_window"], 1)
+
+    def test_a_measured_drop_in_usage_refills_it(self):
+        state = self.charged(claude=55)
+        self.assertTrue(quota_relay.roll_window(state, {"claude": 3}, 1000.0 + 60))
+        self.assertEqual((state["actions_this_window"], state["resumes_done"]), (0, 0))
+
+    def test_an_elapsed_window_refills_it(self):
+        state = self.charged(claude=0)
+        later = 1000.0 + quota_relay.WINDOW_SECONDS
+        self.assertTrue(quota_relay.roll_window(state, {"claude": 9}, later))
+
+    def test_a_handover_is_counted_as_a_relay(self):
+        state = {}
+        quota_relay.record_action(state, {}, 1.0, handover=True)
+        self.assertEqual(state["relays_this_window"], 1)
+
+    def test_a_new_window_does_not_close_the_failure_circuit(self):
+        state = self.charged(claude=50)
+        for _ in range(quota_relay.MAX_LAUNCH_FAILURES):
+            quota_relay.record_launch_failure(state, 1000.0)
+        quota_relay.roll_window(state, {"claude": 1}, 10**9)
+        self.assertFalse(quota_relay.retry_gate(state, 10**9)[0])
+
+
+class LaunchRetryBudget(unittest.TestCase):
+    def test_a_failed_launch_backs_off_and_then_opens_the_circuit(self):
+        state, now = {}, 1000.0
+        for n in range(quota_relay.MAX_LAUNCH_FAILURES):
+            self.assertTrue(quota_relay.retry_gate(state, now)[0], n)
+            quota_relay.record_launch_failure(state, now)
+            self.assertFalse(quota_relay.retry_gate(state, now + 1)[0])
+            now = state["retry_not_before"]
+        allowed, why = quota_relay.retry_gate(state, now + 10**6)
+        self.assertFalse(allowed)
+        self.assertIn("circuit open", why)
+
+
 class RelayCheckContract(unittest.TestCase):
     def setUp(self):
         self.src = CHECK.read_text(encoding="utf-8")
@@ -99,3 +206,22 @@ class WiredIntoTheMilestone(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VersionDrift(unittest.TestCase):
+    def setUp(self):
+        import relay_watch
+        self.watch = relay_watch
+
+    def test_accepted_versions_pass(self):
+        self.assertIsNone(self.watch.version_problem(
+            "codex", ["/x/codex", "codex-cli", "0.177.1"]))
+        self.assertIsNone(self.watch.version_problem(
+            "claude", ["/x/claude", "2.1.341", "(Claude", "Code)"]))
+
+    def test_drifted_version_is_refused(self):
+        why = self.watch.version_problem("codex", ["/x/codex", "codex-cli", "0.178.0"])
+        self.assertIn("has not passed relay acceptance", why)
+
+    def test_unreadable_version_is_refused(self):
+        self.assertIn("unknown", self.watch.version_problem("claude", ["/x/claude", "weird"]))

@@ -1,5 +1,50 @@
 # HANDOFF
 
+## 2026-12-12 12:05 — Resource Safety Guard built and verified; evidence privacy changed
+
+- **Decisions received (user, 2026-12-12):** build and verify a resource guard before any more inference; one configuration at a time, small context, no MTP; relay Option A, limited enabling allowed only after the checklist, no Windows GPU stress runs by relay yet; raw evidence no longer pushed (see `docs/q4d/EVIDENCE-PRIVACY.md`); no history rewrite, no force-push, no deletion.
+- **Guard:** `lab/resource_guard.py` (pure decisions, tests in `tests/test_resource_guard.py`) wired into `scripts/q4d_probe.py`. Stops on RAM < 3 GiB, commit > 90%, GPU > 85 C, sustained page-file writes (median over 10 s), page-ins with scarce RAM, lost or stale monitoring, a 1800 s run cap; refuses to start when RAM < 8 GiB, commit > 60%, another llama-server runs or the port is taken; kills only its own server by pid and records that it is gone.
+- **Live checks (local evidence, digests in `docs/q4d/evidence/`):** RAM trip and commit trip both ABORTED within seconds, server gone, port free, no llama-server left. The commit trip was real: with the default placement, commit went 66% to 98.5% within 4 s of server start.
+- **Finding:** machine commit sits at 66% with nothing of mine running, so the 60% preflight refuses real runs until something else frees commit. Next: find who holds it, then choose the preflight value from evidence.
+- **Placement runs (E008-E010):** `--cpu-moe`, `--n-cpu-moe 22`, `--n-cpu-moe 19`, all ctx 1024-2048, no MTP, `--fit off`. Each was stopped by the guard on available RAM or paging; cleanup verified each time. `--cpu-moe` ran 12.6 tok/s before the stop. UD-Q4_K_XL does not fit this machine inside the guard.
+- **Lower quants:** downloading UD-Q2_K_XL, UD-IQ3_XXS, UD-Q3_K_XL main shards (`python scripts/q4d_fetch.py model-q2kxl model-iq3xxs model-q3kxl`, resumable). The engram shard is byte-identical to the Q4_K_XL one; copy it (and its `.verified` stamp) into each quant folder, do not download it again.
+- **Relay ENABLED 12:01** with limits: version allow-list, task text forbids GPU/inference work, claude weekly quota is high so a handover would go to Codex. Disable it with `Disable-ScheduledTask LocalLLMLab-RelayWatch` if anything looks wrong.
+- **Exact next action:** when a quant finishes downloading, copy shard 2, then `python scripts/q4d_probe.py <name> --ctx 2048 --quick --limit preflight_max_commit_pct=75 -- --n-cpu-moe N --fit off`, smallest first; one run at a time.
+
+## 2026-12-12 00:45 — Qwen4 runs, but not well; placement sweep stopped for low memory
+
+- **Verified** (`reports/q4d-infer-20261212-003359-first-load/`): UD-Q4_K_XL loads in 43 s at 8K context; Traditional Chinese, JSON and a tool call pass; OpenAI-compatible API works.
+- **Rejected configuration:** all 42 layers on GPU. TTFT 3.7 s cold and 3.4 s warm, 3.9–4.4 tok/s, 113 s to first token on 5217 tokens, commit at the limit, paging.
+- **Invalid:** `…-ncmoe24/` (interrupted). It showed 11.3 GiB model buffer on GPU and a 51 GB commit peak before stopping.
+- **Exact next action, only when the user asks:** `python scripts/q4d_probe.py ncmoe24 -- --n-cpu-moe 24 -lv 4`, then 28 and 41, one at a time with memory checked first.
+- **Waiting on the user:** that rerun; enabling `LocalLLMLab-RelayWatch` (Disabled); the permissions choice.
+
+## 2026-12-12 00:05 — Codex 0.177.1 accepted; trust cleared; permissions proposal waiting
+
+- **Verified:** `/mnt/d/Local-LLM-Lab` is trusted by WSL Codex; start, resume and handover pass on 0.177.1; the app-server daemons are not counted as writers.
+- **Waiting on the user:** the choice in [docs/q4d/ALLOWLIST-PROPOSAL.md](docs/q4d/ALLOWLIST-PROPOSAL.md), and whether to enable `LocalLLMLab-RelayWatch` (still Disabled).
+- **In progress:** second model shard downloading; the first is verified.
+- **Exact next action:** unchanged, first Qwen4 inference with memory, paging, I/O and TTFT measurements.
+
+## 2026-12-11 23:30 — Relay accepted in isolation; production schedule still Disabled
+
+- **Verified with real agents** (`reports/relay-accept-*/`): Claude and Codex fresh start, self-resume, and handover both ways, each solving a task checked independently; failed launches back off and open the circuit; a finished task is not restarted. 344 tests.
+- **Not enabled, because:** WSL Codex does not trust this repository, and unattended agents stall at the first shell command. Both are the user's decisions; see Known issues in [docs/q4d/ROADMAP.md](docs/q4d/ROADMAP.md).
+- **Persisted task** now points at Q4D on `feature/qwen4-deployment`.
+- **In progress:** model download (`scripts/q4d_fetch.py`, resumable).
+- **Exact next action:** on `VERDICT=PASS`, start `llama-server` on UD-Q4_K_XL with the engram on CPU, and record committed memory, page file, SSD I/O, RAM, VRAM, and cold and warm TTFT. A load that works only by paging is not a good deployment.
+
+## 2026-12-11 — Q4D opened; relay launch repaired; model downloading
+
+- **Task:** Q4D workstream, [docs/q4d/ROADMAP.md](docs/q4d/ROADMAP.md). Registries in [docs/q4d/REGISTRY.md](docs/q4d/REGISTRY.md).
+- **Branch:** `feature/qwen4-deployment` (after `f149254`). Not to be merged without independent acceptance.
+- **Verified:** relay launch boundary fixed and checked with a stand-in; failed launches now have a retry budget; llama.cpp b13171 sees CUDA0; 335 tests pass.
+- **In progress:** `python scripts/q4d_fetch.py runtime model-q4kxl mtp-q8` (resumable; rerun it if interrupted).
+- **Unproven:** no real agent has written a continuation receipt. `LocalLLMLab-RelayWatch` is still Disabled.
+- **Exact next action:** when the fetch reports `VERDICT=PASS`, start `llama-server` on UD-Q4_K_XL with the engram on CPU (Q4D-03).
+- **Lease:** claude, `.claude/repo-owner.json`.
+- **Resources:** about 38 GB of downloads to D:, 700 MB runtime. No paid credits.
+
 ## 2026-12-04 03:20 — Auto Resume RCA: liveness now decides before quota
 
 The autonomous resume failed for real, was diagnosed, fixed and re-validated.

@@ -29,3 +29,15 @@ adapters/*/
 **/*claude-json*.bak
 **/*claude.json*.bak
 .claude/settings.local.json
+
+# live lease, machine state
+.claude/repo-owner.json
+
+# Raw experiment evidence stays on this machine (CLAUDE.md: local-only data).
+# Public record = docs/q4d/evidence/*.json digests (whitelisted aggregates + SHA-256).
+# Files already tracked before this rule stay tracked until the cleanup is approved.
+reports/q4d-infer-*/
+reports/q4d-fetch-*/
+reports/relay-accept-*/
+reports/relay-launch-fix-*/
+reports/relay-repair-*/

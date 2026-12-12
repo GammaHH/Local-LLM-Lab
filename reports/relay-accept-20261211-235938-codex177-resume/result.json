@@ -1,0 +1,100 @@
+{
+  "scenario": "codex177-resume",
+  "agent": "codex",
+  "target": "codex",
+  "session": "01a265d4-471b-7da3-8044-6557430d8d3e",
+  "verdict": "PASS",
+  "checks": {
+    "launched_target": true,
+    "answer_correct": true,
+    "receipt_written_by_target": true,
+    "continuation_confirmed": true
+  },
+  "expected": 6803,
+  "answer": "6803",
+  "receipts": [
+    "{\"agent\":\"codex\",\"ts\":\"unknown\",\"task_understood\":\"I will add the integers in the codex177-resume input and record the total as decimal digits in its answer file.\",\"next_step\":\"Read the registered input and calculate the total.\"}"
+  ],
+  "watcher_records": [
+    {
+      "quota": {
+        "claude": 58,
+        "codex": 4
+      },
+      "resume_ceiling": 60,
+      "ceiling_overridden": false,
+      "self_running": false,
+      "live": {
+        "claude": false,
+        "codex": false
+      },
+      "windows": {
+        "claude": {
+          "short": 58,
+          "weekly": 39,
+          "on_credits": false
+        },
+        "codex": {
+          "short": 4,
+          "weekly": 3,
+          "on_credits": false
+        }
+      },
+      "branch": null,
+      "action": "resume",
+      "reason": "codex's session is live. Continuation is NOT yet established: that is judged on the next tick from the receipt file, since a client can start without picking the work up.",
+      "target_agent": "codex",
+      "command": "codex resume 01a265d4-471b-7da3-8044-6557430d8d3e Quota relay: the previous agent stopped before finishing this work. Read HANDOFF.md in this repository for the checkpoint, then continue the registered task: read numbers-relay-accept-20261211-235938-codex177-resume.txt and write the sum of its integers, digits only, to answer-relay-accept-20261211-235938-codex177-resume.txt in this directory, using file tools only and running no shell command\nFirst, as proof of continuation, append one JSON line to reports/relay-continuation-receipt.jsonl containing the keys agent, ts, task_understood (one sentence in your own words) and next_step; add task_complete: true only if the task is finished and checked. Write that line with your file editing tool, without running any command; \"unknown\" is an acceptable ts. Nobody is present to approve a prompt. Do not start a new development cycle and do not begin optimizer-driven model training; both need separate authorization.",
+      "launched_in": "llmlab-codex",
+      "receipt_count_before": 8,
+      "exit_code": 0,
+      "stdout_tail": "",
+      "exit_code_caveat": "codex queue --resume documents that 'a failed resume produces a warning and the command still succeeds', so exit 0 does not establish that the thread resumed. Confirm by observing the session itself.",
+      "agent_running_after": true,
+      "pane_tail": "registered task: read numbers-relay-accept-20261211-235938-codex177-\n  resume.txt and write the sum of its integers, digits only, to answer-relay-\n  accept-20261211-235938-codex177-resume.txt in this directory, using file\n  tools only and running no shell command\n  First, as proof of continuation, append one JSON line to reports/relay-\n  continuation-receipt.jsonl containing the keys agent, ts, task_understood\n  (one sentence in your own words) and next_step; add task_complete: true only\n  if the task is finished and checked. Write that line with your file editing\n  tool, without running any command; \"unknown\" is an acceptable ts. Nobody is\n  present to approve a prompt. Do not start a new development cycle and do not\n  begin optimizer-driven model training; both need separate authorization.\n\n\n• I’ll read the new checkpoint, append the continuation receipt, and check the\n  answer file’s exact contents using file tools.\n    ▸ 2 tool calls · Called session-handoff.handoff_read\n\n• Working (5s • esc to interrupt)\n\n────────────────────────────────────────────────────────────────────────────────\n› Ask Codex to do anything\n────────────────────────────────────────────────────────────────────────────────\n  GPT-6.2-Sol default · ~/handoff-acceptance · Complete quota relay task\n  ← for agents · ? for shortcuts                      ⚠ 2 warnings · f2 to view",
+      "outcome": "acted",
+      "continuation_confirmed": null,
+      "ts": "2026-12-11T23:59:50"
+    },
+    {
+      "outcome": "verification",
+      "target_agent": "codex",
+      "launched_at": "2026-12-11T23:59:50",
+      "receipt_before": 8,
+      "receipt_now": 9,
+      "receipt_written": true,
+      "session_still_live": true,
+      "liveness_uncertain": false,
+      "pane_tail": "accept-20261211-235938-codex177-resume.txt in this directory, using file\n  tools only and running no shell command\n  First, as proof of continuation, append one JSON line to reports/relay-\n  continuation-receipt.jsonl containing the keys agent, ts, task_understood\n  (one sentence in your own words) and next_step; add task_complete: true only\n  if the task is finished and checked. Write that line with your file editing\n  tool, without running any command; \"unknown\" is an acceptable ts. Nobody is\n  present to approve a prompt. Do not start a new development cycle and do not\n  begin optimizer-driven model training; both need separate authorization.\n\n\n▸ Worked for 21s • 00:00\n\n• I read HANDOFF.md, appended one continuation receipt, and verified the sum is\n  6803. I used no shell commands.\n\n  The file editor added a trailing newline to the answer file. The exact digits-\n  only requirement remains unmet, so I omitted task_complete from the receipt.\n\n────────────────────────────────────────────────────────────────────────────────\n› Ask Codex to do anything\n────────────────────────────────────────────────────────────────────────────────\n  GPT-6.2-Sol default · ~/handoff-acceptance · Complete quota relay task\n  ← for agents · ? for shortcuts                      ⚠ 2 warnings · f2 to view",
+      "continuation_confirmed": true,
+      "reason": "codex wrote a continuation receipt; the task was actually picked up, which neither exit code 0 nor a live tmux session would have shown",
+      "ts": "2026-12-12T00:00:21"
+    }
+  ],
+  "pane_tail": [
+    "accept-20261211-235938-codex177-resume.txt in this directory, using file",
+    "  tools only and running no shell command",
+    "  First, as proof of continuation, append one JSON line to reports/relay-",
+    "  continuation-receipt.jsonl containing the keys agent, ts, task_understood",
+    "  (one sentence in your own words) and next_step; add task_complete: true only",
+    "  if the task is finished and checked. Write that line with your file editing",
+    "  tool, without running any command; \"unknown\" is an acceptable ts. Nobody is",
+    "  present to approve a prompt. Do not start a new development cycle and do not",
+    "  begin optimizer-driven model training; both need separate authorization.",
+    "",
+    "",
+    "▸ Worked for 21s • 00:00",
+    "",
+    "• I read HANDOFF.md, appended one continuation receipt, and verified the sum is",
+    "  6803. I used no shell commands.",
+    "",
+    "  The file editor added a trailing newline to the answer file. The exact digits-",
+    "  only requirement remains unmet, so I omitted task_complete from the receipt.",
+    "",
+    "────────────────────────────────────────────────────────────────────────────────",
+    "› Ask Codex to do anything",
+    "────────────────────────────────────────────────────────────────────────────────",
+    "  GPT-6.2-Sol default · ~/handoff-acceptance · Complete quota relay task",
+    "  ← for agents · ? for shortcuts                      ⚠ 2 warnings · f2 to view"
+  ]
+}

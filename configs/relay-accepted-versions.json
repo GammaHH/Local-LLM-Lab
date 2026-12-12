@@ -1,0 +1,5 @@
+{
+  "note": "Linux CLIs inside WSL that passed real-agent relay acceptance (reports are local; digests in docs/q4d/). The relay refuses to launch any other version, so an auto-update stops it until the new version is re-accepted.",
+  "claude": ["2.1.341"],
+  "codex": ["0.177.1"]
+}

@@ -1,0 +1,100 @@
+{
+  "scenario": "claude-start3",
+  "agent": "claude",
+  "target": "claude",
+  "session": null,
+  "verdict": "PASS",
+  "checks": {
+    "launched_target": true,
+    "answer_correct": true,
+    "receipt_written_by_target": true,
+    "continuation_confirmed": true
+  },
+  "expected": 5065,
+  "answer": "5065",
+  "receipts": [
+    "{\"agent\":\"claude-sonnet-5-5\",\"ts\":\"unknown\",\"task_understood\":\"Add up the integers in numbers-relay-accept-20261211-232229-claude-start3.txt and write only the digits of the total to the matching answer file.\",\"next_step\":\"None; the registered task is finished.\",\"task_complete\":true}"
+  ],
+  "watcher_records": [
+    {
+      "quota": {
+        "claude": 35,
+        "codex": 3
+      },
+      "resume_ceiling": 60,
+      "ceiling_overridden": false,
+      "self_running": false,
+      "live": {
+        "claude": false,
+        "codex": false
+      },
+      "windows": {
+        "claude": {
+          "short": 29,
+          "weekly": 35,
+          "on_credits": false
+        },
+        "codex": {
+          "short": 0,
+          "weekly": 3,
+          "on_credits": false
+        }
+      },
+      "branch": null,
+      "action": "resume",
+      "reason": "claude's session is live. Continuation is NOT yet established: that is judged on the next tick from the receipt file, since a client can start without picking the work up.",
+      "target_agent": "claude",
+      "command": "claude --permission-mode acceptEdits Quota relay: the previous agent stopped before finishing this work. Read HANDOFF.md in this repository for the checkpoint, then continue the registered task: read numbers-relay-accept-20261211-232229-claude-start3.txt and write the sum of its integers, digits only, to answer-relay-accept-20261211-232229-claude-start3.txt in this directory\nFirst, as proof of continuation, append one JSON line to reports/relay-continuation-receipt.jsonl containing the keys agent, ts, task_understood (one sentence in your own words) and next_step; add task_complete: true only if the task is finished and checked. Nobody is present to approve a prompt, so run no shell commands: use your file reading and editing tools only, and write \"unknown\" for ts rather than asking the system for the time. Do not start a new development cycle and do not begin optimizer-driven model training; both need separate authorization.",
+      "launched_in": "llmlab-claude",
+      "receipt_count_before": 0,
+      "exit_code": 0,
+      "stdout_tail": "",
+      "exit_code_caveat": "codex queue --resume documents that 'a failed resume produces a warning and the command still succeeds', so exit 0 does not establish that the thread resumed. Confirm by observing the session itself.",
+      "agent_running_after": true,
+      "pane_tail": "❯ Quota relay: the previous agent stopped before finishing this work. Read\n  HANDOFF.md in this repository for the checkpoint, then continue the\n  registered task: read numbers-relay-accept-20261211-232229-claude-start3.txt\n  and write the sum of its integers, digits only, to\n  answer-relay-accept-20261211-232229-claude-start3.txt in this directory\n  First, as proof of continuation, append one JSON line to\n  reports/relay-continuation-receipt.jsonl containing the keys agent, ts,\n  task_understood (one sentence in your own words) and next_step; add\n  task_complete: true only if the task is finished and checked. Nobody is\n  present to approve a prompt, so run no shell commands: use your file reading\n  and editing tools only, and write \"unknown\" for ts rather than asking the\n  system for the time. Do not start a new development cycle and do not begin\n  optimizer-driven model training; both need separate authorization.\n\n● Reading reports/relay-continuation-receipt.jsonl\n  ⎿  reports/relay-continuation-receipt.jsonl\n\n✻ Inferring… (6s · ↓ 585 tokens · thought for 3s)\n                                                            ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────\n  ⏵⏵ accept edits on (shift+tab to cycle) · esc to interrupt · ← for agents",
+      "outcome": "acted",
+      "continuation_confirmed": null,
+      "ts": "2026-12-11T23:22:44"
+    },
+    {
+      "outcome": "verification",
+      "target_agent": "claude",
+      "launched_at": "2026-12-11T23:22:44",
+      "receipt_before": 0,
+      "receipt_now": 1,
+      "receipt_written": true,
+      "session_still_live": true,
+      "liveness_uncertain": false,
+      "pane_tail": "-ept-20261211-232229-claude-start3.txt and verify it.\"}\n      1 +{\"agent\":\"claude-sonnet-5-5\",\"ts\":\"unknown\",\"task_understood\":\"A\n        +dd up the integers in numbers-relay-accept-20261211-232229-claud\n        +e-start3.txt and write only the digits of the total to the match\n        +ing answer file.\",\"next_step\":\"None; the registered task is fini\n        +shed.\",\"task_complete\":true}\n\n● I wrote 5065 to answer-relay-accept-20261211-232229-claude-start3.txt. I\n  checked the sum by adding the twelve integers a second time in groups of four\n  (1494 + 2269 + 1302).\n\n  The receipt is one line in reports/relay-continuation-receipt.jsonl, with ts\n  set to \"unknown\". The file didn't exist, so I created it. I wrote the line\n  before doing the task, then updated that same line with task_complete: true\n  after the check.\n\n  I ran no shell commands and started no development cycle or model training.\n\n✻ Churned for 13s · done 11:22 PM\n\n────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────\n  ⏵⏵ accept edits on (shift+tab to cycle)",
+      "continuation_confirmed": true,
+      "reason": "claude wrote a continuation receipt; the task was actually picked up, which neither exit code 0 nor a live tmux session would have shown",
+      "ts": "2026-12-11T23:23:04"
+    }
+  ],
+  "pane_tail": [
+    "-ept-20261211-232229-claude-start3.txt and verify it.\"}",
+    "      1 +{\"agent\":\"claude-sonnet-5-5\",\"ts\":\"unknown\",\"task_understood\":\"A",
+    "        +dd up the integers in numbers-relay-accept-20261211-232229-claud",
+    "        +e-start3.txt and write only the digits of the total to the match",
+    "        +ing answer file.\",\"next_step\":\"None; the registered task is fini",
+    "        +shed.\",\"task_complete\":true}",
+    "",
+    "● I wrote 5065 to answer-relay-accept-20261211-232229-claude-start3.txt. I",
+    "  checked the sum by adding the twelve integers a second time in groups of four",
+    "  (1494 + 2269 + 1302).",
+    "",
+    "  The receipt is one line in reports/relay-continuation-receipt.jsonl, with ts",
+    "  set to \"unknown\". The file didn't exist, so I created it. I wrote the line",
+    "  before doing the task, then updated that same line with task_complete: true",
+    "  after the check.",
+    "",
+    "  I ran no shell commands and started no development cycle or model training.",
+    "",
+    "✻ Churned for 13s · done 11:22 PM",
+    "",
+    "────────────────────────────────────────────────────────────────────────────────",
+    "❯ ",
+    "────────────────────────────────────────────────────────────────────────────────",
+    "  ⏵⏵ accept edits on (shift+tab to cycle)"
+  ]
+}

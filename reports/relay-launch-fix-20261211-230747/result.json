@@ -1,0 +1,14 @@
+{
+ "cli_problem": {
+  "claude": null,
+  "codex": null
+ },
+ "launch": [
+  0,
+  "",
+  ""
+ ],
+ "alive": true,
+ "inside": "NVM=/home/lhh/.nvm\n/home/lhh/.nvm/versions/node/v22.23.5/bin/codex",
+ "pre_fix_observation": "wsl.exe -- bash -lc: NVM_DIR empty, codex -> /mnt/c/Users/<user>/AppData/Roaming/npm/codex, 'exec: node: not found'; tmux session survived 90s idle"
+}

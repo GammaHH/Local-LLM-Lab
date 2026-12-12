@@ -25,6 +25,7 @@ Standard library only.
 """
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -116,6 +117,73 @@ def agent_is_running(agent):
         return True
 
 
+def writers_in(workspace):
+    """Agents with a live process under `workspace`, tmux or not. None = unknown."""
+    script = ("for p in $(pgrep -f 'claude|codex'); do printf '%s\\t%s\\n' "
+              "\"$(readlink /proc/$p/cwd)\" \"$(tr '\\0' ' ' < /proc/$p/cmdline)\"; done")
+    try:
+        r = subprocess.run(wsl_argv(script), capture_output=True, text=True,
+                           timeout=60, encoding="utf-8", errors="replace")
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode != 0:
+        return None
+    found = set()
+    for line in (r.stdout or "").splitlines():
+        cwd, _, cmdline = line.partition("\t")
+        agent = quota_relay.writer_agent(cmdline)
+        if agent and (cwd == workspace or cwd.startswith(workspace + "/")):
+            found.add(agent)
+    return found
+
+
+def native_writers(root, home=None, within=ownership.DEFAULT_TTL):
+    """Windows-native sessions on this project that wrote recently.
+
+    Nothing heartbeats the lease for an interactive Windows session, but each
+    one keeps appending to its own transcript. Claude's folder names the
+    project; Codex records its cwd on the first line. Only that is read.
+    """
+    home = Path(home or Path.home())
+    recent = lambda p: time.time() - p.stat().st_mtime < within
+    found = set()
+    slug = re.sub(r"[^A-Za-z0-9]", "-", str(root))
+    if any(recent(p) for p in (home / ".claude" / "projects" / slug).glob("*.jsonl")):
+        found.add("claude")
+    wanted = os.path.normcase(str(root))
+    for path in (home / ".codex" / "sessions").rglob("rollout-*.jsonl"):
+        try:
+            if not recent(path):
+                continue
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                first = json.loads(fh.readline())
+            cwd = (first.get("payload") or first).get("cwd") or ""
+        except (OSError, ValueError, AttributeError):
+            continue
+        if os.path.normcase(cwd).startswith(wanted):
+            found.add("codex")
+    return found
+
+
+def paid_credentials():
+    """Names of API-key variables that would bill instead of using the plan."""
+    script = ("for v in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN OPENAI_API_KEY; "
+              "do [ -n \"${!v+x}\" ] && echo $v; done; true")
+    r = subprocess.run(wsl_argv(NVM_PREFIX + script), capture_output=True,
+                       text=True, timeout=60)
+    return (r.stdout or "").split()
+
+
+def last_receipt():
+    try:
+        with open(RECEIPT, encoding="utf-8") as fh:
+            lines = [line for line in fh if line.strip()]
+        record = json.loads(lines[-1])
+        return record if isinstance(record, dict) else {}
+    except (OSError, ValueError, IndexError):
+        return {}
+
+
 def running_agents(names):
     """Which of these agents currently has a live session? (dict, unsure)
 
@@ -164,6 +232,70 @@ def receipt_count():
         return 0
 
 
+def wsl_argv(script):
+    """Run a bash script in the distro with no intermediate shell.
+
+    `wsl.exe -- cmd` hands the line to the distro's default shell first, which
+    expanded $HOME and $NVM_DIR to nothing before bash ever saw them. nvm was
+    then never sourced, `codex` resolved to the Windows npm shim, which died
+    with "node: not found" while tmux still exited 0. `-e` execs directly.
+    """
+    return ["wsl.exe", "-d", os.environ.get("WSL_DISTRO", "Ubuntu-24.04"),
+            "-e", "bash", "-lc", script]
+
+
+NVM_PREFIX = ('export NVM_DIR="$HOME/.nvm"; '
+              '. "$NVM_DIR/nvm.sh" >/dev/null 2>&1; ')
+
+
+def launch_script(argv, workspace, session_name):
+    """The tmux command that starts the successor."""
+    # nvm is sourced INSIDE the tmux command: a new session gets the tmux
+    # server's environment, not the calling client's.
+    inner = NVM_PREFIX + "exec " + " ".join(shlex.quote(a) for a in argv)
+    return (f"tmux new-session -d -s {session_name} -c {shlex.quote(workspace)} "
+            + shlex.quote(f"bash -lc {shlex.quote(inner)}"))
+
+
+def cli_problem(name):
+    """None when `name` resolves to a runnable Linux CLI, else why not."""
+    probe = NVM_PREFIX + f"command -v {shlex.quote(name)} && {shlex.quote(name)} --version"
+    try:
+        r = subprocess.run(wsl_argv(probe), capture_output=True, text=True,
+                           timeout=120, encoding="utf-8", errors="replace")
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"could not probe {name} in WSL: {exc}"
+    lines = (r.stdout or "").split()
+    if r.returncode != 0 or not lines:
+        return f"{name} does not run inside WSL: {(r.stderr or '').strip()[-200:]}"
+    if lines[0].startswith("/mnt/"):
+        return f"{name} resolves to a Windows shim ({lines[0]}), not a Linux CLI"
+    return version_problem(name, lines)
+
+
+def version_problem(name, words):
+    """None when the reported version is one that passed acceptance, else why not.
+
+    `words` is the CLI's `--version` output split on whitespace. A missing or
+    unreadable allow-list refuses everything: no list means nothing is accepted.
+    """
+    try:
+        accepted = json.loads((ROOT / "configs" / "relay-accepted-versions.json")
+                              .read_text(encoding="utf-8")).get(name) or []
+    except (OSError, ValueError) as exc:
+        return f"version drift check unavailable for {name}: {exc}"
+    found = [w for w in words[1:] if re.fullmatch(r"\d+\.\d+\.\d+\S*", w)]
+    if not found or found[0] not in accepted:
+        return (f"{name} version {found[0] if found else 'unknown'} has not passed relay "
+                f"acceptance (accepted: {', '.join(accepted) or 'none'}); refusing to launch")
+    return None
+
+
+def count_failure(state):
+    quota_relay.record_launch_failure(state, time.time())
+    write_state(state)
+
+
 def continuation_message(task):
     """The seeded instruction, including how the successor proves it continued.
 
@@ -176,7 +308,11 @@ def continuation_message(task):
         f"the registered task: {task}\n"
         "First, as proof of continuation, append one JSON line to "
         "reports/relay-continuation-receipt.jsonl containing the keys agent, "
-        "ts, task_understood (one sentence in your own words) and next_step. "
+        "ts, task_understood (one sentence in your own words) and next_step; "
+        "add task_complete: true only if the task is finished and checked. "
+        "Write that line with your file editing tool, without running any "
+        "command; \"unknown\" is an acceptable ts. Nobody is present to approve "
+        "a prompt. "
         "Do not start a new development cycle and do not begin optimizer-driven "
         "model training; both need separate authorization.")
 
@@ -261,16 +397,28 @@ def main():
     verdict = verify_pending(state)
     if verdict is not None:
         log(verdict)
+        if verdict["session_still_live"]:
+            try:
+                ownership.Lease(LEASE).renew(
+                    verdict["target_agent"],
+                    state.get("workspace", str(ROOT)), state.get("branch"))
+            except Exception:  # noqa: BLE001 - tmux still guards the session
+                pass
         if verdict["continuation_confirmed"]:
+            receipt = last_receipt()
+            if receipt.get("task_complete") is True:
+                state["task_complete"] = True
             state["continuation_verified"] = verdict["ts"]
             state.pop("pending_verification", None)
+            state.pop("launch_failures", None)
+            state.pop("retry_not_before", None)
             write_state(state)
             return 0
         if verdict["session_still_live"]:
             return 0  # still working on it; leave the pending record in place
         # Dead with nothing to show: clear the lease and let a later tick retry.
         state.pop("pending_verification", None)
-        write_state(state)
+        count_failure(state)
         try:
             ownership.Lease(LEASE).release(verdict["target_agent"])
         except Exception:  # noqa: BLE001 - the lease is advisory; never fatal
@@ -288,10 +436,9 @@ def main():
              "nothing to do"})
         return 0
 
-    if state.get("actions_this_window", 0) >= MAX_ACTIONS_PER_WINDOW:
-        log({"outcome": "skip", "reason": f"already acted "
-             f"{state['actions_this_window']} time(s) since the last reset; "
-             "further continuation is a human decision"})
+    allowed, why = quota_relay.retry_gate(state, time.time())
+    if not allowed:
+        log({"outcome": "skip", "reason": why})
         return 0
 
     # 1. Actual quota, freshly read.
@@ -309,6 +456,15 @@ def main():
 
     self_agent = state.get("agent", "claude")
 
+    short_pct = {k: v["short"] for k, v in windows.items() if v.get("short") is not None}
+    if quota_relay.roll_window(state, short_pct, time.time()):
+        write_state(state)
+    if state.get("actions_this_window", 0) >= MAX_ACTIONS_PER_WINDOW:
+        log({"outcome": "skip", "reason": f"already acted "
+             f"{state['actions_this_window']} time(s) in this quota window; "
+             "waiting for the window to roll over"})
+        return 0
+
     # 3. Right repository, right branch.
     branch = git("rev-parse", "--abbrev-ref", "HEAD")
     expected_branch = state.get("branch")
@@ -323,6 +479,15 @@ def main():
     #    was running and Codex had room.
     candidates = sorted(set(KNOWN_AGENTS) | set(usage) | {self_agent})
     live, unsure = running_agents(candidates)
+    writers = writers_in(state.get("workspace", "/mnt/d/Local-LLM-Lab"))
+    if writers is None:
+        unsure = sorted(set(unsure) | set(candidates))
+        live = {name: True for name in candidates}
+    else:
+        for name in writers:
+            live[name] = True
+    for name in native_writers(ROOT):
+        live[name] = True
     busy = [name for name, alive in live.items() if alive]
     if busy:
         log({"outcome": "skip",
@@ -437,33 +602,37 @@ def main():
     # starts the other agent's session, and its lease and tmux name must be the
     # successor's or the duplicate guard would protect the wrong agent.
     session_name = f"llmlab-{target_agent}"
-    # nvm must be sourced INSIDE the tmux command, not only around it: tmux
-    # gives a new session the server's environment, not the calling client's,
-    # so a PATH set outside is not reliably visible to the command it runs.
-    quoted = " ".join(shlex.quote(a) for a in argv)
-    inner = ("export NVM_DIR=\"$HOME/.nvm\"; "
-             ". \"$NVM_DIR/nvm.sh\" >/dev/null 2>&1; "
-             f"exec {quoted}")
-    remote = (f"tmux new-session -d -s {session_name} -c {shlex.quote(workspace)} "
-              + shlex.quote(f"bash -lc {shlex.quote(inner)}"))
-    wsl_argv = ["wsl.exe", "-d", os.environ.get("WSL_DISTRO", "Ubuntu-24.04"),
-                "--", "bash", "-lc", remote]
-    base["command"] = " ".join(argv)
-    base["launched_in"] = session_name
     base["target_agent"] = target_agent
+    keys = paid_credentials()
+    problem = (f"{', '.join(keys)} is set; refusing to start a billed session"
+               if keys else cli_problem(argv[0]))
+    if argv[0] == "claude":
+        # File edits inside the workspace only; every other prompt still applies.
+        argv[1:1] = ["--permission-mode", "acceptEdits"]
+    if problem:
+        count_failure(state)
+        base["outcome"] = "blocked"
+        base["reason"] = f"BLOCKED: {argv[0]} - {problem}"
+        log(base)
+        lease.release(target_agent)
+        return 3
+    base["command"] = " ".join(argv)
+    command = wsl_argv(launch_script(argv, workspace, session_name))
+    base["launched_in"] = session_name
     receipts_before = receipt_count()
     base["receipt_count_before"] = receipts_before
     if decision.get("fidelity"):
         base["fidelity"] = decision["fidelity"]
 
     try:
-        r = subprocess.run(wsl_argv, capture_output=True, text=True, timeout=300,
+        r = subprocess.run(command, capture_output=True, text=True, timeout=300,
                            encoding="utf-8", errors="replace")
         base["exit_code"] = r.returncode
         base["stdout_tail"] = (r.stdout or "")[-400:]
     except subprocess.TimeoutExpired:
         base["outcome"] = "blocked"
         base["reason"] = "the resume command timed out; progress is preserved"
+        count_failure(state)
         log(base)
         lease.release(target_agent)
         return 3
@@ -482,6 +651,7 @@ def main():
         base["reason"] = ("the command exited but no live session is visible, so "
                           "resumption is NOT established; progress is preserved "
                           "and the lease released for a retry")
+        count_failure(state)
         log(base)
         lease.release(target_agent)
         return 3
@@ -500,8 +670,8 @@ def main():
         "agent": target_agent,
         "receipt_count_before": receipts_before,
         "launched_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
-    state["resumes_done"] = state.get("resumes_done", 0) + 1
-    state["actions_this_window"] = state.get("actions_this_window", 0) + 1
+    quota_relay.record_action(state, short_pct, time.time(),
+                              handover=target_agent != self_agent)
     state["last_action"] = base["ts"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     write_state(state)
     log(base)
