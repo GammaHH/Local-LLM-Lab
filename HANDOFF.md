@@ -1,5 +1,13 @@
 # HANDOFF
 
+## 2026-12-12 14:30 — PR #1 was merged by the owner; work continues on feature/qwen4-quant-tests (Draft PR #2)
+
+- **PR #1 is MERGED** (owner, 06:30Z, merge commit cc70398). I did not merge it. A merged PR cannot go back to draft; new work is on `feature/qwen4-quant-tests` with Draft PR #2. Never merge either from here.
+- **Done this round:** guard negative controls (NaN, inf, zero commit limit, missing paging counters; 28 guard tests); 21 raw evidence files untracked (local copies kept); `main` raw-evidence inventory in `docs/q4d/EVIDENCE-PRIVACY.md` (no credentials or e-mail, only user names in paths).
+- **Downloads:** UD-Q3_K_XL verified; UD-Q2_K_XL and UD-IQ3_XXS resuming after DNS/TLS drops (`python scripts/q4d_fetch.py model-q2kxl model-iq3xxs`). Shard 2 (engram) already copied into all three folders with stamps.
+- **Test order (user):** Q2_K_XL, then IQ3_XXS, then Q3_K_XL, Q4_K_XL stays as the reference. Same runtime b13171, same prompts, `--ctx`, temperature 0 and `scripts/q4d_probe.py` for each. Stability, zh-TW, JSON, tool call first; then larger context; MTP A/B last. An ABORTED run's tokens/s is never sustained performance.
+- **Relay:** enabled, ticks every 20 min, all skipped so far because live sessions exist; the first autonomous relay has not happened yet.
+
 ## 2026-12-12 12:05 — Resource Safety Guard built and verified; evidence privacy changed
 
 - **Decisions received (user, 2026-12-12):** build and verify a resource guard before any more inference; one configuration at a time, small context, no MTP; relay Option A, limited enabling allowed only after the checklist, no Windows GPU stress runs by relay yet; raw evidence no longer pushed (see `docs/q4d/EVIDENCE-PRIVACY.md`); no history rewrite, no force-push, no deletion.
