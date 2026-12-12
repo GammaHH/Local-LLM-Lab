@@ -244,6 +244,26 @@ def behaviour():
     return results
 
 
+def quality():
+    """Run the fixed set; keep every raw answer in result.json (local only)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import q4d_quality_set as qs
+    rows, by_cat = [], {}
+    for cat, prompt, check in qs.TASKS:
+        text = ask(prompt, max_tokens=300)["message"]["content"] or ""
+        ok = bool(check(text))
+        rows.append({"category": cat, "prompt": prompt, "pass": ok, "answer": text[:400]})
+        by_cat.setdefault(cat, []).append(ok)
+    for prompt, name, key, value in qs.TOOL_TASKS:
+        choice = ask(prompt, tools=qs.TOOLS)
+        ok = qs.grade_tool(choice, name, key, value)
+        rows.append({"category": "tool_call", "prompt": prompt, "pass": ok,
+                     "answer": json.dumps(choice["message"].get("tool_calls"))[:300]})
+        by_cat.setdefault("tool_call", []).append(ok)
+    return {"items": rows, "by_category": {c: f"{sum(v)}/{len(v)}" for c, v in by_cat.items()},
+            "total": f"{sum(r['pass'] for r in rows)}/{len(rows)}"}
+
+
 def main():
     argv = sys.argv[1:]
     extra = argv[argv.index("--") + 1:] if "--" in argv else []
@@ -253,6 +273,8 @@ def main():
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--trim-load", action="store_true",
                     help="trim the server's working set once a second until it is healthy")
+    ap.add_argument("--quality", action="store_true",
+                    help="also run the fixed quality set (scripts/q4d_quality_set.py)")
     ap.add_argument("--quick", action="store_true",
                     help="two short requests only: no long prompt, no behaviour checks")
     ap.add_argument("--limit", action="append", default=[], metavar="KEY=VALUE",
@@ -333,6 +355,9 @@ def main():
             sampler.phase = label
             result[label] = timed(prompt, n)
             print(label, result[label]["ttft_s"], result[label]["timings"], flush=True)
+        if args.quality:
+            sampler.phase = "quality"
+            result["quality"] = quality()
         if args.quick:
             result["verdict"] = "PARTIAL"  # speed/memory only; behaviour not checked
         else:

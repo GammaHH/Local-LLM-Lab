@@ -51,6 +51,9 @@ def digest(run):
                           **{k: t.get(k) for k in TIMING_KEYS}}
     if "behaviour" in data:
         out["behaviour"] = {k: v.get("pass") for k, v in data["behaviour"].items()}
+    if "quality" in data:  # counts only; answers stay local
+        out["quality"] = {"total": data["quality"]["total"],
+                          "by_category": data["quality"]["by_category"]}
     out["resources"] = {phase: {k: v for k, v in vals.items() if k in RES_KEYS}
                         for phase, vals in (data.get("resources") or {}).items()}
     if "cleanup" in data:

@@ -51,6 +51,13 @@ Files live under `D:\LLM-Models\gguf\Qwen4-35B-A3B@3260a77d\`.
 | Q4D-E016 | 2026-12-12 | **Q3_K_XL `--n-cpu-moe 22`, ctx 8192** | **PASS**: 25-28 tok/s, TTFT 0.50-1.2 s, long prompt 11.6 s, behaviour pass, commit max 89.8% (tight) |
 | Q4D-E017 | 2026-12-12 | Q4_K_XL `--n-cpu-moe 28`, ctx 8192 | ABORTED at the long prompt: page-ins with 4.9 GiB RAM free. Short-prompt 17-21 tok/s is not sustainable performance |
 
+| Q4D-E018 | 2026-12-12 | Q2_K_XL `--n-cpu-moe 18 --cache-ram 0`, ctx 8192, quality set | **PASS**: 24/24 (arithmetic 6/6, reading 4/4, logic 3/3, extraction 3/3, zh-TW 4/4, tool call 4/4); 35.5 tok/s, long prompt 6.6 s, commit steady at 86.6% |
+| Q4D-E019 | 2026-12-12 | Q3_K_XL `--n-cpu-moe 22 --cache-ram 0` | ABORTED at load: commit 90.1% in a transient with VRAM only 1.5 GB (margin is about 1 point) |
+| Q4D-E020 | 2026-12-12 | **Q3_K_XL `--n-cpu-moe 24 --cache-ram 0`, quality set** | **PASS**: 24/24; 25-28 tok/s, long prompt 11.8 s, commit max 86.4% |
+| (note) | | Prompt cache | llama-server's default `--cache-ram 8192` made commit creep from 85% to 90% over about 40 requests (E014, run before the fix); `--cache-ram 0` holds it flat. Used from E018 on |
+
+The 24-item quality set saturates (both quants 24/24), so it shows no gross damage but cannot rank them. A harder set is needed before a quant is recommended.
+
 Same runtime (b13171), prompts, temperature 0, ctx 8192 and probe for E015-E017; `--n-cpu-moe` differs only to keep VRAM near 11 GB, which the commit limit forces (VRAM allocations count toward Windows commit; baseline commit is 66% of a 55.7 GB limit with nothing of ours running). `--trim-load` empties the server's working set while loading so uploaded weights do not look like RAM pressure; clean file pages cost nothing to drop.
 
 Reading of E008-E010: the 24.7 GB main shard needs about 25 GB between VRAM (about 14.5 GB usable) and RAM, and this machine offers about 16 GB RAM free with its other load. Mapped file pages stay in the working set, so Available RAM falls even though pages are clean. The engram shard (11.5 GB) is not the cause: reads are lazy. Not a fit for the guard's 3 GiB floor; the quant is too large for this machine at its current background load.
