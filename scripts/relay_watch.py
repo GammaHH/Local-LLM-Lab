@@ -270,6 +270,24 @@ def cli_problem(name):
         return f"{name} does not run inside WSL: {(r.stderr or '').strip()[-200:]}"
     if lines[0].startswith("/mnt/"):
         return f"{name} resolves to a Windows shim ({lines[0]}), not a Linux CLI"
+    return version_problem(name, lines)
+
+
+def version_problem(name, words):
+    """None when the reported version is one that passed acceptance, else why not.
+
+    `words` is the CLI's `--version` output split on whitespace. A missing or
+    unreadable allow-list refuses everything: no list means nothing is accepted.
+    """
+    try:
+        accepted = json.loads((ROOT / "configs" / "relay-accepted-versions.json")
+                              .read_text(encoding="utf-8")).get(name) or []
+    except (OSError, ValueError) as exc:
+        return f"version drift check unavailable for {name}: {exc}"
+    found = [w for w in words[1:] if re.fullmatch(r"\d+\.\d+\.\d+\S*", w)]
+    if not found or found[0] not in accepted:
+        return (f"{name} version {found[0] if found else 'unknown'} has not passed relay "
+                f"acceptance (accepted: {', '.join(accepted) or 'none'}); refusing to launch")
     return None
 
 

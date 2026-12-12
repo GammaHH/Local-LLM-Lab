@@ -38,3 +38,9 @@ Files live under `D:\LLM-Models\gguf\Qwen4-35B-A3B@3260a77d\`.
 | Q4D-E004 | 2026-12-12 | Is Codex 0.177.1 still compatible? | PASS: start, resume, handover |
 | Q4D-E005 | 2026-12-12 | Does UD-Q4_K_XL run on the desktop with all layers on GPU? | PARTIAL: behaviour PASS, 3.9–4.4 tok/s with heavy paging |
 | Q4D-E006 | 2026-12-12 | Which `--n-cpu-moe` (24/28/41) avoids paging? | BLOCKED: stopped for low memory; ncmoe24 run marked INVALID |
+| Q4D-E007 | 2026-12-12 | Does the resource guard stop a run and clean up? | PASS: RAM trip and commit trip (98.5% within 4 s of start) both ABORTED, server pid gone, port free, none left |
+| Q4D-E008 | 2026-12-12 | `--cpu-moe --fit off`, ctx 2048 | ABORTED by guard (page-file writes). Before that: load 6.6 s, 12.6 tok/s, VRAM 4.9 GB, commit 74%. Available RAM fell 15.8 to 3.1 GB as mapped experts were read |
+| Q4D-E009 | 2026-12-12 | `--n-cpu-moe 22 --fit off`, ctx 2048 | ABORTED: available RAM 2.2 GiB. VRAM 14.4 GB, commit 49 GB; RAM fell 17.6 to 2.2 GB during load |
+| Q4D-E010 | 2026-12-12 | `--n-cpu-moe 19`, ctx 1024, ub/b 128 | ABORTED: available RAM 2.6 GiB. VRAM 15.4 GB. Same pattern; page-outs stayed low |
+
+Reading of E008-E010: the 24.7 GB main shard needs about 25 GB between VRAM (about 14.5 GB usable) and RAM, and this machine offers about 16 GB RAM free with its other load. Mapped file pages stay in the working set, so Available RAM falls even though pages are clean. The engram shard (11.5 GB) is not the cause: reads are lazy. Not a fit for the guard's 3 GiB floor; the quant is too large for this machine at its current background load.

@@ -7,7 +7,7 @@
   "relays_this_window": 0,
   "resumes_done": 0,
   "session_id": null,
-  "task": "Continue the Q4D Qwen4 deployment workstream: read HANDOFF.md and docs/q4d/ROADMAP.md, take the first unfinished task. Do not merge to main. Optimizer-driven training remains unauthorized.",
+  "task": "Continue the Q4D Qwen4 deployment workstream: read HANDOFF.md and docs/q4d/ROADMAP.md, take the first unfinished task that is code, tests or documentation. Do not run GPU stress tests, scripts/q4d_probe.py or any llama-server inference until HANDOFF says the resource guard and permission boundary are accepted for relay use. Do not push raw benchmark logs, terminal captures or transcripts; digests only (docs/q4d/EVIDENCE-PRIVACY.md). Do not merge to main. Optimizer-driven training remains unauthorized.",
   "task_complete": false,
   "workspace": "/mnt/d/Local-LLM-Lab"
 }

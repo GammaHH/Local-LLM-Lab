@@ -1,0 +1,72 @@
+{
+  "experiment": "q4d-infer-20261212-115321-p3-ncmoe19-small",
+  "verdict": "ABORTED",
+  "ctx": 1024,
+  "git": "b777bdf4ad28ec28155317697999939cf34f1ced",
+  "model_sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+  "guard_abort": "available RAM 2.59 GiB below 3.0",
+  "error": "RuntimeError('guard abort: available RAM 2.59 GiB below 3.0')",
+  "limits": {
+    "min_available_gb": 3.0,
+    "max_commit_pct": 90.0,
+    "max_gpu_c": 85.0,
+    "page_out_per_s": 1000.0,
+    "page_out_window_s": 10,
+    "page_in_per_s": 20000.0,
+    "page_in_window_s": 20,
+    "page_in_low_ram_gb": 5.0,
+    "max_missing_samples": 3,
+    "max_sample_age_s": 10.0,
+    "max_runtime_s": 600.0,
+    "preflight_min_available_gb": 8.0,
+    "preflight_max_commit_pct": 75.0
+  },
+  "server_flags": [
+    "-m",
+    "--host",
+    "--port",
+    "8091",
+    "-c",
+    "1024",
+    "--jinja",
+    "--parallel",
+    "1",
+    "--load-mode",
+    "--lazy-mode",
+    "-ot",
+    "--n-cpu-moe",
+    "19",
+    "--fit",
+    "-ub",
+    "128",
+    "-b",
+    "128"
+  ],
+  "build": "",
+  "resources": {
+    "load": {
+      "seconds": 13.6,
+      "committed_bytes": 54734131200.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 2781990912.0,
+      "pages_input_per_s": 1900222.0,
+      "pages_input_per_s_mean": 306321.6,
+      "pages_output_per_s": 5481.5,
+      "pages_output_per_s_mean": 478.4,
+      "pagefile_used_pct": 20.5,
+      "disk_read_bytes_per_s": 4497760871.0,
+      "vram_mib": 15510,
+      "gpu_c": 41
+    }
+  },
+  "cleanup": {
+    "server_gone": true,
+    "port_free": true,
+    "no_server_left": true
+  },
+  "local_files_sha256": {
+    "result.json": "4c90aff6185e92c9cf8a91c54a4812748839341a451c7a31d209ab143f129aec",
+    "samples.jsonl": "887302fe1574e4debae7b620c80a6e7a030ec5e67fc0af73b6382983edfbd2d2",
+    "server.log": "0e08a08517c1f6f5e496f4f17ecec2b5b5b570ddfacb0d2815b94ee1528a556c"
+  }
+}

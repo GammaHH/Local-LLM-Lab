@@ -206,3 +206,22 @@ class WiredIntoTheMilestone(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VersionDrift(unittest.TestCase):
+    def setUp(self):
+        import relay_watch
+        self.watch = relay_watch
+
+    def test_accepted_versions_pass(self):
+        self.assertIsNone(self.watch.version_problem(
+            "codex", ["/x/codex", "codex-cli", "0.177.1"]))
+        self.assertIsNone(self.watch.version_problem(
+            "claude", ["/x/claude", "2.1.341", "(Claude", "Code)"]))
+
+    def test_drifted_version_is_refused(self):
+        why = self.watch.version_problem("codex", ["/x/codex", "codex-cli", "0.178.0"])
+        self.assertIn("has not passed relay acceptance", why)
+
+    def test_unreadable_version_is_refused(self):
+        self.assertIn("unknown", self.watch.version_problem("claude", ["/x/claude", "weird"]))

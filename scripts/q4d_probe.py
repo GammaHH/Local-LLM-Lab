@@ -232,6 +232,8 @@ def main():
     ap.add_argument("name")
     ap.add_argument("--ctx", type=int, default=8192)
     ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--quick", action="store_true",
+                    help="two short requests only: no long prompt, no behaviour checks")
     ap.add_argument("--limit", action="append", default=[], metavar="KEY=VALUE",
                     help="override a lab.resource_guard.Limits field (used to test the guard)")
     args = ap.parse_args(argv[:argv.index("--")] if "--" in argv else argv)
@@ -297,18 +299,23 @@ def main():
             result["build_info"] = json.loads(r.read()).get("build_info")
         long_prompt = "以下是一份編號清單。\n" + "\n".join(
             f"{i}. 第 {i} 項的狀態是待處理。" for i in range(300)) + "\n請只回答總共有幾項。"
-        for label, prompt, n in (
+        plan = (("cold", "Explain what a mixture-of-experts model is.", 64),
+                ("warm", "Explain what a mixture-of-experts model is.", 64)) if args.quick else (
                 ("cold", "Explain what a mixture-of-experts model is.", 200),
                 ("warm", "Explain what a mixture-of-experts model is.", 200),
                 ("warm_new", "Describe how a hash table resolves collisions.", 200),
-                ("long_prompt", long_prompt, 32)):
+                ("long_prompt", long_prompt, 32))
+        for label, prompt, n in plan:
             sampler.phase = label
             result[label] = timed(prompt, n)
             print(label, result[label]["ttft_s"], result[label]["timings"], flush=True)
-        sampler.phase = "behaviour"
-        result["behaviour"] = behaviour()
-        passed = all(v["pass"] for v in result["behaviour"].values())
-        result["verdict"] = "PASS" if passed else "PARTIAL"
+        if args.quick:
+            result["verdict"] = "PARTIAL"  # speed/memory only; behaviour not checked
+        else:
+            sampler.phase = "behaviour"
+            result["behaviour"] = behaviour()
+            passed = all(v["pass"] for v in result["behaviour"].values())
+            result["verdict"] = "PASS" if passed else "PARTIAL"
     except Exception as exc:  # noqa: BLE001 - the failure is the evidence
         result["error"] = repr(exc)
     finally:

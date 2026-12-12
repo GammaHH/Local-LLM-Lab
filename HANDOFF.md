@@ -6,7 +6,10 @@
 - **Guard:** `lab/resource_guard.py` (pure decisions, tests in `tests/test_resource_guard.py`) wired into `scripts/q4d_probe.py`. Stops on RAM < 3 GiB, commit > 90%, GPU > 85 C, sustained page-file writes (median over 10 s), page-ins with scarce RAM, lost or stale monitoring, a 1800 s run cap; refuses to start when RAM < 8 GiB, commit > 60%, another llama-server runs or the port is taken; kills only its own server by pid and records that it is gone.
 - **Live checks (local evidence, digests in `docs/q4d/evidence/`):** RAM trip and commit trip both ABORTED within seconds, server gone, port free, no llama-server left. The commit trip was real: with the default placement, commit went 66% to 98.5% within 4 s of server start.
 - **Finding:** machine commit sits at 66% with nothing of mine running, so the 60% preflight refuses real runs until something else frees commit. Next: find who holds it, then choose the preflight value from evidence.
-- **Exact next action:** investigate placement one run at a time (ctx 2048, no MTP, short prompt) starting with the `--fit` / `-ot per_layer_token_embd` conflict.
+- **Placement runs (E008-E010):** `--cpu-moe`, `--n-cpu-moe 22`, `--n-cpu-moe 19`, all ctx 1024-2048, no MTP, `--fit off`. Each was stopped by the guard on available RAM or paging; cleanup verified each time. `--cpu-moe` ran 12.6 tok/s before the stop. UD-Q4_K_XL does not fit this machine inside the guard.
+- **Lower quants:** downloading UD-Q2_K_XL, UD-IQ3_XXS, UD-Q3_K_XL main shards (`python scripts/q4d_fetch.py model-q2kxl model-iq3xxs model-q3kxl`, resumable). The engram shard is byte-identical to the Q4_K_XL one; copy it (and its `.verified` stamp) into each quant folder, do not download it again.
+- **Relay ENABLED 12:01** with limits: version allow-list, task text forbids GPU/inference work, claude weekly quota is high so a handover would go to Codex. Disable it with `Disable-ScheduledTask LocalLLMLab-RelayWatch` if anything looks wrong.
+- **Exact next action:** when a quant finishes downloading, copy shard 2, then `python scripts/q4d_probe.py <name> --ctx 2048 --quick --limit preflight_max_commit_pct=75 -- --n-cpu-moe N --fit off`, smallest first; one run at a time.
 
 ## 2026-12-12 00:45 — Qwen4 runs, but not well; placement sweep stopped for low memory
 
