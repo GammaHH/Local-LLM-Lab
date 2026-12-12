@@ -49,3 +49,27 @@ are not reviewed here.
 
 Recommendation: 2 now (cheap, reversible), 3 only if the user judges terminal
 excerpts sensitive. Local originals are never deleted.
+
+## Update 2026-12-12 (user approved option 2)
+- The 21 raw files this workstream added are untracked on branch
+  `feature/qwen4-quant-tests` (`git rm --cached`; local copies kept, history not
+  rewritten, nothing force-pushed). Draft PR #1 had already been merged into
+  `main` by the repository owner at 06:30Z, so `main` still carries them in its
+  tree until the new PR merges.
+- Inventory of raw-ish data already on `main` under `reports/` (91 files,
+  scanned for e-mail, key/token patterns, host name, UUIDs, user names):
+
+| Group | Files | Finding |
+|---|---|---|
+| `wsl-2026*` install/GPU logs, `wsl-config-backup/` | ~30 | WSL user name in paths |
+| `20261203-ollama-server.log` | 1 | Windows user name in paths (16); "e-mail" hits are model digests (`name@sha`), not addresses |
+| `20261203-*` handoff/verification/migration notes, `migration-acceptance/` | ~8 | Windows and WSL user names in paths |
+| `20261204-032000-relay-e2e-validation/` | 5 | Windows user name, one session UUID |
+| `20261203-165200377-wsl-qlora-frameworks-install.log` | 1 | WSL user name (30) |
+| `relay-watch-evidence.jsonl`, `relay-watch-run.log`, `stop-gate-evidence.jsonl` | 3 | runtime logs rewritten on every tick; tracked, so they keep showing as modified |
+
+  No credentials, tokens, API keys or e-mail addresses found. Account names in
+  filesystem paths are the only personal data. Suggested next step, if wanted:
+  untrack and gitignore the three live runtime logs (they churn and are pure
+  runtime output); leave the dated reports unless the user wants the user names
+  scrubbed, which needs a history rewrite and is a separate decision.
