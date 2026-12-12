@@ -218,7 +218,7 @@ def ask(content, **extra):
 def behaviour():
     results = {}
     zh = ask("請用繁體中文兩句話說明什麼是記憶體分頁。")["message"]["content"]
-    simplified = [c for c in "内存页这时间说话为会应对发" if c in zh]
+    simplified = [c for c in "内页这时间说话为会应对发" if c in zh]
     results["traditional_chinese"] = {"pass": bool(zh) and not simplified,
                                       "simplified_chars": simplified, "text": zh}
     raw = ask('Return a JSON object with keys "city" (Taipei) and "population" (a number).',
@@ -273,6 +273,9 @@ def main():
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--trim-load", action="store_true",
                     help="trim the server's working set once a second until it is healthy")
+    ap.add_argument("--fill", type=int, default=0, metavar="TOKENS",
+                    help="after the quick requests, send a prompt of about this many tokens "
+                         "with a needle in the middle and check it is retrieved")
     ap.add_argument("--quality", action="store_true",
                     help="also run the fixed quality set (scripts/q4d_quality_set.py)")
     ap.add_argument("--quick", action="store_true",
@@ -355,6 +358,18 @@ def main():
             sampler.phase = label
             result[label] = timed(prompt, n)
             print(label, result[label]["ttft_s"], result[label]["timings"], flush=True)
+        if args.fill:
+            sampler.phase = "fill"
+            lines = max(10, int(args.fill / 17.4))
+            body = [f"{i}. 第 {i} 項的狀態是待處理。" for i in range(lines)]
+            body[lines // 2] = f"{lines // 2}. 這一項的通關密碼是 7319。"
+            prompt = ("以下是一份編號清單。\n" + "\n".join(body)
+                      + "\n請只回答清單中提到的通關密碼。")
+            r = timed(prompt, 16)
+            r["needle_found"] = "7319" in r["text"]
+            result["fill"] = r
+            print("fill", args.fill, r["ttft_s"], r["timings"].get("prompt_n"),
+                  r["needle_found"], flush=True)
         if args.quality:
             sampler.phase = "quality"
             result["quality"] = quality()

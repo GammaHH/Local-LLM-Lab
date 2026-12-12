@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "q4d" / "evidence"
 TOP = ("verdict", "ctx", "load_s", "trim_load", "git", "model_sha256", "guard_abort", "error", "limits")
-TIMED = ("cold", "warm", "warm_new", "long_prompt")
+TIMED = ("cold", "warm", "warm_new", "long_prompt", "fill")
 TIMING_KEYS = ("prompt_n", "prompt_per_second", "predicted_n", "predicted_per_second")
 RES_KEYS = ("seconds", "vram_mib", "gpu_c", "committed_bytes", "commit_limit_bytes",
             "available_bytes", "pages_input_per_s_mean", "pages_output_per_s_mean",
@@ -49,6 +49,8 @@ def digest(run):
             t = data[label].get("timings") or {}
             out[label] = {"ttft_s": data[label].get("ttft_s"),
                           **{k: t.get(k) for k in TIMING_KEYS}}
+    if "fill" in data:
+        out["fill"]["needle_found"] = data["fill"].get("needle_found")
     if "behaviour" in data:
         out["behaviour"] = {k: v.get("pass") for k, v in data["behaviour"].items()}
     if "quality" in data:  # counts only; answers stay local

@@ -13,11 +13,11 @@ Opened 2026-12-11 on `feature/qwen4-deployment`. Independent of M0–M8. Rules a
 | Q4D-01 | llama.cpp CUDA runtime, pinned | DONE: CUDA0 detected |
 | Q4D-02 | UD-Q4_K_XL download with hash verification | DONE: 5/5 files verified |
 | Q4D-03 | Reproducible inference: load, CUDA, zh-TW, JSON, tool calls, template, OpenAI API | PASS for load, CUDA, zh-TW, JSON, one tool call, API (8K context); performance not acceptable |
-| Q4D-04 | Engram placement, lazy loading, offload, KV quantisation, MTP, batch, threads, context | IN PROGRESS: guard built; UD-Q4_K_XL cannot stay inside the guard on this machine (E007-E010); lower quants downloading |
+| Q4D-04 | Engram placement, lazy loading, offload, KV quantisation, MTP, batch, threads, context | PARTIAL: placement + `--cache-ram 0` + trim solved for Q2/Q3/IQ3; MTP +31-39% tok/s on Q2; KV quantisation, batch/ubatch, threads untested |
 | Q4D-05 | Backend adapter in the harness; Ollama stays supported | PARTIAL: `lab/llamacpp_client.py`, not yet run against a real server |
 | Q4D-06 | Alternative runtimes with credible Qwen4 support | TODO, only after Q4D-04 |
-| Q4D-07 | Quantisation comparison, Pareto set | TODO |
-| Q4D-08 | Long context 8K/32K/64K/128K, actually filled | TODO |
+| Q4D-07 | Quantisation comparison, Pareto set | PARTIAL: E021-E022 (39-item set, one run per quant); needs repeats and a harder set |
+| Q4D-08 | Long context 8K/32K/64K/128K, actually filled | PARTIAL: Q2_K_XL filled to 16K, 32K, 64K, 128K, needle found (E023); other quants and quality at length untested |
 | Q4D-09 | Agent capability vs Qwen3.8-Coder, ground truth isolated | TODO |
 | Q4D-10 | Migration recommendation | TODO, evidence-gated |
 | RELAY | Repair and prove real continuation | Isolated acceptance PASS; schedule ENABLED 2026-12-12 12:01 with limits (Option A permissions, version allow-list, no GPU/inference work for relay) |

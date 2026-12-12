@@ -1,5 +1,15 @@
 # HANDOFF
 
+## 2026-12-12 15:45 — quant comparison, long context and MTP A/B done for Q2_K_XL; Q4 not feasible
+
+- **Working config (recommended for now):** UD-Q2_K_XL or UD-Q3_K_XL, `-c 8192 --jinja --parallel 1 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --fit off --cache-ram 0 --n-cpu-moe 18` (Q2; 24 for Q3), probe flag `--trim-load`. Speeds and quality in `docs/q4d/REGISTRY.md` E015-E024; digests in `docs/q4d/evidence/`.
+- **Key findings:** VRAM counts toward Windows commit (limit 55.7 GB, baseline 66%) so VRAM is capped near 10-12 GB by the 90% stop; llama-server's default 8 GiB prompt cache made commit creep, `--cache-ram 0` fixes it; `--trim-load` keeps Available RAM honest while loading.
+- **Quality (39 items, one run):** Q4 36, Q3 36, IQ3 34, Q2 34; hard multi-step set 12, 10, 9, 8 of 13. Q4 only runs short prompts inside the guard (13-18 tok/s).
+- **Long context, Q2:** filled 16K/32K/64K/128K, needle found each time; TTFT 19 s / 73 s / 171 s / 423 s; 128K commit 89.1%.
+- **MTP (last, as ordered):** +31-39% tok/s at ncmoe 27 with 65-100% draft acceptance; costs about 2 GB VRAM, so it needs more experts on CPU.
+- **Not done:** repeats for variance; KV cache quantisation, batch/ubatch, thread tuning; quality at long context; Q3/IQ3 long context; agent comparison vs Qwen3.8-Coder (Q4D-09); migration recommendation (Q4D-10, needs the owner).
+- **Relay:** enabled; every tick so far skipped (live sessions). First autonomous relay not yet observed.
+
 ## 2026-12-12 15:00 — Qwen4 is usable on this machine at Q2_K_XL and Q3_K_XL
 
 - **Result (E015-E017, local evidence, digests in `docs/q4d/evidence/`):** UD-Q2_K_XL with `--n-cpu-moe 18 --fit off --trim-load`, ctx 8192: PASS, 33-35 tok/s, TTFT under 1 s, 5217-token prompt in 8.2 s (UD-Q4_K_XL all on GPU: 4 tok/s, 113 s), zh-TW, JSON, tool call pass, no paging. UD-Q3_K_XL `--n-cpu-moe 22`: PASS, 25-28 tok/s, commit max 89.8% (tight). UD-Q4_K_XL `--n-cpu-moe 28`: ABORTED by the guard on the long prompt; not feasible.

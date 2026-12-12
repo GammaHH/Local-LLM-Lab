@@ -56,7 +56,12 @@ Files live under `D:\LLM-Models\gguf\Qwen4-35B-A3B@3260a77d\`.
 | Q4D-E020 | 2026-12-12 | **Q3_K_XL `--n-cpu-moe 24 --cache-ram 0`, quality set** | **PASS**: 24/24; 25-28 tok/s, long prompt 11.8 s, commit max 86.4% |
 | (note) | | Prompt cache | llama-server's default `--cache-ram 8192` made commit creep from 85% to 90% over about 40 requests (E014, run before the fix); `--cache-ram 0` holds it flat. Used from E018 on |
 
-The 24-item quality set saturates (both quants 24/24), so it shows no gross damage but cannot rank them. A harder set is needed before a quant is recommended.
+| Q4D-E021 | 2026-12-12 | Quality set v2 (39 items: easy 24 + 13 hard multi-step + 2), temp 0, no thinking, ctx 8192 (Q4 at 4096, short prompts only) | Q4_K_XL (ncmoe 28) 36/39, hard 12/13; Q3_K_XL (24) 36/39, hard 10/13; IQ3_XXS (23) 34/39, hard 9/13; Q2_K_XL (18) 34/39, hard 8/13. One run each, so single-item differences are noise; the ordering of the hard set is the signal |
+| Q4D-E022 | 2026-12-12 | Speed, same probe, `--cache-ram 0`: Q2 33-35 tok/s, Q3 25-28, IQ3 22-30 (28-30 short), Q4 13-18 tok/s short prompts and cannot hold the 5217-token prompt inside the guard (E017) | |
+| Q4D-E023 | 2026-12-12 | Context actually filled, Q2_K_XL, needle at the middle | 16K (16361 tok): TTFT 19 s, found; 32K (34599 tok, ncmoe 26): 72.9 s, found, commit 85.4%; 64K (71378 tok, ncmoe 30): 171 s, found, commit 87.9%; 128K (144938 tok, ncmoe 34): 423 s, found, commit 89.1% (at the limit). ncmoe 18 aborted at 32K/64K on commit (E-fill32000-b). Prefill runs about 340-860 tok/s, falling with length |
+| Q4D-E024 | 2026-12-12 | MTP A/B, Q2_K_XL, ncmoe 27, `--spec-type draft-mtp --spec-draft-n-max 2`, Q8_0 draft | A (off): 27.8-28.2 tok/s, quality 34/39. B (on): 36.4-39.1 tok/s (+31-39%), draft acceptance 65-100%, quality 35/39, commit 85% vs 81%. At ncmoe 22 MTP aborted on commit (draft adds about 2 GB VRAM). The probe's zh-TW check flagged B because its list held 存, which is valid Traditional: checker bug, fixed; B's text has no simplified-only characters |
+
+The first 24-item quality set saturated (both quants 24/24), so it shows no gross damage but cannot rank them. A harder set is needed before a quant is recommended.
 
 Same runtime (b13171), prompts, temperature 0, ctx 8192 and probe for E015-E017; `--n-cpu-moe` differs only to keep VRAM near 11 GB, which the commit limit forces (VRAM allocations count toward Windows commit; baseline commit is 66% of a 55.7 GB limit with nothing of ours running). `--trim-load` empties the server's working set while loading so uploaded weights do not look like RAM pressure; clean file pages cost nothing to drop.
 

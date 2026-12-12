@@ -57,6 +57,21 @@ TASKS = [
     ("zh-TW", "請把這句翻成繁體中文：The meeting is postponed until Friday.", trad("星期五")),
     ("zh-TW", "請用繁體中文回答：台灣的首都是哪一個城市？", trad("台北")),
     ("zh-TW", "請用繁體中文列出三種常見的排序演算法名稱，必須包含「快速排序」。", trad("快速排序")),
+    ("hard", "Compute 17 * 23 * 19. Number only.", lambda t: num(t, 7429)),
+    ("hard", "What is the sum of all prime numbers below 50? Number only.", lambda t: num(t, 328)),
+    ("hard", "What is 7^5 mod 13? Number only.", lambda t: num(t, 11)),
+    ("hard", "How many three-digit positive integers are divisible by 7? Number only.", lambda t: num(t, 128)),
+    ("hard", "What is the greatest common divisor of 84 and 126? Number only.", lambda t: num(t, 42)),
+    ("hard", "What is 0b101101 + 0x1F in decimal? Number only.", lambda t: num(t, 76)),
+    ("hard", "What is the 20th Fibonacci number if F(1)=1, F(2)=1? Number only.", lambda t: num(t, 6765)),
+    ("hard", "A bat and a ball cost $1.10 together. The bat costs $1.00 more than the ball. How many cents does the ball cost? Number only.", lambda t: num(t, 5)),
+    ("hard", "How many pairs (i, j) of integers with 1 <= i < j <= 29 satisfy i + j = 30? Number only.", lambda t: num(t, 14)),
+    ("hard", "How many days are there from 2024-02-28 to 2024-03-01? Number only.", lambda t: num(t, 2)),
+    ("hard", "If today is Monday, what day of the week is it 100 days from now? One word.", has("wednesday")),
+    ("hard", "What does this Python print?\ndef f(x, l=[]):\n    l.append(x)\n    return l\nf(1)\nprint(f(2))", has("[1, 2]")),
+    ("hard", "What does this Python print?\nd = {'b': 2, 'a': 3}\nprint(sorted(d.items(), key=lambda kv: kv[1])[0][0])", lambda t: re.search(r"\bb\b", t) is not None),
+    ("hard-json", 'Extract JSON {"id": string, "total": number} from: "Order A-17 was paid, total 45.5 EUR." Output JSON only.', jsonobj(id="A-17", total=45.5)),
+    ("hard-zh-TW", "請用繁體中文寫一句話，同時使用「記憶體」與「執行緒」這兩個詞。", trad("記憶體", "執行緒")),
 ]
 
 TOOLS = [
