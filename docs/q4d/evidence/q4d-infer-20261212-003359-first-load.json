@@ -1,0 +1,147 @@
+{
+  "experiment": "q4d-infer-20261212-003359-first-load",
+  "verdict": "PASS",
+  "ctx": 8192,
+  "load_s": 42.7,
+  "git": "668b5fd8b079d27cd1cd46226297f6d295aa1d16",
+  "model_sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+  "server_flags": [
+    "-m",
+    "--host",
+    "--port",
+    "8091",
+    "-c",
+    "8192",
+    "--jinja",
+    "--parallel",
+    "1",
+    "--load-mode",
+    "--lazy-mode",
+    "-ot"
+  ],
+  "build": "b13171-88405c1af",
+  "cold": {
+    "ttft_s": 3.695,
+    "prompt_n": 34,
+    "prompt_per_second": 9.304965594889712,
+    "predicted_n": 200,
+    "predicted_per_second": 3.944941463015837
+  },
+  "warm": {
+    "ttft_s": 3.39,
+    "prompt_n": 34,
+    "prompt_per_second": 10.177224389538651,
+    "predicted_n": 200,
+    "predicted_per_second": 4.186468945278265
+  },
+  "warm_new": {
+    "ttft_s": 2.623,
+    "prompt_n": 31,
+    "prompt_per_second": 11.924861065751761,
+    "predicted_n": 200,
+    "predicted_per_second": 3.995928089037149
+  },
+  "long_prompt": {
+    "ttft_s": 113.185,
+    "prompt_n": 5217,
+    "prompt_per_second": 46.120440405031346,
+    "predicted_n": 21,
+    "predicted_per_second": 4.354063756555587
+  },
+  "behaviour": {
+    "traditional_chinese": true,
+    "json": true,
+    "tool_call": true
+  },
+  "resources": {
+    "load": {
+      "seconds": 41.7,
+      "committed_bytes": 65563471872.0,
+      "commit_limit_bytes": 66659639296.0,
+      "available_bytes": 4218880.0,
+      "pages_input_per_s": 1220382.3,
+      "pages_input_per_s_mean": 191994.9,
+      "pages_output_per_s": 241297.7,
+      "pages_output_per_s_mean": 27052.3,
+      "pagefile_used_pct": 22.7,
+      "disk_read_bytes_per_s": 4969394600.6,
+      "vram_mib": 15113,
+      "gpu_c": 42
+    },
+    "cold": {
+      "seconds": 53.7,
+      "committed_bytes": 66793795584.0,
+      "commit_limit_bytes": 67925467136.0,
+      "available_bytes": 94441472.0,
+      "pages_input_per_s": 99823.8,
+      "pages_input_per_s_mean": 19231.2,
+      "pages_output_per_s": 159490.7,
+      "pages_output_per_s_mean": 3264.6,
+      "pagefile_used_pct": 23.7,
+      "disk_read_bytes_per_s": 408469398.1,
+      "vram_mib": 15123,
+      "gpu_c": 49
+    },
+    "warm": {
+      "seconds": 49.4,
+      "committed_bytes": 67090567168.0,
+      "commit_limit_bytes": 67925467136.0,
+      "available_bytes": 396132352.0,
+      "pages_input_per_s": 27704.9,
+      "pages_input_per_s_mean": 5326.2,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 22.3,
+      "disk_read_bytes_per_s": 113384237.3,
+      "vram_mib": 15123,
+      "gpu_c": 53
+    },
+    "warm_new": {
+      "seconds": 51.6,
+      "committed_bytes": 67066105856.0,
+      "commit_limit_bytes": 67925467136.0,
+      "available_bytes": 673779712.0,
+      "pages_input_per_s": 19552.7,
+      "pages_input_per_s_mean": 3082.8,
+      "pages_output_per_s": 4918.9,
+      "pages_output_per_s_mean": 98.4,
+      "pagefile_used_pct": 21.5,
+      "disk_read_bytes_per_s": 80244084.4,
+      "vram_mib": 15119,
+      "gpu_c": 57
+    },
+    "long_prompt": {
+      "seconds": 116.8,
+      "committed_bytes": 67199234048.0,
+      "commit_limit_bytes": 67925467136.0,
+      "available_bytes": 421130240.0,
+      "pages_input_per_s": 60339.0,
+      "pages_input_per_s_mean": 3259.4,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 21.3,
+      "disk_read_bytes_per_s": 252043101.7,
+      "vram_mib": 15125,
+      "gpu_c": 62
+    },
+    "behaviour": {
+      "seconds": 43.0,
+      "committed_bytes": 68234731520.0,
+      "commit_limit_bytes": 70086324224.0,
+      "available_bytes": 480538624.0,
+      "pages_input_per_s": 16367.7,
+      "pages_input_per_s_mean": 2109.2,
+      "pages_output_per_s": 1070.8,
+      "pages_output_per_s_mean": 25.5,
+      "pagefile_used_pct": 20.4,
+      "disk_read_bytes_per_s": 66433923.3,
+      "vram_mib": 15114,
+      "gpu_c": 51
+    }
+  },
+  "local_files_sha256": {
+    "result.json": "94e441e2354032dde5d584686da41d8855aff661c1ce1e2024262fbd8baf2759",
+    "samples.jsonl": "7762c0434c5d9831786a4a7939dbf7f7ad4a5db604a8816d1e9db66474a2974e",
+    "server.log": "89554defd49679b28a69192285d472b69349a487578f73b392da9fdc481ed953"
+  }
+}

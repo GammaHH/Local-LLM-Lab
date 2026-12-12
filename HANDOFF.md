@@ -1,5 +1,13 @@
 # HANDOFF
 
+## 2026-12-12 12:05 — Resource Safety Guard built and verified; evidence privacy changed
+
+- **Decisions received (user, 2026-12-12):** build and verify a resource guard before any more inference; one configuration at a time, small context, no MTP; relay Option A, limited enabling allowed only after the checklist, no Windows GPU stress runs by relay yet; raw evidence no longer pushed (see `docs/q4d/EVIDENCE-PRIVACY.md`); no history rewrite, no force-push, no deletion.
+- **Guard:** `lab/resource_guard.py` (pure decisions, tests in `tests/test_resource_guard.py`) wired into `scripts/q4d_probe.py`. Stops on RAM < 3 GiB, commit > 90%, GPU > 85 C, sustained page-file writes (median over 10 s), page-ins with scarce RAM, lost or stale monitoring, a 1800 s run cap; refuses to start when RAM < 8 GiB, commit > 60%, another llama-server runs or the port is taken; kills only its own server by pid and records that it is gone.
+- **Live checks (local evidence, digests in `docs/q4d/evidence/`):** RAM trip and commit trip both ABORTED within seconds, server gone, port free, no llama-server left. The commit trip was real: with the default placement, commit went 66% to 98.5% within 4 s of server start.
+- **Finding:** machine commit sits at 66% with nothing of mine running, so the 60% preflight refuses real runs until something else frees commit. Next: find who holds it, then choose the preflight value from evidence.
+- **Exact next action:** investigate placement one run at a time (ctx 2048, no MTP, short prompt) starting with the `--fit` / `-ot per_layer_token_embd` conflict.
+
 ## 2026-12-12 00:45 — Qwen4 runs, but not well; placement sweep stopped for low memory
 
 - **Verified** (`reports/q4d-infer-20261212-003359-first-load/`): UD-Q4_K_XL loads in 43 s at 8K context; Traditional Chinese, JSON and a tool call pass; OpenAI-compatible API works.

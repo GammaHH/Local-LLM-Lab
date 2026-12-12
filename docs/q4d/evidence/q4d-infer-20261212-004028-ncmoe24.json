@@ -1,0 +1,12 @@
+{
+  "experiment": "q4d-infer-20261212-004028-ncmoe24",
+  "verdict": "INVALID",
+  "server_flags": [],
+  "build": "",
+  "resources": {},
+  "local_files_sha256": {
+    "INVALID.txt": "fa06e8fd598018ab73624dbd3d11c5283a23528c3a76fc647aa4927c31966882",
+    "samples.jsonl": "7edeea3789aaeb3aa8bc5982d484b2e531bfb984acfa1d221d134b724ffc3472",
+    "server.log": "b9bfe94b01988e9f79bd8a541ea7601c0e3d19dcc77269062f40338353be2c59"
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "experiment": "q4d-infer-20261212-114958-guardtest-guard-ram",
+  "verdict": "ABORTED",
+  "ctx": 8192,
+  "git": "d518d5f8ff16ffd1dc104425fc78d120523d4f5b",
+  "model_sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+  "guard_abort": "available RAM 15.91 GiB below 999.0",
+  "error": "RuntimeError('guard abort: available RAM 15.91 GiB below 999.0')",
+  "limits": {
+    "min_available_gb": 999.0,
+    "max_commit_pct": 90.0,
+    "max_gpu_c": 85.0,
+    "page_out_per_s": 1000.0,
+    "page_out_window_s": 10,
+    "page_in_per_s": 20000.0,
+    "page_in_window_s": 20,
+    "page_in_low_ram_gb": 5.0,
+    "max_missing_samples": 3,
+    "max_sample_age_s": 10.0,
+    "max_runtime_s": 1800.0,
+    "preflight_min_available_gb": 8.0,
+    "preflight_max_commit_pct": 100.0
+  },
+  "server_flags": [
+    "-m",
+    "--host",
+    "--port",
+    "8091",
+    "-c",
+    "8192",
+    "--jinja",
+    "--parallel",
+    "1",
+    "--load-mode",
+    "--lazy-mode",
+    "-ot"
+  ],
+  "build": "",
+  "resources": {
+    "load": {
+      "seconds": 0.0,
+      "committed_bytes": 39645646848.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 17079967744.0,
+      "pages_input_per_s": 11701.9,
+      "pages_input_per_s_mean": 11701.9,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 14.2,
+      "disk_read_bytes_per_s": 47930958.8,
+      "vram_mib": 2030,
+      "gpu_c": 37
+    },
+    "aborted": {
+      "seconds": 2.7,
+      "committed_bytes": 39670923264.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 17065951232.0,
+      "pages_input_per_s": 25998.2,
+      "pages_input_per_s_mean": 8694.8,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 14.2,
+      "disk_read_bytes_per_s": 105646163.8,
+      "vram_mib": 2030,
+      "gpu_c": 38
+    }
+  },
+  "cleanup": {
+    "server_gone": true,
+    "port_free": true,
+    "no_server_left": true
+  },
+  "local_files_sha256": {
+    "result.json": "7fac54806a1a38bcbc7f783972ecf17ef6f36315835adf9fa7615353ec5dd320",
+    "samples.jsonl": "08bca0fc8e31050dfe451ee65bd8db2c2d6b393a3e6efdcf5e0d6817fdd88842",
+    "server.log": "cea8244b68648d4453b37bf66cbeff796fda191bac0fa5b2fcfb1f0fec5a2ec2"
+  }
+}

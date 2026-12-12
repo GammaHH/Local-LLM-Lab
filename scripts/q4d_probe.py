@@ -22,13 +22,14 @@ from ctypes import wintypes
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from lab.resource_guard import Guard, Limits  # noqa: E402
 SERVER = r"D:\LLM-Tools\llama.cpp-bin\b13171-cuda13.5\llama-server.exe"
 MODEL = (r"D:\LLM-Models\gguf\Qwen4-35B-A3B@3260a77d\UD-Q4_K_XL"
          r"\Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf")
 ENGRAM = ["--load-mode", "mmap", "--lazy-mode", "on",
           "-ot", "per_layer_token_embd=CPU"]
 PORT = 8091
-MAX_GPU_C = 85
 COUNTERS = {
     "committed_bytes": r"\Memory\Committed Bytes",
     "commit_limit_bytes": r"\Memory\Commit Limit",
@@ -71,29 +72,71 @@ class Pdh:
 
 
 def gpu():
-    r = subprocess.run(["nvidia-smi", "--query-gpu=memory.used,utilization.gpu,temperature.gpu",
-                        "--format=csv,noheader,nounits"], capture_output=True, text=True)
-    mem, util, temp = (int(float(x)) for x in r.stdout.split(",")[:3])
-    return {"vram_mib": mem, "gpu_util": util, "gpu_c": temp}
+    """GPU figures, or {} when nvidia-smi fails (the guard treats that as lost monitoring)."""
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=memory.used,utilization.gpu,temperature.gpu",
+                            "--format=csv,noheader,nounits"], capture_output=True, text=True,
+                           timeout=10)
+        mem, util, temp = (int(float(x)) for x in r.stdout.split(",")[:3])
+        return {"vram_mib": mem, "gpu_util": util, "gpu_c": temp}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+
+
+def kill_tree(pid):
+    """Stop the server this run started, and its children, by pid only."""
+    subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True)
+
+
+def pid_alive(pid):
+    r = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"],
+                       capture_output=True, text=True)
+    return f'"{pid}"' in r.stdout
+
+
+def port_in_use():
+    import socket
+    with socket.socket() as sock:
+        sock.settimeout(1)
+        return sock.connect_ex(("127.0.0.1", PORT)) == 0
+
+
+def llama_servers():
+    r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq llama-server.exe", "/FO", "CSV", "/NH"],
+                       capture_output=True, text=True)
+    return [line for line in r.stdout.splitlines() if "llama-server" in line]
 
 
 class Sampler(threading.Thread):
-    def __init__(self, path, server):
+    def __init__(self, path, server, guard):
         super().__init__(daemon=True)
-        self.pdh, self.path, self.server = Pdh(), path, server
+        self.pdh, self.path, self.server, self.guard = Pdh(), path, server, guard
         self.samples, self.phase, self.done = [], "load", False
+        self.abort = None
+
+    def trip(self, reason):
+        """Stop the run: record why first, then kill the server this run started."""
+        if self.abort is None:
+            self.abort = reason
+            self.phase = "aborted"
+            print(f"GUARD ABORT: {reason}", flush=True)
+        kill_tree(self.server.pid)
 
     def run(self):
         with open(self.path, "w", encoding="utf-8") as fh:
             while not self.done:
-                row = {"t": round(time.time(), 2), "phase": self.phase,
-                       **self.pdh.read(), **gpu()}
+                try:
+                    row = {"t": round(time.time(), 2), "phase": self.phase,
+                           **self.pdh.read(), **gpu()}
+                    reason = self.guard.evaluate(row, row["t"])
+                except Exception as exc:  # noqa: BLE001 - a broken monitor must stop the run
+                    row, reason = {"t": round(time.time(), 2), "phase": self.phase}, \
+                        f"monitor raised {exc!r}"
                 self.samples.append(row)
                 fh.write(json.dumps(row) + "\n")
                 fh.flush()
-                if row["gpu_c"] > MAX_GPU_C:
-                    self.server.kill()
-                    self.phase = "aborted-hot"
+                if reason:
+                    self.trip(reason)
                 time.sleep(1)
 
     def summary(self):
@@ -117,7 +160,7 @@ def post(payload, stream=False):
     req = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions",
                                  data=json.dumps(payload).encode("utf-8"),
                                  headers={"Content-Type": "application/json"})
-    return urllib.request.urlopen(req, timeout=1800)
+    return urllib.request.urlopen(req, timeout=600)
 
 
 def timed(prompt, max_tokens):
@@ -189,6 +232,8 @@ def main():
     ap.add_argument("name")
     ap.add_argument("--ctx", type=int, default=8192)
     ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--limit", action="append", default=[], metavar="KEY=VALUE",
+                    help="override a lab.resource_guard.Limits field (used to test the guard)")
     args = ap.parse_args(argv[:argv.index("--")] if "--" in argv else argv)
 
     out = ROOT / "reports" / f"q4d-infer-{time.strftime('%Y%m%d-%H%M%S')}-{args.name}"
@@ -200,13 +245,44 @@ def main():
               "git": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
                                     capture_output=True, text=True).stdout.strip()}
     log = open(out / "server.log", "w", encoding="utf-8")
+    limits = Limits()
+    for item in args.limit:
+        key, value = item.split("=", 1)
+        setattr(limits, key, type(getattr(limits, key))(value))
+    guard = Guard(limits)
+    result["limits"] = limits.as_dict()
     baseline = {**Pdh().read(), **gpu()}
+    result["baseline"] = baseline
+    refusal = guard.preflight(baseline)
+    if not refusal and llama_servers():
+        refusal = f"another llama-server is already running: {llama_servers()}"
+    if not refusal and port_in_use():
+        refusal = f"port {PORT} is already in use"
+    if refusal:
+        result.update(verdict="BLOCKED", error="preflight refused: " + refusal)
+        (out / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False),
+                                         encoding="utf-8")
+        log.close()
+        print(f"VERDICT=BLOCKED {refusal} evidence={out.name}")
+        return
     server = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
-    sampler = Sampler(out / "samples.jsonl", server)
+    result["server_pid"] = server.pid
+    sampler = Sampler(out / "samples.jsonl", server, guard)
     sampler.start()
+
+    def watchdog():
+        while not sampler.done:
+            stale = guard.stale(time.time())
+            if stale:
+                sampler.trip(stale)
+            time.sleep(2)
+
+    threading.Thread(target=watchdog, daemon=True).start()
     start = time.time()
     try:
         while True:
+            if sampler.abort:
+                raise RuntimeError(f"guard abort: {sampler.abort}")
             if server.poll() is not None:
                 raise RuntimeError(f"llama-server exited {server.returncode} during load")
             if time.time() - start > 900:
@@ -238,10 +314,18 @@ def main():
     finally:
         sampler.done = True
         sampler.join(10)
-        server.kill()
-        server.wait(60)
+        kill_tree(server.pid)
+        try:
+            server.wait(60)
+        except subprocess.TimeoutExpired:
+            pass
         log.close()
-    result["baseline"] = baseline
+        time.sleep(1)
+        result["cleanup"] = {"server_pid_alive": pid_alive(server.pid),
+                             "port_in_use": port_in_use(),
+                             "llama_servers_left": llama_servers()}
+    if sampler.abort:
+        result["verdict"], result["guard_abort"] = "ABORTED", sampler.abort
     result["resources"] = sampler.summary()
     (out / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False),
                                      encoding="utf-8")
