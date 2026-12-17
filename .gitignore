@@ -47,3 +47,6 @@ reports/relay-watch-evidence.jsonl
 reports/relay-watch-run.log
 reports/stop-gate-evidence.jsonl
 reports/relay-selfliveness-*/
+
+# Continuation receipts written by resumed agents: local evidence only
+reports/relay-continuation-receipt.jsonl

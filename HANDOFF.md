@@ -1,5 +1,19 @@
 # HANDOFF
 
+## 2026-12-17 (evening) — handover prepared for the first autonomous relay
+
+**For the next agent (you were started by the watcher, not by a person):**
+1. Append one line to `reports/relay-continuation-receipt.jsonl` first (agent, time, "read HANDOFF"). It is local only.
+2. Branch `feature/qwen4-quant-tests`, Draft PR GammaHH/Local-LLM-Lab#2. Do not merge main.
+3. **Priority 1: improve the Q4D quality scorer and add negative controls** (`scripts/q4d_quality_set.py`, grading in `scripts/q4d_probe.py`). Wrong answers, empty output, simplified-Chinese output, malformed JSON and a missing tool call must all score as failures; known weak spot: the zh-TW check once flagged valid Traditional characters (存, 理, 于). Stdlib only, unit tests, then the full suite (`python -m unittest discover -s tests`, 382 pass at handover).
+4. Priority 2: other code/test/doc tasks in `docs/q4d/ROADMAP.md`.
+5. **Do not** run GPU stress tests, `q4d_probe.py` or any llama-server inference; do not push raw logs, captures, transcripts or receipts (digests only); no optimizer-driven training.
+6. Finish by committing and pushing to the feature branch, and update this file.
+
+State at handover: all work committed (643a06a plus this handover commit); Qwen4 results are in `docs/q4d/REGISTRY.md` and the 2026-12-12 entry below; relay fix in `docs/RELAY-SELFLIVENESS.md`. Relay state registers branch `feature/qwen4-quant-tests`, `task_complete: false`. Scheduler enabled; WSL CLIs claude 2.1.341 / codex 0.177.1 match the allow-list.
+
+Acceptance still to be observed (nothing simulated): scheduler tick on its own, quota read, no self-blocking, single-writer behaviour, agent start, receipt written by the agent, a real development task finished, watcher confirms continuation. If an idle, unknown or leftover bridge peer blocks it, keep the record and diagnose; do not remove the single-writer check.
+
 ## 2026-12-17 — relay self-induced liveness diagnosed and fixed; schedule re-enabled
 
 - **Cause (proved by a controlled probe):** the bridge's `usage_limits` runs `claude /usage` in the caller's working directory; run from the repo root, each quota read wrote a transcript into this project's own folder and `native_writers()` counted it as a developer. Detail and tables: `docs/RELAY-SELFLIVENESS.md`.
