@@ -29,6 +29,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -74,21 +75,99 @@ def write_state(state):
     os.replace(tmp, STATE)
 
 
-def read_quota():
-    """Live quota through the bridge's own MCP server. (text, read_at) or None."""
+# Monitoring must not look like development. The bridge's usage_limits runs a
+# `claude /usage` child in ITS working directory, and Claude Code records every
+# such run as a transcript under that directory's project folder. Run from the
+# project root, each quota read wrote a fresh transcript into this project's own
+# folder, and native_writers() then took it for a live developer (controlled
+# probe, reports/relay-selfliveness-*). So the probe runs from a neutral
+# directory outside the repository, and a transcript still appearing in the
+# project folder during a probe is treated as a failure of that isolation,
+# never as something to filter by size, keyword or age.
+PROBE_CWD = Path(tempfile.gettempdir()) / "llmlab-relay-quota-probe"
+SOURCE_AGENTS = ("claude", "codex", "opencode", "antigravity", "muse")
+
+
+def project_transcript_dir(root=ROOT, home=None):
+    slug = re.sub(r"[^A-Za-z0-9]", "-", str(root))
+    return Path(home or Path.home()) / ".claude" / "projects" / slug
+
+
+def transcript_names(root=ROOT, home=None):
+    d = project_transcript_dir(root, home)
+    try:
+        return {p.name for p in d.glob("*.jsonl")}
+    except OSError:
+        return set()
+
+
+def bridge_call(tool, timeout=240):
+    """Run one bridge tool through the MCP probe from the neutral directory."""
     probe = ROOT / "scripts" / "mcp_probe.py"
     env = dict(os.environ)
     if not env.get("BRIDGE_PLUGIN_ROOT"):
-        return (None, None, "BRIDGE_PLUGIN_ROOT is unset")
+        return (None, "BRIDGE_PLUGIN_ROOT is unset")
+    env["MCP_TOOL"] = tool
+    env["MCP_MAX_CHARS"] = "60000"  # a cut-off peer list would hide a real session
+    PROBE_CWD.mkdir(parents=True, exist_ok=True)
     try:
         r = subprocess.run([sys.executable, "-I", str(probe)], capture_output=True,
-                           text=True, timeout=240, env=env, encoding="utf-8",
-                           errors="replace")
+                           text=True, timeout=timeout, env=env, encoding="utf-8",
+                           errors="replace", cwd=str(PROBE_CWD))
     except subprocess.TimeoutExpired:
-        return (None, None, "the quota probe timed out")
+        return (None, f"the {tool} probe timed out")
     if "VERDICT=PASS" not in (r.stdout or ""):
-        return (None, None, "the quota probe did not report PASS")
-    return (r.stdout, time.time(), None)
+        return (None, f"the {tool} probe did not report PASS")
+    return (r.stdout, None)
+
+
+def read_quota():
+    """Live quota through the bridge's own MCP server. (text, read_at, problem)."""
+    before = transcript_names()
+    text, problem = bridge_call("usage_limits")
+    leaked = sorted(transcript_names() - before)
+    if leaked:
+        return (None, None, f"the quota probe wrote {len(leaked)} transcript(s) into "
+                "the project's own folder; monitoring is not isolated, so it cannot "
+                "be told apart from a developer")
+    if problem:
+        return (None, None, problem)
+    return (text, time.time(), None)
+
+
+PEER_LINE = re.compile(r"^- (?P<name>\S+) \((?P<agent>[a-z]+), (?P<meta>.*?)\) "
+                       r"cwd=(?P<cwd>.*?)(?: session=\S+)?\s*$")
+
+
+def parse_peers(text):
+    """Peers as {name, agent, state, cwd}; state is busy, idle or unknown."""
+    peers = []
+    for line in (text or "").splitlines():
+        m = PEER_LINE.match(line.strip())
+        if not m:
+            continue
+        meta = m.group("meta")
+        state = ("busy" if ", busy," in f", {meta}," else
+                 "idle" if ", idle," in f", {meta}," else "unknown")
+        peers.append({"name": m.group("name"), "agent": m.group("agent"),
+                      "state": state, "cwd": m.group("cwd")})
+    return peers
+
+
+def peer_writers(text, root):
+    """Registered bridge peers whose working directory is this project.
+
+    Any state counts, including idle and unknown: an agent waiting for input or
+    for an approval is still a session that will write when answered. A peer can
+    only add protection; the transcript and lease checks stay as they are.
+    """
+    wanted = os.path.normcase(str(root)).rstrip("\\/")
+    found = {}
+    for peer in parse_peers(text):
+        cwd = os.path.normcase(peer["cwd"]).rstrip("\\/")
+        if peer["agent"] in SOURCE_AGENTS and (cwd == wanted or cwd.startswith(wanted + os.sep)):
+            found.setdefault(peer["agent"], []).append(f"{peer['name']}:{peer['state']}")
+    return found
 
 
 def git(*args):
@@ -488,6 +567,12 @@ def main():
             live[name] = True
     for name in native_writers(ROOT):
         live[name] = True
+    # Bridge peers: a registered session whose cwd is this project. Unavailable
+    # peers data adds nothing and removes nothing (recorded, not blocking).
+    peers_text, peers_problem = bridge_call("peers", timeout=120)
+    peer_found = peer_writers(peers_text, ROOT) if peers_text else {}
+    for name in peer_found:
+        live[name] = True
     busy = [name for name, alive in live.items() if alive]
     if busy:
         log({"outcome": "skip",
@@ -496,7 +581,8 @@ def main():
                        "writer is never started"
                        + (f" (liveness uncertain for {', '.join(unsure)}, which "
                           "counts as running)" if unsure else ""),
-             "quota": usage, "live": live})
+             "quota": usage, "live": live, "peers": peer_found,
+             "peers_problem": peers_problem})
         return 0
 
     # 4. Project-level single writer.

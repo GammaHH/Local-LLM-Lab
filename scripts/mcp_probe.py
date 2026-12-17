@@ -153,7 +153,7 @@ def main():
             content = (called.get("result") or {}).get("content") or []
             text = "\n".join(c.get("text", "") for c in content if isinstance(c, dict))
             print(f"=== {want}, read from OUTSIDE an agent session ===")
-            print(text.strip()[:1200] or "(empty)")
+            print(text.strip()[:int(os.environ.get("MCP_MAX_CHARS", "1200"))] or "(empty)")
             verdict = "PASS" if text.strip() else "EMPTY"
     else:
         print(f"{want} not offered by this server instance")

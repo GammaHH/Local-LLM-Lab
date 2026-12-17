@@ -1,5 +1,12 @@
 # HANDOFF
 
+## 2026-12-17 — relay self-induced liveness diagnosed and fixed; schedule re-enabled
+
+- **Cause (proved by a controlled probe):** the bridge's `usage_limits` runs `claude /usage` in the caller's working directory; run from the repo root, each quota read wrote a transcript into this project's own folder and `native_writers()` counted it as a developer. Detail and tables: `docs/RELAY-SELFLIVENESS.md`.
+- **Fix:** quota and `peers` reads run from a neutral temp directory; a probe that still writes into the project folder is BLOCKED (fail-closed); bridge peers with `cwd` in the project (busy/idle/unknown) add protection. Nothing is excluded by size, keyword or age. 11 new negative-control tests, 382 pass.
+- **Logs:** `relay-watch-evidence.jsonl`, `relay-watch-run.log`, `stop-gate-evidence.jsonl` untracked and ignored (local kept, no history rewrite).
+- **Schedule:** paused during the repair, re-enabled afterwards; permissions unchanged.
+- **Not verified:** first autonomous handover in the real environment. It needs all Claude/Codex sessions on this project idle past the lease TTL and 1800 s; watch the local evidence file.
 ## 2026-12-12 15:45 — quant comparison, long context and MTP A/B done for Q2_K_XL; Q4 not feasible
 
 - **Working config (recommended for now):** UD-Q2_K_XL or UD-Q3_K_XL, `-c 8192 --jinja --parallel 1 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --fit off --cache-ram 0 --n-cpu-moe 18` (Q2; 24 for Q3), probe flag `--trim-load`. Speeds and quality in `docs/q4d/REGISTRY.md` E015-E024; digests in `docs/q4d/evidence/`.
@@ -712,3 +719,4 @@ Install nothing until that choice is made, and do not run two competing stacks.
   weakening the sandbox; do not.
 - The research tree carries no automated tests of its own beyond
   `Test-V2Syntax.ps1`. The scripts were validated by execution, not unit tests.
+

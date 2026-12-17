@@ -41,3 +41,9 @@ reports/q4d-fetch-*/
 reports/relay-accept-*/
 reports/relay-launch-fix-*/
 reports/relay-repair-*/
+
+# Live runtime logs written by the relay and stop gate: local evidence, never pushed (digests only)
+reports/relay-watch-evidence.jsonl
+reports/relay-watch-run.log
+reports/stop-gate-evidence.jsonl
+reports/relay-selfliveness-*/
