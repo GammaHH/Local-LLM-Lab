@@ -83,3 +83,94 @@ kept, history untouched. SHA-256 at untracking:
 - stop-gate-evidence.jsonl `340b6f9afeef36f31046f14f1cde9a3e3cdc31d9ffde11145c063d9e8b13190d`
 
 Earlier commits and `main` still contain older versions of these files.
+
+---
+
+# Part 2 — the idle peer that never goes away (2026-12-17 evening)
+
+## Root cause (Phase 1)
+
+Watcher records from 21:41 to 23:21 show `peers: claude-Local-LLM-Lab:idle`,
+`peers_problem: null`, `live.claude: true`, every tick. Facts established:
+
+1. **The peer is a live process, not a stale registration.** Bridge
+   `sessions/<id>.json` maps the peer's session to bridge server pid 74148, whose
+   parent is the Claude Desktop CLI `claude.exe` pid 49432 (stream-json, started
+   14:48). Both were running. `peer_last_seen` advanced with each of that
+   session's turns.
+2. **Lifecycle:** Claude Desktop keeps the CLI process resident after a turn ends
+   and resumes the same process when a person types. The bridge reports `idle`
+   while it waits. Nothing exits when work is "finished".
+3. **Bridge capabilities (read from its layout and behaviour, not guessed):**
+   peers disappear when their server process exits; `idle`/`busy` come from
+   hooks; there is no TTL, heartbeat or deregistration call that a session can
+   use to say "I am done". `idle` therefore cannot mean "abandoned": a person
+   may type at any moment.
+4. **Per-signal effect:** native transcript (blocks 1800 s after any write, the
+   session's own included), bridge peer (blocks while listed, any state), lease
+   (stale since 12-12, not blocking), WSL tmux/process (none). Here the peer and
+   the transcript both blocked.
+5. **Other blockers:** a second registered peer, `claude-Local-LLM-Lab-2` (a fork
+   of this conversation, state unknown, no session in its peer line), also
+   blocks, and correctly so. Quota, CLI version allow-list and schedule were fine.
+   Whether an unattended Claude then runs is still unobserved.
+
+Verdict: **neither an upstream bug nor a stale-registration bug.** It is a
+RelayWatch design gap: there was no way for an agent to hand ownership over, so a
+correct fail-closed design had no exit while a resident session existed.
+Upstream (Agent Bridge) lacks a deregistration/heartbeat primitive, which is why
+the exit is built on the project side.
+
+## Design (Phase 2)
+
+Ownership is released by the **outgoing session itself**, explicitly, and is
+honoured only while it stays true:
+
+- `scripts/relay_release.py --agent claude --session <id>` (run after HANDOFF and
+  the final commit) writes `.claude/relay-release.json` and releases the lease if
+  that agent holds it. It stops no process and touches no other session.
+- `lab/session_liveness.py` (inert; no I/O, no clock) classifies each project peer:
+  - busy -> live; unknown/no report (includes waiting for approval) -> live;
+    no session id -> live; idle without a marker -> live (idle_unreleased);
+  - idle + marker naming this exact session and agent + transcript silent for
+    300 s + no turn later than 120 s after the release -> **released**;
+  - any later turn voids the marker; unreadable transcript, bad/old/future
+    marker -> live;
+  - process verified gone and transcript quiet -> **stale** (registration only);
+    process unknown -> live.
+- Watcher: a released/stale session is exempted from the peer check and its own
+  transcript from the 1800 s check, by session id only; every other session still
+  counts. If the peers read fails the tick is BLOCKED (fail-closed).
+- Not done on purpose: no forced kill, no unconditional lease clearing, no
+  removal of other projects' peers, no hook that blocks a person typing into the
+  old session. That last gap (a person resuming the old session after the
+  successor started) is covered only by the lease and a watcher recheck; a
+  UserPromptSubmit guard would be project hook config and needs the owner's OK.
+
+## Tests (Phase 3, simulation)
+
+`tests/test_session_liveness.py`, 21 tests, all passing (403 in the suite):
+running, idle, waiting/unknown, handed over, voided by a later turn, settling,
+wrong session/agent, unusable markers, unreadable transcript, no session id,
+dead process (quiet vs recent vs undeterminable), two competing agents (only the
+released one freed), other projects untouched, release only drops the caller's
+own lease, refusal without a transcript, module inertness. Simulation only; it is
+not acceptance.
+
+## Effects of this diagnosis on acceptance
+
+Each bridge probe from the neutral directory registers a short-lived peer
+(`claude-llmlab-relay-quota-probe`, cwd outside the project, so not counted) and
+leaves a transcript in the neutral directory's folder, never the project's. The
+new `claude-Local-LLM-Lab-2` peer belongs to the forked session, not to the
+diagnosis. This session's own turns keep its transcript fresh, so it must go
+quiet 300 s after release before it is honoured.
+
+## Phase 4 — real-environment acceptance: NOT yet done
+
+Required chain: scheduler tick -> liveness -> release honoured -> agent started
+-> receipt -> development -> test -> commit -> push. Needs, in order: the owner
+closes `claude-Local-LLM-Lab-2`; this session runs `relay_release.py` and ends
+its turn; the next scheduled tick decides. Record the outcome from the local
+`reports/relay-watch-evidence.jsonl` (`peer_rows`, `freed`); no tick is triggered
+by hand and no receipt is simulated.

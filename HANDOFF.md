@@ -1,5 +1,14 @@
 # HANDOFF
 
+## 2026-12-17 (night) — why the first autonomous relay did not start, and the release mechanism
+
+- **Cause:** the `idle` peer was a live, resident Claude Desktop process (bridge pid 74148 under claude.exe 49432), not a stale registration. Desktop never exits after a turn and the bridge has no deregistration/heartbeat, so a fail-closed watcher had no exit. A second peer (`-2`, a fork) also blocks. Report: `docs/RELAY-SELFLIVENESS.md` part 2.
+- **Mechanism added:** the outgoing session runs `python scripts/relay_release.py --agent claude --session <id>` after HANDOFF and the final commit, then ends its turn. `lab/session_liveness.py` frees only that exact session, only while the bridge says idle and its transcript stays silent; any later turn voids it. Unknown, busy, unbound, unreadable stay live. Peers read failure is BLOCKED.
+- **Tests:** 403 pass (21 new). Simulation only.
+- **Still to be observed for real:** scheduler tick -> release honoured -> agent start -> receipt -> a development task -> test -> commit -> push. The owner closes `claude-Local-LLM-Lab-2`; nobody triggers the scheduler by hand; no receipt is simulated.
+- **Next agent's task is unchanged:** quality scorer improvements and negative controls (see the entry below). If this file is being read by an agent the watcher started, the relay worked: write your receipt first.
+- There is no separate CHECKPOINT file; this entry and `relay-watch-state.json` are the checkpoint.
+
 ## 2026-12-17 (evening) — handover prepared for the first autonomous relay
 
 **For the next agent (you were started by the watcher, not by a person):**

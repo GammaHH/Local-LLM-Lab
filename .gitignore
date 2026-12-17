@@ -50,3 +50,5 @@ reports/relay-selfliveness-*/
 
 # Continuation receipts written by resumed agents: local evidence only
 reports/relay-continuation-receipt.jsonl
+reports/relay-continuation-receipt.jsonl
+.claude/relay-release.json

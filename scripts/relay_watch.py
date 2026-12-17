@@ -35,7 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from lab import ownership, quota_relay  # noqa: E402
+from lab import ownership, quota_relay, session_liveness  # noqa: E402
 
 STATE = ROOT / ".claude" / "relay-watch-state.json"
 EVIDENCE = ROOT / "reports" / "relay-watch-evidence.jsonl"
@@ -136,7 +136,7 @@ def read_quota():
 
 
 PEER_LINE = re.compile(r"^- (?P<name>\S+) \((?P<agent>[a-z]+), (?P<meta>.*?)\) "
-                       r"cwd=(?P<cwd>.*?)(?: session=\S+)?\s*$")
+                       r"cwd=(?P<cwd>.*?)(?: session=(?P<session>\S+))?\s*$")
 
 
 def parse_peers(text):
@@ -150,7 +150,8 @@ def parse_peers(text):
         state = ("busy" if ", busy," in f", {meta}," else
                  "idle" if ", idle," in f", {meta}," else "unknown")
         peers.append({"name": m.group("name"), "agent": m.group("agent"),
-                      "state": state, "cwd": m.group("cwd")})
+                      "state": state, "cwd": m.group("cwd"),
+                      "session": m.group("session")})
     return peers
 
 
@@ -216,7 +217,73 @@ def writers_in(workspace):
     return found
 
 
-def native_writers(root, home=None, within=ownership.DEFAULT_TTL):
+def read_marker(path=None):
+    try:
+        with open(path or (ROOT / ".claude" / "relay-release.json"), encoding="utf-8") as fh:
+            record = json.load(fh)
+        return record if isinstance(record, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def bridge_pid(session, home=None):
+    """PID the bridge recorded for a session, or None."""
+    try:
+        path = Path(home or Path.home()) / ".agent-bridge" / "sessions" / f"{session}.json"
+        pid = json.loads(path.read_text(encoding="utf-8")).get("pid")
+        return int(pid)
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def pid_alive(pid):
+    """True / False, or None when it cannot be determined."""
+    if pid is None:
+        return None
+    try:
+        r = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH", "/FO", "CSV"],
+                           capture_output=True, text=True, timeout=30,
+                           encoding="utf-8", errors="replace")
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode != 0:
+        return None
+    return f'"{pid}"' in (r.stdout or "")
+
+
+def peer_liveness(text, root, marker, now, home=None, alive=None):
+    """Classify every project peer. -> (live {agent: [labels]}, free {session}, rows).
+
+    Only a peer whose state is "released" or "stale" (lab.session_liveness) is
+    set free; anything unclear stays live.
+    """
+    alive = alive or (lambda session: pid_alive(bridge_pid(session, home)))
+    wanted = os.path.normcase(str(root)).rstrip("\\/")
+    live, free, rows = {}, set(), []
+    for peer in parse_peers(text):
+        cwd = os.path.normcase(peer["cwd"]).rstrip("\\/")
+        if peer["agent"] not in SOURCE_AGENTS or not (
+                cwd == wanted or cwd.startswith(wanted + os.sep)):
+            continue
+        mtime = None
+        if peer["agent"] == "claude" and peer["session"]:
+            try:
+                mtime = project_transcript_dir(root, home).joinpath(
+                    f"{peer['session']}.jsonl").stat().st_mtime
+            except OSError:
+                mtime = None
+        state, why = session_liveness.classify(
+            peer, marker, mtime, alive(peer["session"]) if peer["session"] else None, now)
+        rows.append({"peer": peer["name"], "state": peer["state"], "verdict": state,
+                     "why": why})
+        if state == "live":
+            live.setdefault(peer["agent"], []).append(f"{peer['name']}:{peer['state']}")
+        else:
+            free.add(peer["session"])
+    return live, free, rows
+
+
+def native_writers(root, home=None, within=ownership.DEFAULT_TTL, exempt=()):
     """Windows-native sessions on this project that wrote recently.
 
     Nothing heartbeats the lease for an interactive Windows session, but each
@@ -227,7 +294,8 @@ def native_writers(root, home=None, within=ownership.DEFAULT_TTL):
     recent = lambda p: time.time() - p.stat().st_mtime < within
     found = set()
     slug = re.sub(r"[^A-Za-z0-9]", "-", str(root))
-    if any(recent(p) for p in (home / ".claude" / "projects" / slug).glob("*.jsonl")):
+    if any(recent(p) for p in (home / ".claude" / "projects" / slug).glob("*.jsonl")
+           if p.stem not in exempt):
         found.add("claude")
     wanted = os.path.normcase(str(root))
     for path in (home / ".codex" / "sessions").rglob("rollout-*.jsonl"):
@@ -565,12 +633,20 @@ def main():
     else:
         for name in writers:
             live[name] = True
-    for name in native_writers(ROOT):
-        live[name] = True
-    # Bridge peers: a registered session whose cwd is this project. Unavailable
-    # peers data adds nothing and removes nothing (recorded, not blocking).
+    # Bridge peers: a registered session whose cwd is this project. A peer is
+    # set free only by lab.session_liveness (an explicit release from that same
+    # session, or a verified-gone process); idle alone never frees it.
     peers_text, peers_problem = bridge_call("peers", timeout=120)
-    peer_found = peer_writers(peers_text, ROOT) if peers_text else {}
+    if not peers_text:
+        log({"outcome": "blocked", "reason": f"BLOCKED: bridge peers - {peers_problem}; "
+             "session liveness cannot be established, so nothing is started"})
+        return 4
+    peer_found, freed, peer_rows = ({}, set(), [])
+    if peers_text:
+        peer_found, freed, peer_rows = peer_liveness(
+            peers_text, ROOT, read_marker(), time.time())
+    for name in native_writers(ROOT, exempt=freed):
+        live[name] = True
     for name in peer_found:
         live[name] = True
     busy = [name for name, alive in live.items() if alive]
@@ -582,6 +658,7 @@ def main():
                        + (f" (liveness uncertain for {', '.join(unsure)}, which "
                           "counts as running)" if unsure else ""),
              "quota": usage, "live": live, "peers": peer_found,
+             "peer_rows": peer_rows, "freed": sorted(freed),
              "peers_problem": peers_problem})
         return 0
 
