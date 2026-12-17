@@ -283,7 +283,132 @@ def peer_liveness(text, root, marker, now, home=None, alive=None):
     return live, free, rows
 
 
-def native_writers(root, home=None, within=ownership.DEFAULT_TTL, exempt=()):
+UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+
+
+def parse_claude_processes(rows):
+    """Claude CLI processes from (pid, name, command line) rows.
+
+    The CLI names the session it runs on its command line (`--resume <id>`), so
+    a session can be matched to a process exactly. A CLI that does not (a fresh
+    terminal session, `--continue`) or that forks to a NEW session id
+    (`--fork-session`) is returned with session None: it may be any session, and
+    is never used to prove that a session has no process.
+    """
+    out = []
+    for pid, name, cmd in rows:
+        cmd = cmd or ""
+        low = cmd.lower()
+        if "--type=" in low:          # Electron helper processes of the desktop app
+            continue
+        is_cli = ((name or "").lower() in ("claude.exe", "claude")
+                  and "\\app\\claude.exe" not in low) \
+            or re.search(r"@anthropic-ai[\\/]claude-code", low) is not None
+        if not is_cli:
+            continue
+        m = re.search(r"--(?:resume|session-id)[ =]\"?(" + UUID + ")", cmd)
+        forked = "--fork-session" in low
+        out.append({"pid": pid, "session": (m.group(1).lower() if m and not forked else None)})
+    return out
+
+
+def claude_processes():
+    """Running Claude CLI processes, or None if the table could not be read."""
+    script = ("Get-CimInstance Win32_Process | ForEach-Object { "
+              "\"$($_.ProcessId)`t$($_.Name)`t$($_.CommandLine)\" }")
+    try:
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-Command", script],
+                           capture_output=True, text=True, timeout=90,
+                           encoding="utf-8", errors="replace")
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode != 0 or not (r.stdout or "").strip():
+        return None
+    rows = []
+    for line in r.stdout.splitlines():
+        pid, _, rest = line.partition("\t")
+        name, _, cmd = rest.partition("\t")
+        if pid.strip().isdigit():
+            rows.append((int(pid), name, cmd))
+    return parse_claude_processes(rows)
+
+
+def project_liveness(text, root, procs, marker, now, home=None):
+    """Who could still write to this project? -> (live, free, rows, sources).
+
+    Claude sessions are judged one by one, by SESSION id, from three independent
+    observations: the process table (does a CLI carry this session?), the bridge
+    peer (busy/idle/unknown) and the release marker. A peer that vanishes does
+    not undo a release. Anything unobservable stays live.
+    """
+    tdir = project_transcript_dir(root, home)
+    peers = [p for p in parse_peers(text) if peer_in_project(p, root)]
+    by_session = {p["session"]: p for p in peers if p["session"]}
+    unattributed = [p for p in (procs or []) if p["session"] is None]
+    carried = {p["session"] for p in (procs or []) if p["session"]}
+    recent, mtimes = set(), {}
+    try:
+        for path in tdir.glob("*.jsonl"):
+            mtimes[path.stem] = path.stat().st_mtime
+            if now - mtimes[path.stem] < ownership.DEFAULT_TTL:
+                recent.add(path.stem)
+    except OSError:
+        pass
+    # A CLI's session belongs to this project if its transcript is here, or is
+    # not found in any other project's folder (a brand-new session).
+    elsewhere = set()
+    try:
+        for other in tdir.parent.iterdir():
+            if other != tdir:
+                elsewhere.update(q.stem for q in other.glob("*.jsonl"))
+    except OSError:
+        elsewhere = set()
+    carried = {sid for sid in carried if sid in mtimes or sid not in elsewhere}
+    universe = recent | carried | set(by_session)
+    live, free, rows = {}, set(), []
+    for sid in sorted(universe):
+        if procs is None or unattributed:
+            process = "live" if sid in carried else "unknown"
+        else:
+            process = "live" if sid in carried else "none"
+        verdict, why = session_liveness.classify_session(
+            sid, "claude", marker, mtimes.get(sid), process, by_session.get(sid), now)
+        rows.append({"session": sid, "process": process,
+                     "peer": (by_session.get(sid) or {}).get("state"),
+                     "recent_transcript": sid in recent, "verdict": verdict, "why": why})
+        if verdict == "live":
+            live.setdefault("claude", []).append(f"{sid[:8]}:{process}")
+        else:
+            free.add(sid)
+    for peer in peers:                      # peers the session logic does not cover
+        if peer["agent"] == "claude" and peer["session"]:
+            continue
+        verdict, why = session_liveness.classify(
+            peer, marker, None, None, now)
+        rows.append({"peer": peer["name"], "state": peer["state"],
+                     "verdict": verdict, "why": why})
+        if verdict == "live":
+            live.setdefault(peer["agent"], []).append(f"{peer['name']}:{peer['state']}")
+    sources = {
+        "process": {"read": procs is not None,
+                    "claude_cli": [p["pid"] for p in (procs or [])],
+                    "unattributable": [p["pid"] for p in unattributed]},
+        "transcript": {"recent": sorted(s[:8] for s in recent)},
+        "peer": [f"{p['name']}:{p['state']}" for p in peers],
+        "release_marker": ({"session": marker.get("session"), "age_s": int(now - marker["released_at"])}
+                           if isinstance(marker, dict) and isinstance(marker.get("released_at"), (int, float))
+                           else None),
+    }
+    return live, free, rows, sources
+
+
+def peer_in_project(peer, root):
+    wanted = os.path.normcase(str(root)).rstrip("\\/")
+    cwd = os.path.normcase(peer["cwd"]).rstrip("\\/")
+    return peer["agent"] in SOURCE_AGENTS and (cwd == wanted or cwd.startswith(wanted + os.sep))
+
+
+def native_writers(root, home=None, within=ownership.DEFAULT_TTL, exempt=(), skip_claude=False):
     """Windows-native sessions on this project that wrote recently.
 
     Nothing heartbeats the lease for an interactive Windows session, but each
@@ -294,8 +419,8 @@ def native_writers(root, home=None, within=ownership.DEFAULT_TTL, exempt=()):
     recent = lambda p: time.time() - p.stat().st_mtime < within
     found = set()
     slug = re.sub(r"[^A-Za-z0-9]", "-", str(root))
-    if any(recent(p) for p in (home / ".claude" / "projects" / slug).glob("*.jsonl")
-           if p.stem not in exempt):
+    if not skip_claude and any(recent(p) for p in (home / ".claude" / "projects" / slug).glob("*.jsonl")
+                               if p.stem not in exempt):
         found.add("claude")
     wanted = os.path.normcase(str(root))
     for path in (home / ".codex" / "sessions").rglob("rollout-*.jsonl"):
@@ -546,9 +671,11 @@ def main():
         log(verdict)
         if verdict["session_still_live"]:
             try:
+                held = ownership.Lease(LEASE).read() or {}
                 ownership.Lease(LEASE).renew(
                     verdict["target_agent"],
-                    state.get("workspace", str(ROOT)), state.get("branch"))
+                    state.get("workspace", str(ROOT)), state.get("branch"),
+                    session=held.get("session"))
             except Exception:  # noqa: BLE001 - tmux still guards the session
                 pass
         if verdict["continuation_confirmed"]:
@@ -641,14 +768,23 @@ def main():
         log({"outcome": "blocked", "reason": f"BLOCKED: bridge peers - {peers_problem}; "
              "session liveness cannot be established, so nothing is started"})
         return 4
-    peer_found, freed, peer_rows = ({}, set(), [])
-    if peers_text:
-        peer_found, freed, peer_rows = peer_liveness(
-            peers_text, ROOT, read_marker(), time.time())
-    for name in native_writers(ROOT, exempt=freed):
+    tmux_live = sorted(n for n, v in live.items() if v)
+    now_t = time.time()
+    marker = read_marker()
+    procs = claude_processes()
+    peer_found, freed, peer_rows, sources = project_liveness(
+        peers_text, ROOT, procs, marker, now_t)
+    for name in native_writers(ROOT, skip_claude=True):
         live[name] = True
     for name in peer_found:
         live[name] = True
+    lease_rec = ownership.Lease(LEASE).read()
+    sources["tmux"] = {"live": tmux_live,
+                       "wsl_processes_read": writers is not None,
+                       "unsure": list(unsure)}
+    sources["lease"] = ({"agent": lease_rec.get("agent"), "session": lease_rec.get("session"),
+                         "age_s": int(now_t - float(lease_rec.get("heartbeat", 0)))}
+                        if lease_rec else None)
     busy = [name for name, alive in live.items() if alive]
     if busy:
         log({"outcome": "skip",
@@ -659,7 +795,7 @@ def main():
                           "counts as running)" if unsure else ""),
              "quota": usage, "live": live, "peers": peer_found,
              "peer_rows": peer_rows, "freed": sorted(freed),
-             "peers_problem": peers_problem})
+             "liveness_sources": sources, "peers_problem": peers_problem})
         return 0
 
     # 4. Project-level single writer.

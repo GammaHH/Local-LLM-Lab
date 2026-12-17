@@ -56,3 +56,45 @@ def classify(peer, marker, transcript_mtime, pid_alive, now):
         return "live", "settling: transcript changed within the last "\
             f"{QUIET_SECONDS}s"
     return "released", "released: marker names this session, bridge idle, transcript silent"
+
+
+def classify_session(session, agent, marker, transcript_mtime, process, peer, now):
+    """Liveness of one session, keyed by the SESSION, not by its bridge peer.
+
+    process: "live" (a CLI whose command line names this session is running),
+             "none" (the process table was read and no such CLI exists, and no
+             CLI of unknown session exists that could be it), or "unknown"
+             (table unreadable, or an unattributable CLI is running).
+    peer:    the bridge peer for this session, or None. A peer that has gone
+             away changes nothing: a release stays a release.
+
+    Transcript changes are never read as activity by their record names. A
+    session with no process cannot write at all, whatever its file does (a
+    closing CLI appends bookkeeping records on exit and a reopening one on
+    resume); a session with a process is judged by the release marker, which
+    any later change to its transcript voids.
+    """
+    pstate = (peer or {}).get("state")
+    if process == "none":
+        return "stale", "exited: no process carries this session, so it cannot write"
+    if pstate == "busy":
+        return "live", "running: the bridge reports it busy"
+    if pstate == "unknown":
+        return "live", "unknown: no busy/idle report, which counts as running"
+    if process == "unknown" and not peer:
+        return "live", "unobservable: process table unreadable and no peer to vouch"
+    if not isinstance(marker, dict):
+        return "live", "idle_unreleased: a resident session waiting for input is not handed over"
+    if marker.get("session") != session or marker.get("agent") != agent:
+        return "live", "marker_mismatch: the release marker names a different session"
+    released_at = marker.get("released_at")
+    if not isinstance(released_at, (int, float)) or released_at > now \
+            or now - released_at > MARKER_MAX_AGE:
+        return "live", "marker_invalid: the release marker is missing a usable time"
+    if transcript_mtime is None:
+        return "live", "transcript_unreadable: cannot show it stayed silent"
+    if transcript_mtime > released_at + SETTLE_SECONDS:
+        return "live", "marker_voided: the session's transcript changed after the release"
+    if now - transcript_mtime < QUIET_SECONDS:
+        return "live", f"settling: transcript changed within the last {QUIET_SECONDS}s"
+    return "released", "released: marker names this session, no later change, not busy"

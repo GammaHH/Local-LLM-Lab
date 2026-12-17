@@ -174,3 +174,99 @@ closes `claude-Local-LLM-Lab-2`; this session runs `relay_release.py` and ends
 its turn; the next scheduled tick decides. Record the outcome from the local
 `reports/relay-watch-evidence.jsonl` (`peer_rows`, `freed`); no tick is triggered
 by hand and no receipt is simulated.
+
+---
+
+# Part 3 — a released session blocked again once its peer vanished (2026-12-18)
+
+## P0 root cause (verified)
+
+Watcher ticks: 23:41 freed the released session (`peer_rows` verdict `released`,
+`freed` set). 00:01 and 00:21: `peers: {}`, `freed: []`, `live.claude: true`.
+
+1. **Peer gone -> exemption gone.** The exemption existed only while the peer was
+   listed. When the Desktop CLI exited the peer vanished, `freed` emptied, and the
+   session's own transcript counted again. This was my design error (item 3).
+2. **Why the transcript was fresh.** The ten records after the closing turn
+   (`last-prompt`, `data-flow-records`, `api-request-route`, `cost-state`,
+   `tools-used`, `derived-from`, ...) carry no timestamp and no turn: they are
+   written by the CLI as it exits, and again when Desktop re-spawns a CLI with
+   `--resume <id>` (new processes 80808 at 00:26 and 80772 at 00:28; the latter
+   reopened the old session 6d95c20c, whose mtime then moved to 00:28). So mtime
+   moves on process exit and on reopen, with no development activity; it also
+   moves on real turns, and only the process can tell which.
+3. **Desktop CLI processes name their session**: `claude.exe ... --resume <id>`.
+   That is a direct, structural process-to-session map; no record name, size or
+   keyword is used anywhere.
+
+## Fix
+
+- `scripts/relay_watch.py`: `claude_processes()` / `parse_claude_processes()`
+  read the process table; `project_liveness()` judges every Claude session of this
+  project by its id from three independent observations (process, bridge peer,
+  release marker), via `lab.session_liveness.classify_session`:
+  - no process carries the session (table read, and no CLI of unknown session
+    exists) -> **exited**, cannot write, whatever its transcript does;
+  - process present -> busy/unknown stay live; idle needs a marker naming this
+    exact session, no transcript change after release+120 s, 300 s of silence; a
+    vanished peer changes nothing;
+  - process table unreadable, an unattributable CLI (`--continue`, fresh session,
+    `--fork-session`) running, no session id, unbound peer -> live (fail-closed).
+  - A CLI whose session belongs to another project's folder is not ours.
+- Every skip record now carries `liveness_sources`: `tmux`, `process`,
+  `transcript`, `peer`, `lease`, `release_marker`, plus per-session `peer_rows`.
+- Claude transcripts are no longer read by mtime in `native_writers` (Codex
+  rollouts still are).
+
+## Ownership (items 8-10)
+
+- `lab/ownership.py`: the lease is now really atomic. Every read-check-write runs
+  under an O_EXCL lock file (stale lock >30 s is reclaimed; a lock that never
+  frees raises `LeaseBusy`, which callers treat as held). Windows reports lock
+  contention as `PermissionError`; it is handled. A lease naming a session
+  belongs to that session only: a second session of the same agent is refused,
+  release and renew need the owning session, handover can name `from_session`.
+  A lease with no session (launched, not yet bound) can be adopted.
+- `scripts/ownership_guard.py` + `ownership_guard_launch.mjs`, wired as a project
+  `UserPromptSubmit` hook in `.claude/settings.json`: free lease -> claim and drop
+  a release marker that named this session; own lease -> heartbeat; another
+  session or agent holds it -> the prompt is **blocked** with who holds it; an
+  unbound relay successor is adopted only by the relay's seeded prompt
+  (`Quota relay:`). A fault inside the guard allows the prompt (as the Stop gate
+  does): a broken guard must not lock a person out; the watcher stays primary.
+  Limit: the guard cannot stop an agent that is mid-turn, only the next prompt.
+- `relay_release.py` releases only the named session's lease.
+
+## Negative controls (`tests/test_ownership_session.py`, 26 tests; suite 429 pass)
+
+Released state survives the peer going away; exited session with a fresh
+transcript is no writer; metadata on a released session with a process voids the
+release; reawakened (busy) session live; idle unreleased resident live; unreadable
+process table, unattributable CLI and unknown record types fail closed / have no
+effect; two competing sessions free only the released one; another project's CLI
+ignored; command-line parsing (desktop app, Electron helpers, `--fork-session`,
+`--continue`); lease: different session refused, same renews, only owner
+releases, stale reclaim, exact handover; 24 concurrent acquirers -> exactly one
+wins and the lock is gone; handover vs intruder; dead lock file; never-freeing
+lock fails closed; guard decisions and marker handling. Simulation, not acceptance.
+
+## What still blocks right now (observed, not fixed by weakening anything)
+
+Processes `--resume` of this session (80808) and of the old dev session
+`6d95c20c` (80772, resident, never released) and a registered peer without a
+session id (`claude-Local-LLM-Lab-2`). 6d95c20c and -2 need the owner to close
+them (or to run `relay_release.py --session 6d95c20c-...` from inside the old
+session). Nothing was killed.
+
+## Effects of this diagnosis on acceptance
+
+Reading the process table and transcripts is passive. The bridge probes add a
+short-lived neutral-cwd peer/transcript (not counted). The new hook makes this
+session claim the lease on each prompt, so it is visible as a live owner until it
+releases again; it was released again at the end of this turn.
+
+## Phase 4: still not observed
+
+No scheduler tick has yet started an agent. Evidence to look for in the local
+`relay-watch-evidence.jsonl`: `liveness_sources`, `peer_rows`, then an `action`
+record, the receipt, a commit.

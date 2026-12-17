@@ -43,8 +43,11 @@ def release(agent, session, now=None, home=None, marker=MARKER, lease_path=LEASE
     held = lease.read()
     released_lease = False
     if held and held.get("agent") == agent:
-        lease.release(agent)
-        released_lease = True
+        try:
+            lease.release(agent, session)      # only this session's own lease
+            released_lease = True
+        except ownership.LeaseHeld:
+            released_lease = False             # another session owns it: not ours to drop
     record = {"agent": agent, "session": session, "released_at": now,
               "workdir": str(ROOT), "lease_released": released_lease}
     marker.parent.mkdir(parents=True, exist_ok=True)

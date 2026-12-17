@@ -1,5 +1,13 @@
 # HANDOFF
 
+## 2026-12-18 — released sessions no longer re-block; session-level ownership
+
+- **Cause of the second failure:** the release exemption lived only while the bridge peer was listed; when the Desktop CLI exited, the peer vanished and the session's transcript (bumped by exit/reopen bookkeeping records) counted again. Report: `docs/RELAY-SELFLIVENESS.md` part 3.
+- **Now:** liveness is per SESSION from the process table (Desktop CLIs carry `--resume <id>`), bridge peer and release marker. No process = cannot write. A vanished peer does not undo a release. Unreadable/unattributable = live. Skip records carry `liveness_sources`.
+- **Ownership:** atomic lease (O_EXCL lock), a session-named lease belongs to that session, project `UserPromptSubmit` hook (`scripts/ownership_guard.py`) blocks a prompt from a session that does not hold a live lease. 429 tests pass (race and negative controls included).
+- **Blocking the first real relay right now (owner action):** old session `6d95c20c` (resident, unreleased) and peer `claude-Local-LLM-Lab-2` (no session id). Close them; nothing is killed by agents.
+- **Real acceptance still pending:** scheduler tick -> liveness -> agent start -> receipt -> task -> test -> commit -> push.
+
 ## 2026-12-17 (night) — why the first autonomous relay did not start, and the release mechanism
 
 - **Cause:** the `idle` peer was a live, resident Claude Desktop process (bridge pid 74148 under claude.exe 49432), not a stale registration. Desktop never exits after a turn and the bridge has no deregistration/heartbeat, so a fail-closed watcher had no exit. A second peer (`-2`, a fork) also blocks. Report: `docs/RELAY-SELFLIVENESS.md` part 2.
