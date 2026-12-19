@@ -3,15 +3,17 @@
 import argparse
 from pathlib import Path
 import json
+import re
 import shutil
 import subprocess
 import sys
+import uuid
 
 from .config import initialize, instance, load_config, student_config
 from .evaluator import FAIL, PASS, TIMEOUT, evaluate
 from .lock import RunLock
 from .ollama_client import OllamaClient, OllamaError
-from .runlog import load_attempts
+from .runlog import SourceRejected
 from .sandbox import SANDBOX_ERROR, docker_image_id, run_tests
 from .tasks import load_tasks
 from . import training
@@ -114,7 +116,19 @@ def _run(cfg, args, kind, levels):
     if args.split == "holdout" and not args.holdout_ok:
         raise SystemExit("holdout split is sealed; pass --holdout-ok only for an official benchmark run")
     k = args.k or cfg["sampling"]["k"]
-    from_records = load_attempts(args.from_run) if getattr(args, "from_run", None) else None
+    source = getattr(args, "from_run", None)
+    invocation = getattr(args, "invocation_id", None) or uuid.uuid4().hex
+    source_invocation = getattr(args, "source_invocation", None)
+    source_run_id = getattr(args, "source_run_id", None)
+    paired = None
+    if source_invocation is not None or source_run_id is not None:
+        if not source or not re.fullmatch(r"[0-9a-f]{32}", source_invocation or "") or not source_run_id:
+            print("M1_SOURCE_REJECTED: invalid_pair", file=sys.stderr)
+            return 3
+        paired = (source_invocation, source_run_id)
+    if not re.fullmatch(r"[0-9a-f]{32}", invocation) or k < 1 or not tasks:
+        print("BLOCKED: invalid experiment selection", file=sys.stderr)
+        return 2
     from .experiments import run_experiment
     try:
         current = _local_instance(args)
@@ -122,11 +136,16 @@ def _run(cfg, args, kind, levels):
     except (OSError, ValueError, RecursionError) as exc:
         print(f"BLOCKED: check instance storage or run instance-init ({type(exc).__name__})", file=sys.stderr)
         return 2
-    with RunLock():
-        run, status = run_experiment(cfg, args.student, tasks, k, mode, kind, levels, from_records,
-                                     current=current)
+    try:
+        with RunLock():
+            run, status = run_experiment(cfg, args.student, tasks, k, mode, kind, levels,
+                                         current=current, source=source, paired=paired, invocation=invocation)
+    except SourceRejected as exc:
+        print(f"M1_SOURCE_REJECTED: {exc}", file=sys.stderr)
+        return 3
     if status == "COMPLETED" and getattr(args, "print_run_path", False):
-        print(json.dumps({"completed_run": str(run.dir)}, ensure_ascii=True))
+        print(json.dumps({"completed_run": str(run.dir), "run_id": run.run_id,
+                          "invocation_id": invocation}, ensure_ascii=True))
     return 0 if status == "COMPLETED" else 1
 
 
@@ -327,9 +346,12 @@ def main(argv=None):
         s.add_argument("--allow-unsandboxed", action="store_true")
         if name == "m1":
             s.add_argument("--print-run-path", action="store_true", help="emit completed run path as final JSON")
+            s.add_argument("--invocation-id", help="32 lowercase hex characters for a paired invocation")
         if name == "m2":
             s.add_argument("--levels", nargs="+", choices=["none", "test_names", "full_trace"])
             s.add_argument("--from-run", help="reuse initial attempts from an earlier m1 run directory")
+            s.add_argument("--source-invocation")
+            s.add_argument("--source-run-id")
 
     db = sub.add_parser("dataset-build", help="build the next version of a training dataset")
     db.add_argument("--name", required=True)

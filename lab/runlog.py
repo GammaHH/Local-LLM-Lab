@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import platform
@@ -9,7 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .config import ROOT, instance, local_path, local_search_path
+from .config import ROOT, _unique, instance, local_path, local_search_path
 
 # Optional injection for isolated harness tests. Never default to the source tree.
 RUNS_DIR = None
@@ -27,18 +28,103 @@ def git_state():
             return None
         try:
             r = subprocess.run([executable, "--no-optional-locks", "-c", "core.fsmonitor=false", *args],
-                               cwd=ROOT, capture_output=True, text=True, timeout=10, errors="replace",
+                               cwd=ROOT, capture_output=True, timeout=10,
                                env={**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0"})
-            return r.stdout.strip() if r.returncode == 0 else None
+            return r.stdout if r.returncode == 0 else None
         except (OSError, subprocess.TimeoutExpired):
             return None
-    commit = git("rev-parse", "HEAD")
-    if not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", commit or ""):
-        commit = None
-    changes = git("status", "--porcelain")
-    dirty = bool(changes) if commit and changes is not None else None
+    head = re.fullmatch(rb"([a-f0-9]{40}(?:[a-f0-9]{24})?)\r?\n", git("rev-parse", "HEAD") or b"")
+    commit = head[1].decode("ascii") if head else None
+    dirty = porcelain_dirty(git("status", "--porcelain=v1", "-z")) if commit else None
     return {"commit": commit, "dirty": dirty,
             "state": "unknown" if dirty is None else "dirty" if dirty else "clean"}
+
+
+def porcelain_dirty(output):
+    if output == b"":
+        return False
+    if not output or not output.endswith(b"\0"):
+        return None
+    entries = iter(output[:-1].split(b"\0"))
+    conflicts = {b"DD", b"AU", b"UD", b"UA", b"DU", b"AA", b"UU"}
+    for entry in entries:
+        xy = entry[:2]
+        if len(entry) < 4 or entry[2:3] != b" ":
+            return None
+        if xy in conflicts or xy in (b"??", b"!!"):
+            continue
+        if xy == b"  " or xy[:1] not in b" MTADRC" or xy[1:] not in b" MTADRC":
+            return None
+        if (b"R" in xy or b"C" in xy) and not next(entries, b""):
+            return None
+    return True
+
+
+M1_ARTIFACTS = ("meta.json", "attempts.jsonl", "summary.json", "report.md")
+
+
+class SourceRejected(ValueError):
+    """A private M1 source failed verification. Messages contain reason codes only."""
+
+
+def _artifact(folder, name):
+    with local_path(folder / name, file=True).open("rb") as stream:
+        payload = stream.read(64 * 1024 * 1024 + 1)
+    if not payload or len(payload) > 64 * 1024 * 1024:
+        raise SourceRejected("artifact_size")
+    return payload
+
+
+def _digest(payload):
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _json(payload):
+    def invalid_constant(_value):
+        raise ValueError("non-finite JSON")
+    return json.loads(payload.decode("utf-8"), object_pairs_hook=_unique, parse_constant=invalid_constant)
+
+
+def complete_m1(run, invocation):
+    hashes = {name: _digest(_artifact(run.dir, name)) for name in M1_ARTIFACTS}
+    run.write_json("completion.json", {"version": 1, "run_id": run.run_id,
+                                      "invocation_id": invocation, "sha256": hashes})
+
+
+def read_m1(path, experiment_root, paired):
+    try:
+        folder = local_path(path)
+        if folder.parent != experiment_root:
+            raise SourceRejected("source_location")
+        completion = _json(_artifact(folder, "completion.json"))
+        if (type(completion["version"]) is not int or completion["version"] != 1
+                or completion["run_id"] != folder.name
+                or not re.fullmatch(r"[0-9a-f]{32}", completion["invocation_id"])):
+            raise SourceRejected("completion_identity")
+        if paired and paired != (completion["invocation_id"], completion["run_id"]):
+            raise SourceRejected("invocation_mismatch")
+        payloads = {name: _artifact(folder, name) for name in M1_ARTIFACTS}
+        if completion["sha256"] != {name: _digest(data) for name, data in payloads.items()}:
+            raise SourceRejected("artifact_integrity")
+        meta = _json(payloads["meta.json"])
+        summary = _json(payloads["summary.json"])
+        if (meta["run_id"] != folder.name or summary["run_id"] != folder.name
+                or meta["invocation_id"] != completion["invocation_id"] or meta["kind"] != "m1"
+                or summary["status"] != "COMPLETED"):
+            raise SourceRejected("source_identity_or_status")
+        attempts = payloads["attempts.jsonl"]
+        if not attempts.endswith(b"\n"):
+            raise SourceRejected("attempt_format")
+        records = [_json(line) for line in attempts[:-1].split(b"\n")]
+        reference = {"mode": "paired" if paired else "historical", "run_id": folder.name,
+                     "invocation_id": completion["invocation_id"],
+                     "attempts_sha256": completion["sha256"]["attempts.jsonl"],
+                     "model_digest": meta["model_digest"]}
+        return meta, records, reference
+    except SourceRejected:
+        raise
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, RuntimeError) as exc:
+        raise SourceRejected("unverifiable_source") from exc
 
 
 def run_identity(kind, student):

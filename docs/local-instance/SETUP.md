@@ -38,6 +38,20 @@ python -B -m lab instance-info --save --public
 | logs、artifacts | 本機診斷與輸出預留位置 |
 | models、data、adapters | 預留空間，不搬移、下載或啟用任何內容 |
 
+首次初始化若帶入暫時的 data 或 adapter override，只會補齊當次解析的目錄。移除覆寫後，先用 instance-info 確認預設位置，再以相同 Home 重跑 instance-init 補齊目錄。原設定、UUID 及原資料仍保留。
+
+## M1 與 M2 配對
+
+PowerShell 包裝程式為每次 M1 指定獨立呼叫識別碼。成功回執須對應該次識別碼與 Run ID。M2 在讀取已完成證據與完整 attempts 後，才查詢現有模型 digest。來源驗證錯誤回傳 3，並印出 M1_SOURCE_REJECTED 與原因代碼。
+
+可用 M2 的 --from-run 明確指定目前 Instance experiments 根目錄下、具有新版 completion.json 的完整 M1 絕對路徑。這是歷史 replay，仍須符合目前 student、模型、設定、任務及 k。舊格式缺少此完成證據，會保留原目錄並拒絕 replay。
+
+## 同機版本切換確認
+
+1. 用版本及工作目錄確認預計停用的舊版，查明從舊 checkout、包裝程式或外部 Runtime 啟動的同資源工作。
+2. 由各持有者透過既有程序管理方式正常結束工作，再確認程序及正在進行的實驗皆已停止。若有無法辨識或確認的程序，延後切換。
+3. 保留原鎖與歷史紀錄。兩把鎖各自能取得，版本切換不能靠其中一把鎖判定另一版已停止。由 HH 確認同機不會並行後，才按正常部署流程選用新版。
+
 ## 復原
 
 1. 暫停該機使用此設定的工作，保留原設定及所有失敗紀錄。遇到鎖衝突時先確認持有者，勿刪鎖或終止其他程序。

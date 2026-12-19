@@ -49,6 +49,18 @@ class Configuration(Local):
         self.assertEqual(config.initialize(), current)
         self.assertEqual(before, (self.file.read_bytes(), self.file.stat().st_mtime_ns))
 
+    def test_documented_temporary_override_recovery(self):
+        external = self.base / "temporary-data"
+        original = config.initialize(overrides={"data": str(external)})
+        self.assertTrue(external.is_dir())
+        self.assertFalse((self.home / "data").exists())
+        with self.assertRaises(ValueError):
+            config.instance().require_storage()
+        recovered = config.initialize()
+        self.assertEqual(recovered.instance_id, original.instance_id)
+        self.assertTrue(external.is_dir())
+        self.assertTrue(recovered.roots["data"].is_dir())
+
     def test_invalid_config_never_overwritten(self):
         self.home.mkdir()
         for invalid in (b"{", b'{"a":0,"a":1}', b"[]", b"\xff", b"x" * 65537):
@@ -180,13 +192,13 @@ class Discovery(Local):
         for failure in (subprocess.TimeoutExpired("git", 10), PermissionError()):
             with patch("subprocess.run", side_effect=failure):
                 self.assertIsNone(self.cli("instance-info")["git"]["dirty"])
-        with patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, "garbage")):
+        with patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, b"garbage")):
             self.assertEqual(runlog.git_state()["state"], "unknown")
 
     @patch("shutil.which", return_value="git")
     def test_status_failure_and_dirty(self, _which):
-        for rc, output, state in ((1, "", "unknown"), (0, " M file", "dirty"), (0, "", "clean")):
-            with patch("subprocess.run", side_effect=[subprocess.CompletedProcess([], 0, "a"*40),
+        for rc, output, state in ((1, b"", "unknown"), (0, b" M file\0", "dirty"), (0, b"", "clean")):
+            with patch("subprocess.run", side_effect=[subprocess.CompletedProcess([], 0, b"a"*40+b"\n"),
                                                       subprocess.CompletedProcess([], rc, output)]):
                 self.assertEqual(runlog.git_state()["state"], state)
 
@@ -228,15 +240,17 @@ class Logs(Local):
         (self.base / "lab.py").write_text("""
 import json, sys
 from pathlib import Path
-target = Path.cwd() / "fresh [run] 資料"
+target = Path.cwd() / "fresh [run] (資料)"
 if sys.argv[1] == "m1":
     assert "--print-run-path" in sys.argv
     target.mkdir()
     (target / "attempts.jsonl").touch()
     print("progress")
-    print(json.dumps({"completed_run": str(target)}))
+    nonce = sys.argv[sys.argv.index("--invocation-id") + 1]
+    print(json.dumps({"completed_run": str(target), "run_id": target.name, "invocation_id": nonce}))
 elif sys.argv[1] == "m2":
-    assert sys.argv[-2:] == ["--from-run", str(target)]
+    assert sys.argv[sys.argv.index("--from-run") + 1] == str(target)
+    assert sys.argv[sys.argv.index("--k") + 1] == "5"
     Path("verified").touch()
 elif sys.argv[1] not in ("check-env", "validate-tasks"):
     raise SystemExit(2)
@@ -250,7 +264,7 @@ elif sys.argv[1] not in ("check-env", "validate-tasks"):
     def test_wrapper_path_is_from_this_completed_run(self):
         current = config.initialize()
         run = runlog.RunLog("m1", "dummy")
-        with (patch("lab.__main__.load_tasks", return_value=[]),
+        with (patch("lab.__main__.load_tasks", return_value=[object()]),
               patch("lab.__main__.RunLock"),
               patch.object(experiments, "run_experiment") as execute):
             execute.return_value = (run, "COMPLETED")

@@ -10,7 +10,7 @@ $pythonExe = (Get-Command python -CommandType Application -ErrorAction Stop | Se
 if ($pythonExe -match '\.(cmd|bat)$') { throw 'A Python executable is required' }
 
 function Invoke-Lab {
-    param([string[]]$LabArgs)
+    param([string[]]$LabArgs, [string]$ExpectedInvocation)
     Write-Host ">> python -m lab $($LabArgs -join ' ')" -ForegroundColor Cyan
     $lastLine = $null
     $exitCode = $null
@@ -21,12 +21,16 @@ function Invoke-Lab {
     if ($completed) { $exitCode = $LASTEXITCODE }
     if (-not $completed -or $exitCode -ne 0) { throw "lab command failed (exit $exitCode)" }
     if ($LabArgs -contains '--print-run-path') {
-        $path = ($lastLine | ConvertFrom-Json -ErrorAction Stop).completed_run
-        if (-not $path -or -not [IO.Path]::IsPathFullyQualified($path) -or
-            -not (Test-Path -LiteralPath (Join-Path $path 'attempts.jsonl') -PathType Leaf)) {
-            throw 'No completed M1 attempt log'
+        $receipt = $lastLine | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+        if ($receipt -isnot [System.Collections.IDictionary] -or
+            $receipt.invocation_id -cne $ExpectedInvocation -or
+            $receipt.completed_run -isnot [string] -or
+            $receipt.run_id -isnot [string] -or
+            -not [IO.Path]::IsPathFullyQualified($receipt.completed_run) -or
+            [IO.Path]::GetFileName($receipt.completed_run) -cne $receipt.run_id) {
+            throw 'M1_SOURCE_REJECTED: invalid invocation receipt'
         }
-        return $path
+        return $receipt
     }
 }
 
@@ -34,7 +38,9 @@ Invoke-Lab @("check-env")
 Invoke-Lab @("validate-tasks")
 
 foreach ($s in $Students) {
-    $m1 = Invoke-Lab @("m1", "--student", $s, "--k", "$K", "--print-run-path")
-    Invoke-Lab @("m2", "--student", $s, "--from-run", $m1)
+    $invocation = [Guid]::NewGuid().ToString('N')
+    $m1 = Invoke-Lab @("m1", "--student", $s, "--k", "$K", "--print-run-path", "--invocation-id", $invocation) $invocation
+    Invoke-Lab @("m2", "--student", $s, "--k", "$K", "--from-run", $m1.completed_run,
+                 "--source-invocation", $invocation, "--source-run-id", $m1.run_id)
 }
 Write-Host "Done. See the reported instance experiment directories." -ForegroundColor Green
