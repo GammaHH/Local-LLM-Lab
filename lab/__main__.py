@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 
-from .config import load_config, student_config
+from .config import initialize, instance, load_config, student_config
 from .evaluator import FAIL, PASS, TIMEOUT, evaluate
 from .lock import RunLock
 from .ollama_client import OllamaClient, OllamaError
@@ -17,6 +17,21 @@ from .tasks import load_tasks
 from . import training
 from . import dataset_builder
 from . import benchmark_v3
+
+
+def _local_instance(args):
+    resolve = initialize if args.cmd == "instance-init" else instance
+    return resolve(args.home, {"data": args.data_root, "adapters": args.adapter_root})
+
+
+def cmd_instance(cfg, args):
+    from .environment import inspect_instance, public_summary, save_manifest
+    current = _local_instance(args)
+    report = inspect_instance(cfg, current)
+    if args.save:
+        save_manifest(current, report)
+    print(json.dumps(public_summary(report) if args.public else report, indent=2))
+    return 0
 
 
 def cmd_check_env(cfg, args):
@@ -101,8 +116,15 @@ def _run(cfg, args, kind, levels):
     k = args.k or cfg["sampling"]["k"]
     from_records = load_attempts(args.from_run) if getattr(args, "from_run", None) else None
     from .experiments import run_experiment
+    try:
+        current = _local_instance(args)
+        current.require_storage()
+    except (OSError, ValueError, RecursionError) as exc:
+        print(f"BLOCKED: check instance storage or run instance-init ({type(exc).__name__})", file=sys.stderr)
+        return 2
     with RunLock():
-        _, status = run_experiment(cfg, args.student, tasks, k, mode, kind, levels, from_records)
+        _, status = run_experiment(cfg, args.student, tasks, k, mode, kind, levels, from_records,
+                                   current=current)
     return 0 if status == "COMPLETED" else 1
 
 
@@ -271,6 +293,19 @@ def main(argv=None):
     p.add_argument("--config")
     sub = p.add_subparsers(dest="cmd", required=True)
 
+    def storage_options(parser):
+        parser.add_argument("--home", help="absolute local instance home")
+        parser.add_argument("--data-root")
+        parser.add_argument("--adapter-root")
+
+    for command in ("instance-info", "instance-init"):
+        parser = sub.add_parser(command)
+        storage_options(parser)
+        parser.add_argument("--public", action="store_true", help="print only allowlisted status fields")
+        parser.set_defaults(save=False)
+        if command == "instance-info":
+            parser.add_argument("--save", action="store_true", help="save a private local manifest")
+
     sub.add_parser("check-env", help="check Docker, sandbox image, Ollama and student models")
 
     v = sub.add_parser("validate-tasks", help="reference must pass, mutants must fail")
@@ -281,6 +316,7 @@ def main(argv=None):
     for name, help_ in (("m1", "baseline closed loop: Student -> Sandbox -> Evaluator"),
                         ("m2", "self-correction with feedback levels")):
         s = sub.add_parser(name, help=help_)
+        storage_options(s)
         s.add_argument("--student", required=True)
         s.add_argument("--k", type=int)
         s.add_argument("--task", action="append")
@@ -366,6 +402,13 @@ def main(argv=None):
     bs.add_argument("--probe-budget", dest="probe_budget", type=int, default=3)
 
     args = p.parse_args(argv)
+    if args.cmd in ("instance-info", "instance-init"):
+        try:
+            cfg = load_config(args.config)
+            return cmd_instance(cfg, args)
+        except (OSError, ValueError, KeyError, RecursionError) as exc:
+            print(f"BLOCKED: check local configuration or storage ({type(exc).__name__})", file=sys.stderr)
+            return 2
     cfg = load_config(args.config)
     handler = {"check-env": cmd_check_env, "validate-tasks": cmd_validate_tasks,
                "m1": cmd_m1, "m2": cmd_m2,

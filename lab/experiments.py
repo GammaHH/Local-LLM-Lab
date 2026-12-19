@@ -10,6 +10,7 @@ import json
 import time
 
 from . import __version__
+from .environment import provenance
 from .evaluator import ERROR, FAIL, NO_CODE, PASS, TIMEOUT, evaluate
 from .extract import extract_code
 from .llamacpp_client import LlamaCppClient
@@ -209,18 +210,23 @@ def write_report(run, env, summary, status, note=""):
                   "| task | feedback level | attempted | fixed | fix rate | mean wall s |", "|---|---|---|---|---|---|"]
         for t, lvl, v in sc_rows:
             lines.append(f"| {t} | {lvl} | {v['attempted']} | {v['fixed']} | {v['fix_rate']} | {v['mean_wall_s']} |")
-    (run.dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with (run.dir / "report.md").open("x", encoding="utf-8") as report:
+        report.write("\n".join(lines) + "\n")
 
 
-def run_experiment(cfg, student_name, tasks, k, sandbox_mode, kind, levels=(), from_records=None):
+def run_experiment(cfg, student_name, tasks, k, sandbox_mode, kind, levels=(), from_records=None,
+                   *, current=None):
     student_cfg = cfg["students"][student_name]
     client = make_client(cfg, student_cfg)
-    run = RunLog(kind, student_name)
+    run = RunLog(kind, student_name, current.roots["experiments"] if current else None)
     env = {"harness_version": __version__, "git": {"commit": None, "dirty": None}}
     records, status, note = [], "INCOMPLETE", ""
     t0 = time.perf_counter()
     try:
         env = collect_env(cfg, client, student_cfg, sandbox_mode)
+        if current:
+            env.update(provenance(cfg, current))
+            env["instance_id"] = current.instance_id
         env["kind"] = kind
         env["k"] = k
         env["tasks"] = [t.task_id for t in tasks]
