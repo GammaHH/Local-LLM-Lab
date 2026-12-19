@@ -1,5 +1,9 @@
 # HANDOFF
 
+## 2026-12-19 — primary computer paused, ownership handed to the owner (Option B)
+
+Maintenance pause, not cancellation. RelayWatch task Disabled (config exported, state backed up locally), Q4D and relay progress preserved, autonomous acceptance still NOT achieved (agent start seen on 12-18, no receipt, circuit open). Full checkpoint, restart plan and open issues: `docs/HANDOFF-PRIMARY-PAUSE.md`. Do not resume the relay without HH's authorization and a new ownership transfer. Next Q4D action: quality scorer improvements + negative controls (no GPU work).
+
 ## 2026-12-18 — released sessions no longer re-block; session-level ownership
 
 - **Cause of the second failure:** the release exemption lived only while the bridge peer was listed; when the Desktop CLI exited, the peer vanished and the session's transcript (bumped by exit/reopen bookkeeping records) counted again. Report: `docs/RELAY-SELFLIVENESS.md` part 3.

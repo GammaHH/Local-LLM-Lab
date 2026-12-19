@@ -52,3 +52,4 @@ reports/relay-selfliveness-*/
 reports/relay-continuation-receipt.jsonl
 reports/relay-continuation-receipt.jsonl
 .claude/relay-release.json
+reports/relay-handoff-*/
