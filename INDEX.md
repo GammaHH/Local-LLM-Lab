@@ -7,6 +7,7 @@ Where everything from the Local Agent Environment V2 work lives. Rules are in
 
 | Path | What it holds |
 | --- | --- |
+| [Local Lab Instance](docs/local-instance/CHECKPOINT.md) | Local setup, storage and lock boundaries, evidence for independent review |
 | `CLAUDE.md` | Standing instructions: isolation rules, evidence vocabulary, Windows execution, harness conventions |
 | `HANDOFF.md` | Originating session, V2 PASS/PARTIAL/FAIL/BLOCKED table, current state, next actions, dashboard evaluation, blockers |
 | `INDEX.md` | This file |
