@@ -123,8 +123,10 @@ def _run(cfg, args, kind, levels):
         print(f"BLOCKED: check instance storage or run instance-init ({type(exc).__name__})", file=sys.stderr)
         return 2
     with RunLock():
-        _, status = run_experiment(cfg, args.student, tasks, k, mode, kind, levels, from_records,
-                                   current=current)
+        run, status = run_experiment(cfg, args.student, tasks, k, mode, kind, levels, from_records,
+                                     current=current)
+    if status == "COMPLETED" and getattr(args, "print_run_path", False):
+        print(json.dumps({"completed_run": str(run.dir)}, ensure_ascii=True))
     return 0 if status == "COMPLETED" else 1
 
 
@@ -323,6 +325,8 @@ def main(argv=None):
         s.add_argument("--split", default="train")
         s.add_argument("--holdout-ok", action="store_true")
         s.add_argument("--allow-unsandboxed", action="store_true")
+        if name == "m1":
+            s.add_argument("--print-run-path", action="store_true", help="emit completed run path as final JSON")
         if name == "m2":
             s.add_argument("--levels", nargs="+", choices=["none", "test_names", "full_trace"])
             s.add_argument("--from-run", help="reuse initial attempts from an earlier m1 run directory")

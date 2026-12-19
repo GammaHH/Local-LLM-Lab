@@ -218,6 +218,48 @@ class Discovery(Local):
 
 
 class Logs(Local):
+    @unittest.skipUnless(os.name == "nt" and shutil.which("pwsh.exe"), "PowerShell 7 on Windows")
+    def test_powershell_wrapper_with_isolated_stub(self):
+        scripts = self.base / "scripts"
+        scripts.mkdir()
+        wrapper = scripts / "run-m1-m2.ps1"
+        shutil.copyfile(config.ROOT / "scripts" / wrapper.name, wrapper)
+        # A stand-alone fake module in a temporary root, with no lab imports.
+        (self.base / "lab.py").write_text("""
+import json, sys
+from pathlib import Path
+target = Path.cwd() / "fresh [run] 資料"
+if sys.argv[1] == "m1":
+    assert "--print-run-path" in sys.argv
+    target.mkdir()
+    (target / "attempts.jsonl").touch()
+    print("progress")
+    print(json.dumps({"completed_run": str(target)}))
+elif sys.argv[1] == "m2":
+    assert sys.argv[-2:] == ["--from-run", str(target)]
+    Path("verified").touch()
+elif sys.argv[1] not in ("check-env", "validate-tasks"):
+    raise SystemExit(2)
+""", encoding="utf-8")
+        result = subprocess.run([shutil.which("pwsh.exe"), "-NoProfile", "-File", str(wrapper),
+                                 "-Students", "stub"], cwd=self.base, capture_output=True, timeout=30,
+                                env={**os.environ, "PYTHONPATH": str(self.base)})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.base / "verified").is_file())
+
+    def test_wrapper_path_is_from_this_completed_run(self):
+        current = config.initialize()
+        run = runlog.RunLog("m1", "dummy")
+        with (patch("lab.__main__.load_tasks", return_value=[]),
+              patch("lab.__main__.RunLock"),
+              patch.object(experiments, "run_experiment") as execute):
+            execute.return_value = (run, "COMPLETED")
+            args = ("m1", "--student", "qwen", "--print-run-path")
+            self.assertEqual(self.cli(*args)["completed_run"], str(run.dir))
+            self.assertEqual(execute.call_args.kwargs["current"], current)
+            execute.return_value = (run, "INFRA_ERROR")
+            self.assertNotIn("completed_run", self.cli(*args, code=1))
+
     def test_log_collision_and_history(self):
         current = config.initialize()
         with patch.object(runlog, "run_identity", return_value="fixed"):
