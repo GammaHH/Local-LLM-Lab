@@ -11,6 +11,8 @@ run. Every threshold here is a stop condition with a recorded reason.
 """
 from dataclasses import dataclass, field
 
+import math
+
 GIB = 1024 ** 3
 
 
@@ -37,7 +39,32 @@ class Limits:
         return dict(self.__dict__)
 
 
-REQUIRED = ("available_bytes", "committed_bytes", "commit_limit_bytes", "gpu_c")
+REQUIRED = ("available_bytes", "committed_bytes", "commit_limit_bytes", "gpu_c",
+            "pages_input_per_s", "pages_output_per_s")
+
+
+def sample_problem(sample):
+    """Why a sample cannot be trusted, or None.
+
+    NaN compares False with everything, so an unchecked NaN would silently pass
+    every threshold. A missing paging counter, a non-number, a negative value or
+    a zero commit limit counts as lost monitoring, not as a healthy reading.
+    """
+    for key in REQUIRED:
+        if key not in sample:
+            return f"{key} missing"
+        value = sample[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return f"{key} is not a number ({value!r})"
+        if not math.isfinite(value):
+            return f"{key} is {value}"
+        if value < 0:
+            return f"{key} is negative ({value})"
+    if sample["commit_limit_bytes"] <= 0:
+        return "commit limit is zero"
+    if sample["committed_bytes"] > sample["commit_limit_bytes"] * 1.5:
+        return "committed bytes exceed the commit limit by an implausible margin"
+    return None
 
 
 @dataclass
@@ -50,9 +77,9 @@ class Guard:
 
     def preflight(self, sample):
         """Reason not to start at all, or None."""
-        gap = [k for k in REQUIRED if k not in sample]
-        if gap:
-            return f"monitoring unavailable before start: missing {gap}"
+        bad = sample_problem(sample)
+        if bad:
+            return f"monitoring unavailable before start: {bad}"
         avail = sample["available_bytes"] / GIB
         if avail < self.limits.preflight_min_available_gb:
             return (f"only {avail:.1f} GiB RAM available before start "
@@ -70,10 +97,11 @@ class Guard:
             self.started = now
         if now - self.started > lim.max_runtime_s:
             return f"run exceeded {lim.max_runtime_s:.0f}s"
-        if any(k not in sample for k in REQUIRED):
+        bad = sample_problem(sample)
+        if bad:
             self.missing += 1
             if self.missing >= lim.max_missing_samples:
-                return f"monitoring failed: {self.missing} samples missing counters"
+                return f"monitoring failed: {self.missing} bad samples (last: {bad})"
             return None
         self.missing = 0
         self.last_ok = now

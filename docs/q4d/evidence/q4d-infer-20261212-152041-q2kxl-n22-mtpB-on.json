@@ -1,0 +1,111 @@
+{
+  "experiment": "q4d-infer-20261212-152041-q2kxl-n22-mtpB-on",
+  "verdict": "ABORTED",
+  "ctx": 8192,
+  "load_s": 7.5,
+  "trim_load": true,
+  "git": "66c0a78a7c9d3e62398f1ca86f9954215b1fa612",
+  "model_sha256": "f24fad17c2c44302e95b501338790ab60b71da283e91460c4222a420cf01d406",
+  "guard_abort": "commit 90.3% above 90.0%",
+  "error": "ConnectionResetError(10054, '遠端主機已強制關閉一個現存的連線。', None, 10054, None)",
+  "limits": {
+    "min_available_gb": 3.0,
+    "max_commit_pct": 90.0,
+    "max_gpu_c": 85.0,
+    "page_out_per_s": 1000.0,
+    "page_out_window_s": 10,
+    "page_in_per_s": 20000.0,
+    "page_in_window_s": 20,
+    "page_in_low_ram_gb": 5.0,
+    "max_missing_samples": 3,
+    "max_sample_age_s": 10.0,
+    "max_runtime_s": 900.0,
+    "preflight_min_available_gb": 8.0,
+    "preflight_max_commit_pct": 75.0
+  },
+  "server_flags": [
+    "-m",
+    "--host",
+    "--port",
+    "8091",
+    "-c",
+    "8192",
+    "--jinja",
+    "--parallel",
+    "1",
+    "--load-mode",
+    "--lazy-mode",
+    "-ot",
+    "--n-cpu-moe",
+    "22",
+    "--fit",
+    "--cache-ram",
+    "0",
+    "--spec-type",
+    "--spec-draft-n-max",
+    "2",
+    "-md"
+  ],
+  "build": "b13171-88405c1af",
+  "cold": {
+    "ttft_s": 1.028,
+    "prompt_n": 34,
+    "prompt_per_second": 33.65093881170617,
+    "predicted_n": 200,
+    "predicted_per_second": 33.75216548127026
+  },
+  "resources": {
+    "load": {
+      "seconds": 7.4,
+      "committed_bytes": 52472016896.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 18396733440.0,
+      "pages_input_per_s": 462010.1,
+      "pages_input_per_s_mean": 58133.6,
+      "pages_output_per_s": 2312.8,
+      "pages_output_per_s_mean": 289.1,
+      "pagefile_used_pct": 23.9,
+      "disk_read_bytes_per_s": 1059645623.6,
+      "vram_mib": 11847,
+      "gpu_c": 56
+    },
+    "cold": {
+      "seconds": 5.4,
+      "committed_bytes": 53193269248.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 15046168576.0,
+      "pages_input_per_s": 549.8,
+      "pages_input_per_s_mean": 418.6,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 23.8,
+      "disk_read_bytes_per_s": 2217700.3,
+      "vram_mib": 12057,
+      "gpu_c": 60
+    },
+    "warm": {
+      "seconds": 2.2,
+      "committed_bytes": 54030438400.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 14434959360.0,
+      "pages_input_per_s": 17863.4,
+      "pages_input_per_s_mean": 8889.3,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 23.8,
+      "disk_read_bytes_per_s": 72560865.3,
+      "vram_mib": 12074,
+      "gpu_c": 58
+    }
+  },
+  "cleanup": {
+    "server_gone": true,
+    "port_free": true,
+    "no_server_left": true
+  },
+  "local_files_sha256": {
+    "result.json": "6c2c57cd42ec2a226d72d8457d172e8d4efe25c49217e566ed350bae45e82a29",
+    "samples.jsonl": "fabe8caa85c14b71ca0dc35e976f2ee56565822bf1e31b415915aad6942df211",
+    "server.log": "2d6eb799475dd6b91165c0ae1b4ff8b602999889b493fa6a2ab7f82061188d95"
+  }
+}

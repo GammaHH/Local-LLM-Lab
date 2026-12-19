@@ -1,5 +1,72 @@
 # HANDOFF
 
+## 2026-12-19 — primary computer paused, ownership handed to the owner (Option B)
+
+Maintenance pause, not cancellation. RelayWatch task Disabled (config exported, state backed up locally), Q4D and relay progress preserved, autonomous acceptance still NOT achieved (agent start seen on 12-18, no receipt, circuit open). Full checkpoint, restart plan and open issues: `docs/HANDOFF-PRIMARY-PAUSE.md`. Do not resume the relay without HH's authorization and a new ownership transfer. Next Q4D action: quality scorer improvements + negative controls (no GPU work).
+
+## 2026-12-18 — released sessions no longer re-block; session-level ownership
+
+- **Cause of the second failure:** the release exemption lived only while the bridge peer was listed; when the Desktop CLI exited, the peer vanished and the session's transcript (bumped by exit/reopen bookkeeping records) counted again. Report: `docs/RELAY-SELFLIVENESS.md` part 3.
+- **Now:** liveness is per SESSION from the process table (Desktop CLIs carry `--resume <id>`), bridge peer and release marker. No process = cannot write. A vanished peer does not undo a release. Unreadable/unattributable = live. Skip records carry `liveness_sources`.
+- **Ownership:** atomic lease (O_EXCL lock), a session-named lease belongs to that session, project `UserPromptSubmit` hook (`scripts/ownership_guard.py`) blocks a prompt from a session that does not hold a live lease. 429 tests pass (race and negative controls included).
+- **Blocking the first real relay right now (owner action):** old session `6d95c20c` (resident, unreleased) and peer `claude-Local-LLM-Lab-2` (no session id). Close them; nothing is killed by agents.
+- **Real acceptance still pending:** scheduler tick -> liveness -> agent start -> receipt -> task -> test -> commit -> push.
+
+## 2026-12-17 (night) — why the first autonomous relay did not start, and the release mechanism
+
+- **Cause:** the `idle` peer was a live, resident Claude Desktop process (bridge pid 74148 under claude.exe 49432), not a stale registration. Desktop never exits after a turn and the bridge has no deregistration/heartbeat, so a fail-closed watcher had no exit. A second peer (`-2`, a fork) also blocks. Report: `docs/RELAY-SELFLIVENESS.md` part 2.
+- **Mechanism added:** the outgoing session runs `python scripts/relay_release.py --agent claude --session <id>` after HANDOFF and the final commit, then ends its turn. `lab/session_liveness.py` frees only that exact session, only while the bridge says idle and its transcript stays silent; any later turn voids it. Unknown, busy, unbound, unreadable stay live. Peers read failure is BLOCKED.
+- **Tests:** 403 pass (21 new). Simulation only.
+- **Still to be observed for real:** scheduler tick -> release honoured -> agent start -> receipt -> a development task -> test -> commit -> push. The owner closes `claude-Local-LLM-Lab-2`; nobody triggers the scheduler by hand; no receipt is simulated.
+- **Next agent's task is unchanged:** quality scorer improvements and negative controls (see the entry below). If this file is being read by an agent the watcher started, the relay worked: write your receipt first.
+- There is no separate CHECKPOINT file; this entry and `relay-watch-state.json` are the checkpoint.
+
+## 2026-12-17 (evening) — handover prepared for the first autonomous relay
+
+**For the next agent (you were started by the watcher, not by a person):**
+1. Append one line to `reports/relay-continuation-receipt.jsonl` first (agent, time, "read HANDOFF"). It is local only.
+2. Branch `feature/qwen4-quant-tests`, Draft PR GammaHH/Local-LLM-Lab#2. Do not merge main.
+3. **Priority 1: improve the Q4D quality scorer and add negative controls** (`scripts/q4d_quality_set.py`, grading in `scripts/q4d_probe.py`). Wrong answers, empty output, simplified-Chinese output, malformed JSON and a missing tool call must all score as failures; known weak spot: the zh-TW check once flagged valid Traditional characters (存, 理, 于). Stdlib only, unit tests, then the full suite (`python -m unittest discover -s tests`, 382 pass at handover).
+4. Priority 2: other code/test/doc tasks in `docs/q4d/ROADMAP.md`.
+5. **Do not** run GPU stress tests, `q4d_probe.py` or any llama-server inference; do not push raw logs, captures, transcripts or receipts (digests only); no optimizer-driven training.
+6. Finish by committing and pushing to the feature branch, and update this file.
+
+State at handover: all work committed (643a06a plus this handover commit); Qwen4 results are in `docs/q4d/REGISTRY.md` and the 2026-12-12 entry below; relay fix in `docs/RELAY-SELFLIVENESS.md`. Relay state registers branch `feature/qwen4-quant-tests`, `task_complete: false`. Scheduler enabled; WSL CLIs claude 2.1.341 / codex 0.177.1 match the allow-list.
+
+Acceptance still to be observed (nothing simulated): scheduler tick on its own, quota read, no self-blocking, single-writer behaviour, agent start, receipt written by the agent, a real development task finished, watcher confirms continuation. If an idle, unknown or leftover bridge peer blocks it, keep the record and diagnose; do not remove the single-writer check.
+
+## 2026-12-17 — relay self-induced liveness diagnosed and fixed; schedule re-enabled
+
+- **Cause (proved by a controlled probe):** the bridge's `usage_limits` runs `claude /usage` in the caller's working directory; run from the repo root, each quota read wrote a transcript into this project's own folder and `native_writers()` counted it as a developer. Detail and tables: `docs/RELAY-SELFLIVENESS.md`.
+- **Fix:** quota and `peers` reads run from a neutral temp directory; a probe that still writes into the project folder is BLOCKED (fail-closed); bridge peers with `cwd` in the project (busy/idle/unknown) add protection. Nothing is excluded by size, keyword or age. 11 new negative-control tests, 382 pass.
+- **Logs:** `relay-watch-evidence.jsonl`, `relay-watch-run.log`, `stop-gate-evidence.jsonl` untracked and ignored (local kept, no history rewrite).
+- **Schedule:** paused during the repair, re-enabled afterwards; permissions unchanged.
+- **Not verified:** first autonomous handover in the real environment. It needs all Claude/Codex sessions on this project idle past the lease TTL and 1800 s; watch the local evidence file.
+## 2026-12-12 15:45 — quant comparison, long context and MTP A/B done for Q2_K_XL; Q4 not feasible
+
+- **Working config (recommended for now):** UD-Q2_K_XL or UD-Q3_K_XL, `-c 8192 --jinja --parallel 1 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --fit off --cache-ram 0 --n-cpu-moe 18` (Q2; 24 for Q3), probe flag `--trim-load`. Speeds and quality in `docs/q4d/REGISTRY.md` E015-E024; digests in `docs/q4d/evidence/`.
+- **Key findings:** VRAM counts toward Windows commit (limit 55.7 GB, baseline 66%) so VRAM is capped near 10-12 GB by the 90% stop; llama-server's default 8 GiB prompt cache made commit creep, `--cache-ram 0` fixes it; `--trim-load` keeps Available RAM honest while loading.
+- **Quality (39 items, one run):** Q4 36, Q3 36, IQ3 34, Q2 34; hard multi-step set 12, 10, 9, 8 of 13. Q4 only runs short prompts inside the guard (13-18 tok/s).
+- **Long context, Q2:** filled 16K/32K/64K/128K, needle found each time; TTFT 19 s / 73 s / 171 s / 423 s; 128K commit 89.1%.
+- **MTP (last, as ordered):** +31-39% tok/s at ncmoe 27 with 65-100% draft acceptance; costs about 2 GB VRAM, so it needs more experts on CPU.
+- **Not done:** repeats for variance; KV cache quantisation, batch/ubatch, thread tuning; quality at long context; Q3/IQ3 long context; agent comparison vs Qwen3.8-Coder (Q4D-09); migration recommendation (Q4D-10, needs the owner).
+- **Relay:** enabled; every tick so far skipped (live sessions). First autonomous relay not yet observed.
+
+## 2026-12-12 15:00 — Qwen4 is usable on this machine at Q2_K_XL and Q3_K_XL
+
+- **Result (E015-E017, local evidence, digests in `docs/q4d/evidence/`):** UD-Q2_K_XL with `--n-cpu-moe 18 --fit off --trim-load`, ctx 8192: PASS, 33-35 tok/s, TTFT under 1 s, 5217-token prompt in 8.2 s (UD-Q4_K_XL all on GPU: 4 tok/s, 113 s), zh-TW, JSON, tool call pass, no paging. UD-Q3_K_XL `--n-cpu-moe 22`: PASS, 25-28 tok/s, commit max 89.8% (tight). UD-Q4_K_XL `--n-cpu-moe 28`: ABORTED by the guard on the long prompt; not feasible.
+- **Why placement works:** VRAM allocations count toward Windows commit (limit 55.7 GB, baseline 66%), so VRAM use is capped near 11-12 GB by the 90% stop; the rest of the experts stay file-mapped on the CPU. `--trim-load` (probe flag) keeps Available RAM honest during loading.
+- **Not yet known:** answer quality of the lower quants (speed alone is not success). IQ3_XXS still downloading. Next: quality comparison on identical prompts, then ctx 16K/32K, then MTP A/B last.
+- **Exact next action:** when `UD-IQ3_XXS` shows a `.verified` stamp, `python scripts/q4d_probe.py iq3xxs-ncmoe20-8k --ctx 8192 --trim-load --model <IQ3 shard 1> --limit preflight_max_commit_pct=75 -- --n-cpu-moe 20 --fit off`. Then design a fixed quality set (same prompts/sampling for every quant) before any quant is recommended.
+
+## 2026-12-12 14:30 — PR #1 was merged by the owner; work continues on feature/qwen4-quant-tests (Draft PR #2)
+
+- **PR #1 is MERGED** (owner, 06:30Z, merge commit cc70398). I did not merge it. A merged PR cannot go back to draft; new work is on `feature/qwen4-quant-tests` with Draft PR #2. Never merge either from here.
+- **Done this round:** guard negative controls (NaN, inf, zero commit limit, missing paging counters; 28 guard tests); 21 raw evidence files untracked (local copies kept); `main` raw-evidence inventory in `docs/q4d/EVIDENCE-PRIVACY.md` (no credentials or e-mail, only user names in paths).
+- **Downloads:** UD-Q3_K_XL verified; UD-Q2_K_XL and UD-IQ3_XXS resuming after DNS/TLS drops (`python scripts/q4d_fetch.py model-q2kxl model-iq3xxs`). Shard 2 (engram) already copied into all three folders with stamps.
+- **Test order (user):** Q2_K_XL, then IQ3_XXS, then Q3_K_XL, Q4_K_XL stays as the reference. Same runtime b13171, same prompts, `--ctx`, temperature 0 and `scripts/q4d_probe.py` for each. Stability, zh-TW, JSON, tool call first; then larger context; MTP A/B last. An ABORTED run's tokens/s is never sustained performance.
+- **Relay:** enabled, ticks every 20 min, all skipped so far because live sessions exist; the first autonomous relay has not happened yet.
+
 ## 2026-12-12 12:05 — Resource Safety Guard built and verified; evidence privacy changed
 
 - **Decisions received (user, 2026-12-12):** build and verify a resource guard before any more inference; one configuration at a time, small context, no MTP; relay Option A, limited enabling allowed only after the checklist, no Windows GPU stress runs by relay yet; raw evidence no longer pushed (see `docs/q4d/EVIDENCE-PRIVACY.md`); no history rewrite, no force-push, no deletion.
@@ -687,3 +754,4 @@ Install nothing until that choice is made, and do not run two competing stacks.
   weakening the sandbox; do not.
 - The research tree carries no automated tests of its own beyond
   `Test-V2Syntax.ps1`. The scripts were validated by execution, not unit tests.
+

@@ -5,6 +5,7 @@ behaviour was verified by running them. These tests pin the properties that
 must not silently regress later -- the ones a careless edit would remove.
 """
 import json
+import os
 import re
 import unittest
 from pathlib import Path
@@ -121,6 +122,78 @@ class NativeSessionHeartbeat(unittest.TestCase):
             for path in (project / "s.jsonl", rollout):
                 os.utime(path, (0, 0))
             self.assertEqual(self.watch.native_writers(r"D:\x-y", home), set())
+
+
+class MonitoringIsNotDevelopment(unittest.TestCase):
+    """Quota monitoring must neither look like a developer nor hide one."""
+
+    PEERS = ("You are \"claude-x\" (broker: no).\n3 other peer(s) online:\n"
+             "- claude-Local-LLM-Lab (claude, v1, busy, direct messages wake this "
+             "session, up 1h) cwd=D:\\Local-LLM-Lab session=abc\n"
+             "- codex-Local-LLM-Lab (codex, v1, idle, direct messages wake this "
+             "session, up 1h) cwd=D:\\Local-LLM-Lab\\sub session=def\n"
+             "- claude-Local-LLM-Lab2 (claude, v1, activity unknown (no busy/idle "
+             "report), up 1h) cwd=D:\\Local-LLM-Lab2\n"
+             "- claude-probe (claude, v1, idle, up 1s) cwd=C:\\Temp\\llmlab-relay-quota-probe\n")
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import relay_watch
+        self.watch = relay_watch
+
+    def test_the_quota_probe_runs_outside_the_repository(self):
+        seen = {}
+
+        def fake_run(argv, **kw):
+            seen.update(kw)
+            return type("R", (), {"stdout": "VERDICT=PASS", "returncode": 0})()
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"BRIDGE_PLUGIN_ROOT": "x"}), \
+                mock.patch.object(self.watch.subprocess, "run", fake_run):
+            self.watch.bridge_call("usage_limits")
+        cwd = Path(seen["cwd"]).resolve()
+        self.assertNotIn(ROOT.resolve(), [cwd, *cwd.parents])
+
+    def test_a_probe_that_still_writes_into_the_project_is_refused(self):
+        from unittest import mock
+        names = iter([set(), {"new.jsonl"}])
+        with mock.patch.object(self.watch, "transcript_names", lambda *a, **k: next(names)), \
+                mock.patch.object(self.watch, "bridge_call", lambda *a, **k: ("ok", None)):
+            text, read_at, problem = self.watch.read_quota()
+        self.assertIsNone(text)
+        self.assertIn("not isolated", problem)
+
+    def test_an_isolated_probe_leaves_the_quota_reading_usable(self):
+        from unittest import mock
+        with mock.patch.object(self.watch, "transcript_names", lambda *a, **k: {"a.jsonl"}), \
+                mock.patch.object(self.watch, "bridge_call", lambda *a, **k: ("ok", None)):
+            text, read_at, problem = self.watch.read_quota()
+        self.assertEqual((text, problem), ("ok", None))
+        self.assertIsNotNone(read_at)
+
+    def test_monitoring_alone_does_not_block_a_handover(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as home:
+            (Path(home) / ".claude" / "projects" / "C--tmp-llmlab-relay-quota-probe").mkdir(parents=True)
+            (Path(home) / ".claude" / "projects" / "C--tmp-llmlab-relay-quota-probe" / "s.jsonl").write_text("{}")
+            self.assertEqual(self.watch.native_writers(r"D:\x-y", home), set())
+        probe_only = "- claude-probe (claude, v1, idle, up 1s) cwd=C:\\Temp\\llmlab-relay-quota-probe"
+        self.assertEqual(self.watch.peer_writers(probe_only, r"D:\Local-LLM-Lab"), {})
+
+    def test_real_sessions_stay_protected_in_every_state(self):
+        found = self.watch.peer_writers(self.PEERS, r"D:\Local-LLM-Lab")
+        self.assertEqual(sorted(found), ["claude", "codex"])
+        self.assertEqual(found["claude"], ["claude-Local-LLM-Lab:busy"])
+        self.assertEqual(found["codex"], ["codex-Local-LLM-Lab:idle"])
+
+    def test_an_unknown_state_peer_in_the_project_still_blocks(self):
+        text = "- claude-a (claude, v1, activity unknown (no busy/idle report), up 1h) cwd=D:\\Local-LLM-Lab"
+        self.assertEqual(self.watch.peer_writers(text, r"D:\Local-LLM-Lab"),
+                         {"claude": ["claude-a:unknown"]})
+
+    def test_a_sibling_directory_with_the_same_prefix_is_not_the_project(self):
+        text = "- claude-b (claude, v1, busy, up 1h) cwd=D:\\Local-LLM-Lab2"
+        self.assertEqual(self.watch.peer_writers(text, r"D:\Local-LLM-Lab"), {})
 
 
 class WindowBudget(unittest.TestCase):

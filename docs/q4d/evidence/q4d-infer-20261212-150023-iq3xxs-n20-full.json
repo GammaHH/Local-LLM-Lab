@@ -1,0 +1,149 @@
+{
+  "experiment": "q4d-infer-20261212-150023-iq3xxs-n20-full",
+  "verdict": "ABORTED",
+  "ctx": 8192,
+  "load_s": 8.3,
+  "trim_load": true,
+  "git": "66c0a78a7c9d3e62398f1ca86f9954215b1fa612",
+  "model_sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30",
+  "guard_abort": "commit 90.2% above 90.0%",
+  "error": "ConnectionResetError(10054, '遠端主機已強制關閉一個現存的連線。', None, 10054, None)",
+  "limits": {
+    "min_available_gb": 3.0,
+    "max_commit_pct": 90.0,
+    "max_gpu_c": 85.0,
+    "page_out_per_s": 1000.0,
+    "page_out_window_s": 10,
+    "page_in_per_s": 20000.0,
+    "page_in_window_s": 20,
+    "page_in_low_ram_gb": 5.0,
+    "max_missing_samples": 3,
+    "max_sample_age_s": 10.0,
+    "max_runtime_s": 900.0,
+    "preflight_min_available_gb": 8.0,
+    "preflight_max_commit_pct": 75.0
+  },
+  "server_flags": [
+    "-m",
+    "--host",
+    "--port",
+    "8091",
+    "-c",
+    "8192",
+    "--jinja",
+    "--parallel",
+    "1",
+    "--load-mode",
+    "--lazy-mode",
+    "-ot",
+    "--n-cpu-moe",
+    "20",
+    "--fit",
+    "--cache-ram",
+    "0"
+  ],
+  "build": "b13171-88405c1af",
+  "cold": {
+    "ttft_s": 0.75,
+    "prompt_n": 34,
+    "prompt_per_second": 45.62723355373076,
+    "predicted_n": 200,
+    "predicted_per_second": 29.13646686517532
+  },
+  "warm": {
+    "ttft_s": 0.423,
+    "prompt_n": 34,
+    "prompt_per_second": 80.88305262156246,
+    "predicted_n": 200,
+    "predicted_per_second": 29.658527512233768
+  },
+  "warm_new": {
+    "ttft_s": 0.43,
+    "prompt_n": 31,
+    "prompt_per_second": 72.51461988304094,
+    "predicted_n": 200,
+    "predicted_per_second": 28.086271994797123
+  },
+  "resources": {
+    "load": {
+      "seconds": 8.3,
+      "committed_bytes": 51488387072.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 13024944128.0,
+      "pages_input_per_s": 1389219.5,
+      "pages_input_per_s_mean": 205031.5,
+      "pages_output_per_s": 72.7,
+      "pages_output_per_s_mean": 10.4,
+      "pagefile_used_pct": 25.3,
+      "disk_read_bytes_per_s": 5117621361.0,
+      "vram_mib": 11555,
+      "gpu_c": 56
+    },
+    "cold": {
+      "seconds": 6.4,
+      "committed_bytes": 52789121024.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 16189218816.0,
+      "pages_input_per_s": 24084.3,
+      "pages_input_per_s_mean": 6863.3,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 25.1,
+      "disk_read_bytes_per_s": 98646112.9,
+      "vram_mib": 11656,
+      "gpu_c": 60
+    },
+    "warm": {
+      "seconds": 5.3,
+      "committed_bytes": 52728537088.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 16137711616.0,
+      "pages_input_per_s": 645.6,
+      "pages_input_per_s_mean": 362.8,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 25.1,
+      "disk_read_bytes_per_s": 2495072.5,
+      "vram_mib": 11656,
+      "gpu_c": 61
+    },
+    "warm_new": {
+      "seconds": 6.4,
+      "committed_bytes": 52735586304.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 15371083776.0,
+      "pages_input_per_s": 907.5,
+      "pages_input_per_s_mean": 539.8,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 25.1,
+      "disk_read_bytes_per_s": 3647585.4,
+      "vram_mib": 11656,
+      "gpu_c": 62
+    },
+    "long_prompt": {
+      "seconds": 7.5,
+      "committed_bytes": 53978140672.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 13786054656.0,
+      "pages_input_per_s": 20417.2,
+      "pages_input_per_s_mean": 9311.8,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 25.1,
+      "disk_read_bytes_per_s": 83512404.1,
+      "vram_mib": 11680,
+      "gpu_c": 64
+    }
+  },
+  "cleanup": {
+    "server_gone": true,
+    "port_free": true,
+    "no_server_left": true
+  },
+  "local_files_sha256": {
+    "result.json": "d92734b72edeea458a70a0bc56e155074aa863354452620174baa5ad7a4b00a5",
+    "samples.jsonl": "83629f2f869a21ef2557b5e11af01ba308ec1303befecf470db8828694d431a9",
+    "server.log": "c87ba9f62afb85d48b40d967192baf07db146b402825c45b347c3f52cd09d6e8"
+  }
+}

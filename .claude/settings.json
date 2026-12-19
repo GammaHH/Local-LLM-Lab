@@ -27,6 +27,20 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 60,
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/scripts/ownership_guard_launch.mjs"
+            ]
+          }
+        ]
+      }
     ]
   }
 }

@@ -1,0 +1,201 @@
+{
+  "experiment": "q4d-infer-20261212-150114-iq3xxs-n23-full",
+  "verdict": "PASS",
+  "ctx": 8192,
+  "load_s": 5.1,
+  "trim_load": true,
+  "git": "66c0a78a7c9d3e62398f1ca86f9954215b1fa612",
+  "model_sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30",
+  "limits": {
+    "min_available_gb": 3.0,
+    "max_commit_pct": 90.0,
+    "max_gpu_c": 85.0,
+    "page_out_per_s": 1000.0,
+    "page_out_window_s": 10,
+    "page_in_per_s": 20000.0,
+    "page_in_window_s": 20,
+    "page_in_low_ram_gb": 5.0,
+    "max_missing_samples": 3,
+    "max_sample_age_s": 10.0,
+    "max_runtime_s": 900.0,
+    "preflight_min_available_gb": 8.0,
+    "preflight_max_commit_pct": 75.0
+  },
+  "server_flags": [
+    "-m",
+    "--host",
+    "--port",
+    "8091",
+    "-c",
+    "8192",
+    "--jinja",
+    "--parallel",
+    "1",
+    "--load-mode",
+    "--lazy-mode",
+    "-ot",
+    "--n-cpu-moe",
+    "23",
+    "--fit",
+    "--cache-ram",
+    "0"
+  ],
+  "build": "b13171-88405c1af",
+  "cold": {
+    "ttft_s": 0.775,
+    "prompt_n": 34,
+    "prompt_per_second": 44.7328396932906,
+    "predicted_n": 200,
+    "predicted_per_second": 29.98142055887778
+  },
+  "warm": {
+    "ttft_s": 0.518,
+    "prompt_n": 34,
+    "prompt_per_second": 68.95782417783006,
+    "predicted_n": 200,
+    "predicted_per_second": 22.96861632900108
+  },
+  "warm_new": {
+    "ttft_s": 0.64,
+    "prompt_n": 31,
+    "prompt_per_second": 50.29438438862309,
+    "predicted_n": 200,
+    "predicted_per_second": 21.93256540698796
+  },
+  "long_prompt": {
+    "ttft_s": 11.888,
+    "prompt_n": 5217,
+    "prompt_per_second": 439.82302876958556,
+    "predicted_n": 21,
+    "predicted_per_second": 20.265847386009675
+  },
+  "behaviour": {
+    "traditional_chinese": true,
+    "json": true,
+    "tool_call": true
+  },
+  "quality": {
+    "total": "34/39",
+    "by_category": {
+      "arithmetic": "6/6",
+      "reading": "4/4",
+      "logic": "3/3",
+      "extraction": "3/3",
+      "zh-TW": "4/4",
+      "hard": "9/13",
+      "hard-json": "1/1",
+      "hard-zh-TW": "1/1",
+      "tool_call": "3/4"
+    }
+  },
+  "resources": {
+    "load": {
+      "seconds": 4.2,
+      "committed_bytes": 49144545280.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 18308231168.0,
+      "pages_input_per_s": 152.6,
+      "pages_input_per_s_mean": 65.5,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 25.1,
+      "disk_read_bytes_per_s": 623158.7,
+      "vram_mib": 10144,
+      "gpu_c": 51
+    },
+    "cold": {
+      "seconds": 6.3,
+      "committed_bytes": 51094298624.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 15816196096.0,
+      "pages_input_per_s": 319.4,
+      "pages_input_per_s_mean": 98.8,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 25.1,
+      "disk_read_bytes_per_s": 1308354.5,
+      "vram_mib": 10736,
+      "gpu_c": 52
+    },
+    "warm": {
+      "seconds": 8.7,
+      "committed_bytes": 52615405568.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 15263068160.0,
+      "pages_input_per_s": 1225.3,
+      "pages_input_per_s_mean": 360.3,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 25.1,
+      "disk_read_bytes_per_s": 5071172.3,
+      "vram_mib": 10736,
+      "gpu_c": 50
+    },
+    "warm_new": {
+      "seconds": 8.7,
+      "committed_bytes": 52572360704.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 14304378880.0,
+      "pages_input_per_s": 476.6,
+      "pages_input_per_s_mean": 346.6,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 25.1,
+      "disk_read_bytes_per_s": 1901652.8,
+      "vram_mib": 10736,
+      "gpu_c": 47
+    },
+    "long_prompt": {
+      "seconds": 11.9,
+      "committed_bytes": 52767592448.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 13089976320.0,
+      "pages_input_per_s": 939.2,
+      "pages_input_per_s_mean": 189.5,
+      "pages_output_per_s": 1809.7,
+      "pages_output_per_s_mean": 150.8,
+      "pagefile_used_pct": 25.1,
+      "disk_read_bytes_per_s": 3897320.1,
+      "vram_mib": 10744,
+      "gpu_c": 54
+    },
+    "quality": {
+      "seconds": 80.0,
+      "committed_bytes": 52772413440.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 12442238976.0,
+      "pages_input_per_s": 4727.5,
+      "pages_input_per_s_mean": 776.1,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 25.1,
+      "disk_read_bytes_per_s": 15353876.3,
+      "vram_mib": 10764,
+      "gpu_c": 50
+    },
+    "behaviour": {
+      "seconds": 5.3,
+      "committed_bytes": 51250475008.0,
+      "commit_limit_bytes": 59809648640.0,
+      "available_bytes": 12538384384.0,
+      "pages_input_per_s": 1099.4,
+      "pages_input_per_s_mean": 581.8,
+      "pages_output_per_s": 0.0,
+      "pages_output_per_s_mean": 0.0,
+      "pagefile_used_pct": 25.1,
+      "disk_read_bytes_per_s": 4474296.5,
+      "vram_mib": 10764,
+      "gpu_c": 51
+    }
+  },
+  "cleanup": {
+    "server_gone": true,
+    "port_free": true,
+    "no_server_left": true
+  },
+  "local_files_sha256": {
+    "result.json": "58725af2087b1a2da1484556017fa22e12481c1f8180c15b0d7d0b3ab060b10c",
+    "samples.jsonl": "57d98a6b6f62674d45d4cf54eda51ac44bd978f4dbdb93b8072c4d6cb8526490",
+    "server.log": "0c8c58551a28922019a31f3c63dab05b4b62a6b15293f10571bac8e149a4ee2e"
+  }
+}
