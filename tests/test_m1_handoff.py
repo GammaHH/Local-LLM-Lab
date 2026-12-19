@@ -227,7 +227,11 @@ class Porcelain(unittest.TestCase):
             root = Path(td)
 
             def command(*args):
-                return subprocess.run([git, *args], cwd=root, capture_output=True, check=True, timeout=10).stdout
+                # Preserve empty Git config values after Windows test env restoration.
+                result = subprocess.run([git, *args], cwd=root, capture_output=True, timeout=10,
+                                        env=dict(os.environ))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return result.stdout
 
             command("init")
             (root / "origin (資料).txt").write_bytes(b"fixture")
