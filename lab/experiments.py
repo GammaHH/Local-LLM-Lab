@@ -7,14 +7,18 @@ Rules enforced here:
 
 import hashlib
 import json
+import math
+import re
 import time
+import uuid
 
 from . import __version__
+from .environment import configuration_digest, provenance
 from .evaluator import ERROR, FAIL, NO_CODE, PASS, TIMEOUT, evaluate
 from .extract import extract_code
 from .llamacpp_client import LlamaCppClient
 from .ollama_client import OllamaClient, OllamaError
-from .runlog import RunLog, base_env, now_iso
+from .runlog import RunLog, SourceRejected, base_env, complete_m1, now_iso, read_m1
 from .sandbox import docker_image_id, run_tests
 from .tasks import build_messages, prompt_hash
 
@@ -209,19 +213,93 @@ def write_report(run, env, summary, status, note=""):
                   "| task | feedback level | attempted | fixed | fix rate | mean wall s |", "|---|---|---|---|---|---|"]
         for t, lvl, v in sc_rows:
             lines.append(f"| {t} | {lvl} | {v['attempted']} | {v['fixed']} | {v['fix_rate']} | {v['mean_wall_s']} |")
-    (run.dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with (run.dir / "report.md").open("x", encoding="utf-8") as report:
+        report.write("\n".join(lines) + "\n")
 
 
-def run_experiment(cfg, student_name, tasks, k, sandbox_mode, kind, levels=(), from_records=None):
+def _source_records(cfg, student, tasks, k, mode, current, path, paired):
+    meta, records, reference = read_m1(path, current.roots["experiments"], paired)
+    model = cfg["students"][student]
+    digest = meta.get("model_digest")
+    if (meta.get("instance_id") != current.instance_id or meta.get("student") != student
+            or meta.get("model") != model["model"] or meta.get("backend") != model.get("backend", "ollama")
+            or not isinstance(digest, str) or not re.fullmatch(r"(?:sha256:)?[a-fA-F0-9]{64}", digest)
+            or meta.get("configuration_sha256") != configuration_digest(cfg, current)
+            or meta.get("config") != {key: value for key, value in cfg.items() if not key.startswith("_")}
+            or meta.get("sandbox_mode") != mode):
+        raise SourceRejected("incompatible_source")
+    by_id = {task.task_id: task for task in tasks}
+    if (not tasks or len(by_id) != len(tasks) or meta.get("tasks") != list(by_id)
+            or type(meta.get("k")) is not int or meta["k"] != k or k < 1):
+        raise SourceRejected("incompatible_tasks_or_k")
+    if len(records) != len(by_id) * k:
+        raise SourceRejected("attempt_count")
+    expected = {f"{tid}#initial#{index}": (task, index)
+                for tid, task in by_id.items() for index in range(k)}
+    for row in records:
+        aid = row.get("attempt_id") if isinstance(row, dict) else None
+        if not isinstance(aid, str) or aid not in expected:
+            raise SourceRejected("unexpected_attempt")
+        task, index = expected.pop(aid)
+        messages = build_messages(task)
+        seed = cfg["sampling"]["seed_base"] + index
+        options = {**(model.get("options") or {}), "seed": seed}
+        expected_fields = dict(task_id=task.task_id, phase="initial", student=student, model=model["model"],
+                               attempt_index=index, seed=seed, options=options, messages=messages,
+                               prompt_hash=prompt_hash(messages), test_file_hash=task.file_hash(task.test_file))
+        verdict, metrics = row.get("verdict"), row.get("inference_metrics")
+        if (any(row.get(key) != value for key, value in expected_fields.items())
+                or type(row.get("attempt_index")) is not int or type(row.get("seed")) is not int
+                or row.get("status") not in (PASS, FAIL, NO_CODE, TIMEOUT)
+                or not isinstance(row.get("response"), str) or "reused_from" in row
+                or not isinstance(verdict, dict) or verdict.get("status") != row["status"]
+                or not isinstance(metrics, dict)):
+            raise SourceRejected("attempt_content")
+        failed = verdict.get("failed_tests", [])
+        if not isinstance(failed, list) or any(
+                not isinstance(item, dict) or not isinstance(item.get("name"), str)
+                or not isinstance(item.get("excerpt"), str) for item in failed):
+            raise SourceRejected("attempt_verdict")
+        for key in ("wall_s", "eval_count", "prompt_eval_count"):
+            value = metrics.get(key)
+            if key not in metrics or (value is None and key == "wall_s") or (
+                    value is not None and (type(value) not in (int, float) or not 0 <= value < math.inf)):
+                raise SourceRejected("attempt_metrics")
+    return records, reference
+
+
+def run_experiment(cfg, student_name, tasks, k, sandbox_mode, kind, levels=(), *,
+                   current=None, source=None, paired=None, invocation=None):
     student_cfg = cfg["students"][student_name]
+    from_records, reference = None, None
+    if source is not None:
+        if not current or kind != "m2":
+            raise SourceRejected("source_mode")
+        from_records, reference = _source_records(cfg, student_name, tasks, k, sandbox_mode, current, source, paired)
     client = make_client(cfg, student_cfg)
-    run = RunLog(kind, student_name)
+    verified_env = None
+    if reference:
+        # Compare the currently installed weights before any chat or M2 output.
+        try:
+            verified_env = collect_env(cfg, client, student_cfg, sandbox_mode)
+        except (InfraError, OllamaError, OSError, ValueError) as exc:
+            raise SourceRejected("model_unverifiable") from exc
+        if verified_env.get("model_digest") != reference["model_digest"]:
+            raise SourceRejected("model_digest_changed")
+    run = RunLog(kind, student_name, current.roots["experiments"] if current else None)
+    invocation = invocation or uuid.uuid4().hex
     env = {"harness_version": __version__, "git": {"commit": None, "dirty": None}}
     records, status, note = [], "INCOMPLETE", ""
     t0 = time.perf_counter()
     try:
-        env = collect_env(cfg, client, student_cfg, sandbox_mode)
+        env = verified_env or collect_env(cfg, client, student_cfg, sandbox_mode)
+        if current:
+            env.update(provenance(cfg, current))
+            env["instance_id"] = current.instance_id
         env["kind"] = kind
+        env.update(run_id=run.run_id, invocation_id=invocation, student=student_name)
+        if reference:
+            env["m1_source"] = reference
         env["k"] = k
         env["tasks"] = [t.task_id for t in tasks]
         env["feedback_levels"] = list(levels)
@@ -231,11 +309,7 @@ def run_experiment(cfg, student_name, tasks, k, sandbox_mode, kind, levels=(), f
         task_by_id = {t.task_id: t for t in tasks}
 
         if from_records is not None:
-            initial = [r for r in from_records if r["phase"] == "initial" and r["task_id"] in task_by_id
-                       and r["model"] == student_cfg["model"]]
-            if not initial:
-                raise InfraError("--from-run has no initial attempts for this student/tasks")
-            for r in initial:
+            for r in from_records:
                 r = dict(r, reused_from=r.get("attempt_id"))
                 run.append(r)
                 records.append(r)
@@ -288,4 +362,6 @@ def run_experiment(cfg, student_name, tasks, k, sandbox_mode, kind, levels=(), f
         run.write_json("summary.json", result)
         write_report(run, env, summary, status, note)
         print(f"run {run.run_id}: {status} -> {run.dir}", flush=True)
+    if kind == "m1" and current and status == "COMPLETED":
+        complete_m1(run, invocation)
     return run, status
