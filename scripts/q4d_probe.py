@@ -83,6 +83,25 @@ def gpu():
         return {}
 
 
+def trim_working_set(pid):
+    """Ask Windows to move the server's clean mapped pages to the standby list.
+
+    Weights uploaded to the GPU stay mapped in the process, so Available RAM
+    falls by the size of the upload although the pages are clean file cache and
+    cost nothing to drop. Only used while loading (--trim-load); the effect on
+    RAM is recorded in the samples, and the same flag is used for every quant.
+    """
+    k32, psapi = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("psapi")
+    k32.OpenProcess.restype = wintypes.HANDLE
+    handle = k32.OpenProcess(0x0400 | 0x0100, False, pid)  # QUERY_INFORMATION | SET_QUOTA
+    if not handle:
+        return False
+    try:
+        return bool(psapi.EmptyWorkingSet(handle))
+    finally:
+        k32.CloseHandle(handle)
+
+
 def kill_tree(pid):
     """Stop the server this run started, and its children, by pid only."""
     subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True)
@@ -199,7 +218,7 @@ def ask(content, **extra):
 def behaviour():
     results = {}
     zh = ask("請用繁體中文兩句話說明什麼是記憶體分頁。")["message"]["content"]
-    simplified = [c for c in "内存页这时间说话为会应对发" if c in zh]
+    simplified = [c for c in "内页这时间说话为会应对发" if c in zh]
     results["traditional_chinese"] = {"pass": bool(zh) and not simplified,
                                       "simplified_chars": simplified, "text": zh}
     raw = ask('Return a JSON object with keys "city" (Taipei) and "population" (a number).',
@@ -225,6 +244,26 @@ def behaviour():
     return results
 
 
+def quality():
+    """Run the fixed set; keep every raw answer in result.json (local only)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import q4d_quality_set as qs
+    rows, by_cat = [], {}
+    for cat, prompt, check in qs.TASKS:
+        text = ask(prompt, max_tokens=300)["message"]["content"] or ""
+        ok = bool(check(text))
+        rows.append({"category": cat, "prompt": prompt, "pass": ok, "answer": text[:400]})
+        by_cat.setdefault(cat, []).append(ok)
+    for prompt, name, key, value in qs.TOOL_TASKS:
+        choice = ask(prompt, tools=qs.TOOLS)
+        ok = qs.grade_tool(choice, name, key, value)
+        rows.append({"category": "tool_call", "prompt": prompt, "pass": ok,
+                     "answer": json.dumps(choice["message"].get("tool_calls"))[:300]})
+        by_cat.setdefault("tool_call", []).append(ok)
+    return {"items": rows, "by_category": {c: f"{sum(v)}/{len(v)}" for c, v in by_cat.items()},
+            "total": f"{sum(r['pass'] for r in rows)}/{len(rows)}"}
+
+
 def main():
     argv = sys.argv[1:]
     extra = argv[argv.index("--") + 1:] if "--" in argv else []
@@ -232,6 +271,13 @@ def main():
     ap.add_argument("name")
     ap.add_argument("--ctx", type=int, default=8192)
     ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--trim-load", action="store_true",
+                    help="trim the server's working set once a second until it is healthy")
+    ap.add_argument("--fill", type=int, default=0, metavar="TOKENS",
+                    help="after the quick requests, send a prompt of about this many tokens "
+                         "with a needle in the middle and check it is retrieved")
+    ap.add_argument("--quality", action="store_true",
+                    help="also run the fixed quality set (scripts/q4d_quality_set.py)")
     ap.add_argument("--quick", action="store_true",
                     help="two short requests only: no long prompt, no behaviour checks")
     ap.add_argument("--limit", action="append", default=[], metavar="KEY=VALUE",
@@ -253,6 +299,7 @@ def main():
         setattr(limits, key, type(getattr(limits, key))(value))
     guard = Guard(limits)
     result["limits"] = limits.as_dict()
+    result["trim_load"] = args.trim_load
     baseline = {**Pdh().read(), **gpu()}
     result["baseline"] = baseline
     refusal = guard.preflight(baseline)
@@ -285,6 +332,8 @@ def main():
         while True:
             if sampler.abort:
                 raise RuntimeError(f"guard abort: {sampler.abort}")
+            if args.trim_load:
+                trim_working_set(server.pid)
             if server.poll() is not None:
                 raise RuntimeError(f"llama-server exited {server.returncode} during load")
             if time.time() - start > 900:
@@ -293,7 +342,7 @@ def main():
                 urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=5)
                 break
             except OSError:
-                time.sleep(2)
+                time.sleep(0.5 if args.trim_load else 2)
         result["load_s"] = round(time.time() - start, 1)
         with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/props", timeout=10) as r:
             result["build_info"] = json.loads(r.read()).get("build_info")
@@ -309,6 +358,21 @@ def main():
             sampler.phase = label
             result[label] = timed(prompt, n)
             print(label, result[label]["ttft_s"], result[label]["timings"], flush=True)
+        if args.fill:
+            sampler.phase = "fill"
+            lines = max(10, int(args.fill / 17.4))
+            body = [f"{i}. 第 {i} 項的狀態是待處理。" for i in range(lines)]
+            body[lines // 2] = f"{lines // 2}. 這一項的通關密碼是 7319。"
+            prompt = ("以下是一份編號清單。\n" + "\n".join(body)
+                      + "\n請只回答清單中提到的通關密碼。")
+            r = timed(prompt, 16)
+            r["needle_found"] = "7319" in r["text"]
+            result["fill"] = r
+            print("fill", args.fill, r["ttft_s"], r["timings"].get("prompt_n"),
+                  r["needle_found"], flush=True)
+        if args.quality:
+            sampler.phase = "quality"
+            result["quality"] = quality()
         if args.quick:
             result["verdict"] = "PARTIAL"  # speed/memory only; behaviour not checked
         else:

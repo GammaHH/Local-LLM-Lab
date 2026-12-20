@@ -29,12 +29,13 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from lab import ownership, quota_relay  # noqa: E402
+from lab import ownership, quota_relay, session_liveness  # noqa: E402
 
 STATE = ROOT / ".claude" / "relay-watch-state.json"
 EVIDENCE = ROOT / "reports" / "relay-watch-evidence.jsonl"
@@ -74,21 +75,100 @@ def write_state(state):
     os.replace(tmp, STATE)
 
 
-def read_quota():
-    """Live quota through the bridge's own MCP server. (text, read_at) or None."""
+# Monitoring must not look like development. The bridge's usage_limits runs a
+# `claude /usage` child in ITS working directory, and Claude Code records every
+# such run as a transcript under that directory's project folder. Run from the
+# project root, each quota read wrote a fresh transcript into this project's own
+# folder, and native_writers() then took it for a live developer (controlled
+# probe, reports/relay-selfliveness-*). So the probe runs from a neutral
+# directory outside the repository, and a transcript still appearing in the
+# project folder during a probe is treated as a failure of that isolation,
+# never as something to filter by size, keyword or age.
+PROBE_CWD = Path(tempfile.gettempdir()) / "llmlab-relay-quota-probe"
+SOURCE_AGENTS = ("claude", "codex", "opencode", "antigravity", "muse")
+
+
+def project_transcript_dir(root=ROOT, home=None):
+    slug = re.sub(r"[^A-Za-z0-9]", "-", str(root))
+    return Path(home or Path.home()) / ".claude" / "projects" / slug
+
+
+def transcript_names(root=ROOT, home=None):
+    d = project_transcript_dir(root, home)
+    try:
+        return {p.name for p in d.glob("*.jsonl")}
+    except OSError:
+        return set()
+
+
+def bridge_call(tool, timeout=240):
+    """Run one bridge tool through the MCP probe from the neutral directory."""
     probe = ROOT / "scripts" / "mcp_probe.py"
     env = dict(os.environ)
     if not env.get("BRIDGE_PLUGIN_ROOT"):
-        return (None, None, "BRIDGE_PLUGIN_ROOT is unset")
+        return (None, "BRIDGE_PLUGIN_ROOT is unset")
+    env["MCP_TOOL"] = tool
+    env["MCP_MAX_CHARS"] = "60000"  # a cut-off peer list would hide a real session
+    PROBE_CWD.mkdir(parents=True, exist_ok=True)
     try:
         r = subprocess.run([sys.executable, "-I", str(probe)], capture_output=True,
-                           text=True, timeout=240, env=env, encoding="utf-8",
-                           errors="replace")
+                           text=True, timeout=timeout, env=env, encoding="utf-8",
+                           errors="replace", cwd=str(PROBE_CWD))
     except subprocess.TimeoutExpired:
-        return (None, None, "the quota probe timed out")
+        return (None, f"the {tool} probe timed out")
     if "VERDICT=PASS" not in (r.stdout or ""):
-        return (None, None, "the quota probe did not report PASS")
-    return (r.stdout, time.time(), None)
+        return (None, f"the {tool} probe did not report PASS")
+    return (r.stdout, None)
+
+
+def read_quota():
+    """Live quota through the bridge's own MCP server. (text, read_at, problem)."""
+    before = transcript_names()
+    text, problem = bridge_call("usage_limits")
+    leaked = sorted(transcript_names() - before)
+    if leaked:
+        return (None, None, f"the quota probe wrote {len(leaked)} transcript(s) into "
+                "the project's own folder; monitoring is not isolated, so it cannot "
+                "be told apart from a developer")
+    if problem:
+        return (None, None, problem)
+    return (text, time.time(), None)
+
+
+PEER_LINE = re.compile(r"^- (?P<name>\S+) \((?P<agent>[a-z]+), (?P<meta>.*?)\) "
+                       r"cwd=(?P<cwd>.*?)(?: session=(?P<session>\S+))?\s*$")
+
+
+def parse_peers(text):
+    """Peers as {name, agent, state, cwd}; state is busy, idle or unknown."""
+    peers = []
+    for line in (text or "").splitlines():
+        m = PEER_LINE.match(line.strip())
+        if not m:
+            continue
+        meta = m.group("meta")
+        state = ("busy" if ", busy," in f", {meta}," else
+                 "idle" if ", idle," in f", {meta}," else "unknown")
+        peers.append({"name": m.group("name"), "agent": m.group("agent"),
+                      "state": state, "cwd": m.group("cwd"),
+                      "session": m.group("session")})
+    return peers
+
+
+def peer_writers(text, root):
+    """Registered bridge peers whose working directory is this project.
+
+    Any state counts, including idle and unknown: an agent waiting for input or
+    for an approval is still a session that will write when answered. A peer can
+    only add protection; the transcript and lease checks stay as they are.
+    """
+    wanted = os.path.normcase(str(root)).rstrip("\\/")
+    found = {}
+    for peer in parse_peers(text):
+        cwd = os.path.normcase(peer["cwd"]).rstrip("\\/")
+        if peer["agent"] in SOURCE_AGENTS and (cwd == wanted or cwd.startswith(wanted + os.sep)):
+            found.setdefault(peer["agent"], []).append(f"{peer['name']}:{peer['state']}")
+    return found
 
 
 def git(*args):
@@ -137,7 +217,198 @@ def writers_in(workspace):
     return found
 
 
-def native_writers(root, home=None, within=ownership.DEFAULT_TTL):
+def read_marker(path=None):
+    try:
+        with open(path or (ROOT / ".claude" / "relay-release.json"), encoding="utf-8") as fh:
+            record = json.load(fh)
+        return record if isinstance(record, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def bridge_pid(session, home=None):
+    """PID the bridge recorded for a session, or None."""
+    try:
+        path = Path(home or Path.home()) / ".agent-bridge" / "sessions" / f"{session}.json"
+        pid = json.loads(path.read_text(encoding="utf-8")).get("pid")
+        return int(pid)
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def pid_alive(pid):
+    """True / False, or None when it cannot be determined."""
+    if pid is None:
+        return None
+    try:
+        r = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH", "/FO", "CSV"],
+                           capture_output=True, text=True, timeout=30,
+                           encoding="utf-8", errors="replace")
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode != 0:
+        return None
+    return f'"{pid}"' in (r.stdout or "")
+
+
+def peer_liveness(text, root, marker, now, home=None, alive=None):
+    """Classify every project peer. -> (live {agent: [labels]}, free {session}, rows).
+
+    Only a peer whose state is "released" or "stale" (lab.session_liveness) is
+    set free; anything unclear stays live.
+    """
+    alive = alive or (lambda session: pid_alive(bridge_pid(session, home)))
+    wanted = os.path.normcase(str(root)).rstrip("\\/")
+    live, free, rows = {}, set(), []
+    for peer in parse_peers(text):
+        cwd = os.path.normcase(peer["cwd"]).rstrip("\\/")
+        if peer["agent"] not in SOURCE_AGENTS or not (
+                cwd == wanted or cwd.startswith(wanted + os.sep)):
+            continue
+        mtime = None
+        if peer["agent"] == "claude" and peer["session"]:
+            try:
+                mtime = project_transcript_dir(root, home).joinpath(
+                    f"{peer['session']}.jsonl").stat().st_mtime
+            except OSError:
+                mtime = None
+        state, why = session_liveness.classify(
+            peer, marker, mtime, alive(peer["session"]) if peer["session"] else None, now)
+        rows.append({"peer": peer["name"], "state": peer["state"], "verdict": state,
+                     "why": why})
+        if state == "live":
+            live.setdefault(peer["agent"], []).append(f"{peer['name']}:{peer['state']}")
+        else:
+            free.add(peer["session"])
+    return live, free, rows
+
+
+UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+
+
+def parse_claude_processes(rows):
+    """Claude CLI processes from (pid, name, command line) rows.
+
+    The CLI names the session it runs on its command line (`--resume <id>`), so
+    a session can be matched to a process exactly. A CLI that does not (a fresh
+    terminal session, `--continue`) or that forks to a NEW session id
+    (`--fork-session`) is returned with session None: it may be any session, and
+    is never used to prove that a session has no process.
+    """
+    out = []
+    for pid, name, cmd in rows:
+        cmd = cmd or ""
+        low = cmd.lower()
+        if "--type=" in low:          # Electron helper processes of the desktop app
+            continue
+        is_cli = ((name or "").lower() in ("claude.exe", "claude")
+                  and "\\app\\claude.exe" not in low) \
+            or re.search(r"@anthropic-ai[\\/]claude-code", low) is not None
+        if not is_cli:
+            continue
+        m = re.search(r"--(?:resume|session-id)[ =]\"?(" + UUID + ")", cmd)
+        forked = "--fork-session" in low
+        out.append({"pid": pid, "session": (m.group(1).lower() if m and not forked else None)})
+    return out
+
+
+def claude_processes():
+    """Running Claude CLI processes, or None if the table could not be read."""
+    script = ("Get-CimInstance Win32_Process | ForEach-Object { "
+              "\"$($_.ProcessId)`t$($_.Name)`t$($_.CommandLine)\" }")
+    try:
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-Command", script],
+                           capture_output=True, text=True, timeout=90,
+                           encoding="utf-8", errors="replace")
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode != 0 or not (r.stdout or "").strip():
+        return None
+    rows = []
+    for line in r.stdout.splitlines():
+        pid, _, rest = line.partition("\t")
+        name, _, cmd = rest.partition("\t")
+        if pid.strip().isdigit():
+            rows.append((int(pid), name, cmd))
+    return parse_claude_processes(rows)
+
+
+def project_liveness(text, root, procs, marker, now, home=None):
+    """Who could still write to this project? -> (live, free, rows, sources).
+
+    Claude sessions are judged one by one, by SESSION id, from three independent
+    observations: the process table (does a CLI carry this session?), the bridge
+    peer (busy/idle/unknown) and the release marker. A peer that vanishes does
+    not undo a release. Anything unobservable stays live.
+    """
+    tdir = project_transcript_dir(root, home)
+    peers = [p for p in parse_peers(text) if peer_in_project(p, root)]
+    by_session = {p["session"]: p for p in peers if p["session"]}
+    unattributed = [p for p in (procs or []) if p["session"] is None]
+    carried = {p["session"] for p in (procs or []) if p["session"]}
+    recent, mtimes = set(), {}
+    try:
+        for path in tdir.glob("*.jsonl"):
+            mtimes[path.stem] = path.stat().st_mtime
+            if now - mtimes[path.stem] < ownership.DEFAULT_TTL:
+                recent.add(path.stem)
+    except OSError:
+        pass
+    # A CLI's session belongs to this project if its transcript is here, or is
+    # not found in any other project's folder (a brand-new session).
+    elsewhere = set()
+    try:
+        for other in tdir.parent.iterdir():
+            if other != tdir:
+                elsewhere.update(q.stem for q in other.glob("*.jsonl"))
+    except OSError:
+        elsewhere = set()
+    carried = {sid for sid in carried if sid in mtimes or sid not in elsewhere}
+    universe = recent | carried | set(by_session)
+    live, free, rows = {}, set(), []
+    for sid in sorted(universe):
+        if procs is None or unattributed:
+            process = "live" if sid in carried else "unknown"
+        else:
+            process = "live" if sid in carried else "none"
+        verdict, why = session_liveness.classify_session(
+            sid, "claude", marker, mtimes.get(sid), process, by_session.get(sid), now)
+        rows.append({"session": sid, "process": process,
+                     "peer": (by_session.get(sid) or {}).get("state"),
+                     "recent_transcript": sid in recent, "verdict": verdict, "why": why})
+        if verdict == "live":
+            live.setdefault("claude", []).append(f"{sid[:8]}:{process}")
+        else:
+            free.add(sid)
+    for peer in peers:                      # peers the session logic does not cover
+        if peer["agent"] == "claude" and peer["session"]:
+            continue
+        verdict, why = session_liveness.classify(
+            peer, marker, None, None, now)
+        rows.append({"peer": peer["name"], "state": peer["state"],
+                     "verdict": verdict, "why": why})
+        if verdict == "live":
+            live.setdefault(peer["agent"], []).append(f"{peer['name']}:{peer['state']}")
+    sources = {
+        "process": {"read": procs is not None,
+                    "claude_cli": [p["pid"] for p in (procs or [])],
+                    "unattributable": [p["pid"] for p in unattributed]},
+        "transcript": {"recent": sorted(s[:8] for s in recent)},
+        "peer": [f"{p['name']}:{p['state']}" for p in peers],
+        "release_marker": ({"session": marker.get("session"), "age_s": int(now - marker["released_at"])}
+                           if isinstance(marker, dict) and isinstance(marker.get("released_at"), (int, float))
+                           else None),
+    }
+    return live, free, rows, sources
+
+
+def peer_in_project(peer, root):
+    wanted = os.path.normcase(str(root)).rstrip("\\/")
+    cwd = os.path.normcase(peer["cwd"]).rstrip("\\/")
+    return peer["agent"] in SOURCE_AGENTS and (cwd == wanted or cwd.startswith(wanted + os.sep))
+
+
+def native_writers(root, home=None, within=ownership.DEFAULT_TTL, exempt=(), skip_claude=False):
     """Windows-native sessions on this project that wrote recently.
 
     Nothing heartbeats the lease for an interactive Windows session, but each
@@ -148,7 +419,8 @@ def native_writers(root, home=None, within=ownership.DEFAULT_TTL):
     recent = lambda p: time.time() - p.stat().st_mtime < within
     found = set()
     slug = re.sub(r"[^A-Za-z0-9]", "-", str(root))
-    if any(recent(p) for p in (home / ".claude" / "projects" / slug).glob("*.jsonl")):
+    if not skip_claude and any(recent(p) for p in (home / ".claude" / "projects" / slug).glob("*.jsonl")
+                               if p.stem not in exempt):
         found.add("claude")
     wanted = os.path.normcase(str(root))
     for path in (home / ".codex" / "sessions").rglob("rollout-*.jsonl"):
@@ -399,9 +671,11 @@ def main():
         log(verdict)
         if verdict["session_still_live"]:
             try:
+                held = ownership.Lease(LEASE).read() or {}
                 ownership.Lease(LEASE).renew(
                     verdict["target_agent"],
-                    state.get("workspace", str(ROOT)), state.get("branch"))
+                    state.get("workspace", str(ROOT)), state.get("branch"),
+                    session=held.get("session"))
             except Exception:  # noqa: BLE001 - tmux still guards the session
                 pass
         if verdict["continuation_confirmed"]:
@@ -486,8 +760,31 @@ def main():
     else:
         for name in writers:
             live[name] = True
-    for name in native_writers(ROOT):
+    # Bridge peers: a registered session whose cwd is this project. A peer is
+    # set free only by lab.session_liveness (an explicit release from that same
+    # session, or a verified-gone process); idle alone never frees it.
+    peers_text, peers_problem = bridge_call("peers", timeout=120)
+    if not peers_text:
+        log({"outcome": "blocked", "reason": f"BLOCKED: bridge peers - {peers_problem}; "
+             "session liveness cannot be established, so nothing is started"})
+        return 4
+    tmux_live = sorted(n for n, v in live.items() if v)
+    now_t = time.time()
+    marker = read_marker()
+    procs = claude_processes()
+    peer_found, freed, peer_rows, sources = project_liveness(
+        peers_text, ROOT, procs, marker, now_t)
+    for name in native_writers(ROOT, skip_claude=True):
         live[name] = True
+    for name in peer_found:
+        live[name] = True
+    lease_rec = ownership.Lease(LEASE).read()
+    sources["tmux"] = {"live": tmux_live,
+                       "wsl_processes_read": writers is not None,
+                       "unsure": list(unsure)}
+    sources["lease"] = ({"agent": lease_rec.get("agent"), "session": lease_rec.get("session"),
+                         "age_s": int(now_t - float(lease_rec.get("heartbeat", 0)))}
+                        if lease_rec else None)
     busy = [name for name, alive in live.items() if alive]
     if busy:
         log({"outcome": "skip",
@@ -496,7 +793,9 @@ def main():
                        "writer is never started"
                        + (f" (liveness uncertain for {', '.join(unsure)}, which "
                           "counts as running)" if unsure else ""),
-             "quota": usage, "live": live})
+             "quota": usage, "live": live, "peers": peer_found,
+             "peer_rows": peer_rows, "freed": sorted(freed),
+             "liveness_sources": sources, "peers_problem": peers_problem})
         return 0
 
     # 4. Project-level single writer.

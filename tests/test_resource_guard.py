@@ -78,6 +78,54 @@ class MonitoringFailure(unittest.TestCase):
         self.assertIn("no valid sample", guard.stale(1020.0))
 
 
+class NegativeControls(unittest.TestCase):
+    """Each broken reading must end in a stop, never in a silent pass."""
+
+    def broken(self, **change):
+        row = sample()
+        row.update(change)
+        return row
+
+    def stops(self, row):
+        i, why = run(Guard(), [row] * 5)
+        self.assertEqual(i, 2, why)          # third bad sample trips the guard
+        self.assertIn("monitoring failed", why)
+
+    def test_nan_available(self):
+        self.stops(self.broken(available_bytes=float("nan")))
+
+    def test_infinite_commit(self):
+        self.stops(self.broken(committed_bytes=float("inf")))
+
+    def test_zero_commit_limit(self):
+        self.stops(self.broken(commit_limit_bytes=0))
+
+    def test_negative_value(self):
+        self.stops(self.broken(available_bytes=-1))
+
+    def test_paging_counter_missing(self):
+        row = sample()
+        del row["pages_output_per_s"]
+        self.stops(row)
+
+    def test_paging_counter_nan(self):
+        self.stops(self.broken(pages_input_per_s=float("nan")))
+
+    def test_string_value(self):
+        self.stops(self.broken(gpu_c="hot"))
+
+    def test_commit_far_above_limit_is_implausible(self):
+        self.stops(self.broken(committed_bytes=200 * GIB))
+
+    def test_nan_gpu_temperature(self):
+        self.stops(self.broken(gpu_c=float("nan")))
+
+    def test_preflight_refuses_each_broken_reading(self):
+        for change in ({"available_bytes": float("nan")}, {"commit_limit_bytes": 0},
+                       {"pages_output_per_s": float("inf")}):
+            self.assertIn("monitoring unavailable", Guard().preflight(self.broken(**change)))
+
+
 class Preflight(unittest.TestCase):
     def test_ok(self):
         self.assertIsNone(Guard().preflight(sample()))
