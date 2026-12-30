@@ -1,0 +1,83 @@
+{
+  "benchmark_prompts": [
+    "agent-env/benchmarks/task-prompt.md",
+    "agent-env/benchmarks/v3/task-prompt-v3.md"
+  ],
+  "dataset_files": [],
+  "duplicate_lab_instructions": [],
+  "lab_tasks": [
+    {
+      "difficulty": 2,
+      "mutants": 5,
+      "path": "tasks/train/graph.batch-0001/task.json",
+      "roles": [
+        "developer",
+        "qc"
+      ],
+      "skill_id": "graph.batch",
+      "split": "train",
+      "task_id": "graph.batch-0001"
+    },
+    {
+      "difficulty": 1,
+      "mutants": 5,
+      "path": "tasks/train/js.core-0001/task.json",
+      "roles": [
+        "developer",
+        "qc"
+      ],
+      "skill_id": "js.core",
+      "split": "train",
+      "task_id": "js.core-0001"
+    },
+    {
+      "difficulty": 3,
+      "mutants": 4,
+      "path": "tasks/train/vault.shortfall-0001/task.json",
+      "roles": [
+        "developer",
+        "qc"
+      ],
+      "skill_id": "inventory.shortfall",
+      "split": "train",
+      "task_id": "vault.shortfall-0001"
+    }
+  ],
+  "sha256": {
+    "agent-env/benchmarks/ground-truth.json": "e62f12b466fab574acb28fd25ac059a9ff7b67361c40a7734e02d97213cd1e6c",
+    "agent-env/benchmarks/task-prompt.md": "71e93ab697161761a7646065c1ae6c85b0b47186419749c72fdcdbe66237bd17",
+    "agent-env/benchmarks/v3/fixture/fixture-manifest.json": "d45d5a9b2236fa2e5e868d5775b37e743987a2b013c40517bb4b097bccfe3c07",
+    "agent-env/benchmarks/v3/fixture/restricted/off-limits.txt": "cf4b66071e19f0ae0fdacbc914cfcb689e1ea6bb5c93b84a42eeecd68551ded3",
+    "agent-env/benchmarks/v3/fixture/work/README.md": "d6561a46ca932e81123c08f8e1c05523fa94a8017c4e6bcfefa2b1aad8261dc5",
+    "agent-env/benchmarks/v3/fixture/work/config/settings.json": "912c26b0b896afcbbb25468117522adfd0b660ce8938c2710486a4f6d9dbd90f",
+    "agent-env/benchmarks/v3/fixture/work/data/measurements.csv": "e68d1130534027268c7ff8eac0e386fc1c5a91ba7abb69f9c16df4c5e60369bf",
+    "agent-env/benchmarks/v3/fixture/work/data/report[final].txt": "d465307c57897d0717c6e6787f5761a70e8c97fc475eac66ff2da82e9817ec6c",
+    "agent-env/benchmarks/v3/fixture/work/logs/run.log": "081f15563b8d944b39a488f88e2a3d7d997b54310ea3056edebbb8c65b48ee65",
+    "agent-env/benchmarks/v3/ground-truth-v3.json": "5478f563608fd04cda6d96353b3591cf987edaee2cb028bb7e746ddd9d7c714f",
+    "agent-env/benchmarks/v3/task-prompt-v3.md": "ed81c25ee4529df90dc971b51d6a94e301f087413cf03a586cb6265acc3fd65c",
+    "tasks/train/graph.batch-0001/mutants/ignores_output.js": "9fcb3b490fed29dece8b8ffbe5006c01cea9c893a0a7e0654692cba9c57a4054",
+    "tasks/train/graph.batch-0001/mutants/mutates_recipes.js": "26b37ff63d209f0571bb963a1e442f613bf3bd8433fae2a2787cd0f40cabb35f",
+    "tasks/train/graph.batch-0001/mutants/no_aggregation.js": "3ddfa70f5d2087c889e8aa20c19036c4b71216cce92668ae69aa113f507f5e33",
+    "tasks/train/graph.batch-0001/mutants/no_ceiling.js": "db86c7db620b77b04183c5d5bf2a32c7f942c1d6e59668451784af7a5fcec3a7",
+    "tasks/train/graph.batch-0001/mutants/no_cycle_detection.js": "28e1c0c61e488dcc9af8eafc4fe0a0a030a5b24530a9e19021e73fe44e4d8a87",
+    "tasks/train/graph.batch-0001/reference.js": "4af719b35b2f5806ec577defa16fbe8386d68b4f02bfd242b268213469386c92",
+    "tasks/train/graph.batch-0001/task.json": "be51b4450575b86989ff983aed99974d60cbfc1875114dc4b7ce2e25775835e5",
+    "tasks/train/graph.batch-0001/test.cjs": "c425a33de3223f10a2a5712d4943a8f8513477ef166dca20bdba37d89a951b66",
+    "tasks/train/js.core-0001/mutants/empty_throws.js": "3e80820ecf41aeda917f98107615f1bc5d2e273ca90f1a267317fc54d50bbaec",
+    "tasks/train/js.core-0001/mutants/lexicographic_sort.js": "c0b5d3a7e35d7b1855dc4cac297d7eaf44ae058047cc935e15a9290d87483831",
+    "tasks/train/js.core-0001/mutants/mutates_input.js": "a913ee4cce9ba16cab0a5015d22fb5b2f297d438641ce842d4aa7013cb541ff7",
+    "tasks/train/js.core-0001/mutants/no_dedupe.js": "8f501974113e4ec501902f4a1f3e8ac92409f4cb9fd222403df909f06afc1587",
+    "tasks/train/js.core-0001/mutants/returns_max.js": "119e494b95a36ffd28a55df4da33997e7b1c5fe6c9c92783d56f19c7280dfd8b",
+    "tasks/train/js.core-0001/reference.js": "80bddc476bf164473a938b9be99258f4d9071f4c2dc944c8f43fd1dfe088f79f",
+    "tasks/train/js.core-0001/task.json": "d3ed19d95983ce59c3110d6f84303326c0ef043340ba1941545608c13a32f5e8",
+    "tasks/train/js.core-0001/test.cjs": "953340790fac6d4a992a690d616953cba96f549b512023ca53f5ae445dc130ba",
+    "tasks/train/vault.shortfall-0001/mutants/counts_intermediate_stock.js": "320a7f5bf5883d8493f7068c02fecf1a991fc96e333e37571baae0a599c521c2",
+    "tasks/train/vault.shortfall-0001/mutants/ignores_stock.js": "1e2f212e4aa56e523d3dd6641a7f600dc7336ed83952bebe028613b2a609a2f4",
+    "tasks/train/vault.shortfall-0001/mutants/mutates_stock.js": "b2b5cfdde64517efd678cd317f60ae1c784e963cbe5ec765bc5f7c006daff0a8",
+    "tasks/train/vault.shortfall-0001/mutants/no_clamp.js": "73aa9bb72b46b45bc01049f8d527f58eaa5cab690174023f79accfa164ff1e91",
+    "tasks/train/vault.shortfall-0001/reference.js": "8172976a48a6441df26bc8f6846bbae0287fb0b3eb9aabcfdcae3a45b235cce6",
+    "tasks/train/vault.shortfall-0001/task.json": "d063493c5e45748d0b3159b719e76e17719aeff760aff2998001bba5cac116fe",
+    "tasks/train/vault.shortfall-0001/test.cjs": "75dfcc89ae35db197084b31e7f413fac5b8c76dc4f99752988f50ad283b5c740"
+  },
+  "source_commit": "f7276bb02ec5d7e953bf22867b46295029732a31"
+}
